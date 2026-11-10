@@ -269,8 +269,8 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Next work
 
-1. Synchronize README, readiness plan, and this context with the feature-branch implementation and current test evidence.
-2. Verify the synchronized documentation commit's routine checks, then open a regular (non-draft) PR from `feature/purchase-edit-delete` to `develop`.
+1. Verify the documentation synchronization commit's routine checks.
+2. Open a regular (non-draft) PR from `feature/purchase-edit-delete` to `develop`.
 3. Inspect all PR checks, especially the new emulator-backed update/delete service tests and Playwright edit/delete workflow. Resolve any failures before asking for merge authorization.
 4. Obtain explicit Human PM approval before squash-merging the feature PR into `develop`; only `develop` may later be promoted to `main`.
 5. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.

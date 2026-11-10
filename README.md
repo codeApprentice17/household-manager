@@ -77,7 +77,7 @@ src/
       form/
         AuthenticationForm.tsx (+ test)
     purchases/
-      PurchasePage.tsx (+ test)\n      entry-form/\n        PurchaseEntryForm.tsx
+      PurchasePage.tsx (+ test)\n      entry-form/\n        PurchaseEntryForm.tsx (+ test)
   models/
     Purchase.ts
   state/

@@ -10,10 +10,14 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PurchasePage } from "./PurchasePage";
-import { listPurchases } from "../../services/purchaseDataAccess";
+import {
+  createPurchase,
+  listPurchases,
+} from "../../services/purchaseDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 
 vi.mock("../../services/purchaseDataAccess", () => ({
+  createPurchase: vi.fn(),
   listPurchases: vi.fn(),
 }));
 
@@ -34,31 +38,43 @@ const savedPurchase = {
   purchaseDate: "2026-11-10",
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 10, 10, 12));
   vi.mocked(useAuthenticationState).mockReturnValue(
     authenticatedState as never,
   );
   vi.mocked(listPurchases).mockReset();
+  vi.mocked(createPurchase).mockReset();
+  vi.mocked(createPurchase).mockResolvedValue(savedPurchase);
 });
 
 describe("PurchasePage", () => {
-  it("shows a loading state while purchase history is retrieved", () => {
+  it("shows the entry form with today's local date while history is loading", () => {
     vi.mocked(listPurchases).mockReturnValue(new Promise(() => {}) as never);
 
     render(<PurchasePage />);
 
+    expect(screen.getByRole("heading", { name: "Purchases" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Item name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Price")).toBeInTheDocument();
+    expect(screen.getByLabelText("Store")).toBeInTheDocument();
+    expect(screen.getByLabelText("Purchase date")).toHaveValue("2026-11-10");
     expect(screen.getByRole("status")).toHaveTextContent("Loading purchases");
-    expect(listPurchases).toHaveBeenCalledExactlyOnceWith("user-123");
   });
 
-  it("shows an empty-history message when no purchases exist", async () => {
+  it("keeps the entry form visible when history is empty", async () => {
     vi.mocked(listPurchases).mockResolvedValue([]);
 
     render(<PurchasePage />);
 
     expect(await screen.findByText("No purchases yet")).toBeInTheDocument();
+    expect(screen.getByLabelText("Item name")).toBeInTheDocument();
   });
 
   it("displays each saved purchase and its approved fields", async () => {
@@ -72,6 +88,73 @@ describe("PurchasePage", () => {
     expect(screen.getByText("Price: 3.49")).toBeInTheDocument();
     expect(screen.getByText("Store: Market")).toBeInTheDocument();
     expect(screen.getByText("Date: 2026-11-10")).toBeInTheDocument();
+  });
+
+  it("validates required fields and positive price before saving", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+
+    render(<PurchasePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Save purchase" }));
+
+    expect(await screen.findByText("Enter an item name.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a price greater than zero.")).toBeInTheDocument();
+    expect(screen.getByText("Enter a store name.")).toBeInTheDocument();
+    expect(createPurchase).not.toHaveBeenCalled();
+  });
+
+  it("saves a valid purchase and adds it to history without re-fetching", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    render(<PurchasePage />);
+
+    fireEvent.change(screen.getByLabelText("Item name"), {
+      target: { value: "  Milk  " },
+    });
+    fireEvent.change(screen.getByLabelText("Price"), {
+      target: { value: "3.49" },
+    });
+    fireEvent.change(screen.getByLabelText("Store"), {
+      target: { value: "  Market  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save purchase" }));
+
+    await waitFor(() => {
+      expect(createPurchase).toHaveBeenCalledExactlyOnceWith("user-123", {
+        itemName: "Milk",
+        priceCents: 349,
+        store: "Market",
+        purchaseDate: "2026-11-10",
+      });
+    });
+    expect(await screen.findByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(listPurchases).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Item name")).toHaveValue("");
+    expect(screen.getByLabelText("Price")).toHaveValue("");
+    expect(screen.getByLabelText("Store")).toHaveValue("");
+  });
+
+  it("retains entered values and displays an error when saving fails", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(createPurchase).mockRejectedValue(new Error("Firestore is unavailable"));
+    render(<PurchasePage />);
+
+    fireEvent.change(screen.getByLabelText("Item name"), {
+      target: { value: "Milk" },
+    });
+    fireEvent.change(screen.getByLabelText("Price"), {
+      target: { value: "3.49" },
+    });
+    fireEvent.change(screen.getByLabelText("Store"), {
+      target: { value: "Market" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save purchase" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't save your purchase. Your entries are still here.",
+    );
+    expect(screen.getByLabelText("Item name")).toHaveValue("Milk");
+    expect(screen.getByLabelText("Price")).toHaveValue("3.49");
+    expect(screen.getByLabelText("Store")).toHaveValue("Market");
   });
 
   it("shows a retrieval error and lets the user retry", async () => {

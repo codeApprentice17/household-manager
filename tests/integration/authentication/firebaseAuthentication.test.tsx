@@ -7,11 +7,16 @@ import {
   initializeAuth,
   type Auth,
 } from "firebase/auth";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { ApplicationAccessGate } from "../../../src/initialization/ApplicationAccessGate";
-import { AuthenticationStateProvider } from "../../../src/state/AuthenticationState";
+import { App } from "../../../src/initialization/App";
 import {
   registerAccount,
   signIn,
@@ -134,38 +139,39 @@ describe("Firebase Authentication emulator integration", () => {
     expect(restoredAuthentication.currentUser?.email).toBe(testEmail);
   });
 
-  it("drives the application access gate through loading, signed-in, and signed-out states", async () => {
+  it("registers through the application form and updates the access gate", async () => {
     const authentication = createTestAuthentication("access-gate-test");
-    const view = render(
-      <AuthenticationStateProvider authentication={authentication}>
-        <ApplicationAccessGate
-          authenticationScreen={<h1>Sign in or register</h1>}
-          authenticatedScreen={<h1>Purchases</h1>}
-        />
-      </AuthenticationStateProvider>,
-    );
+    const view = render(<App authentication={authentication} />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
 
     await waitFor(() => {
       expect(
-        screen.getByRole("heading", { name: "Sign in or register" }),
+        screen.getByRole("heading", { name: "Sign in" }),
       ).toBeInTheDocument();
     });
 
-    await registerAccount(authentication, testEmail, testSecret);
+    fireEvent.click(screen.getByRole("button", { name: "Create an account" }));
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: testEmail },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: testSecret },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
 
     await waitFor(() => {
       expect(
         screen.getByRole("heading", { name: "Purchases" }),
       ).toBeInTheDocument();
     });
+    expect(authentication.currentUser?.email).toBe(testEmail);
 
     await signOut(authentication);
 
     await waitFor(() => {
       expect(
-        screen.getByRole("heading", { name: "Sign in or register" }),
+        screen.getByRole("heading", { name: "Sign in" }),
       ).toBeInTheDocument();
     });
 

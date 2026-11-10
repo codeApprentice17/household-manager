@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The React/Vite scaffold, Firebase initialization, authentication service, authentication state manager, application access gate, and Firestore ownership/security-rule tests are established. The app now waits for Firebase session resolution and routes between temporary authentication and purchase placeholders. Registration, sign-in, sign-out, session restoration, and access-gate transitions have unit and emulator coverage. The actual authentication form and purchase workflows remain to be implemented through test-first increments.
+> **Current state:** The React/Vite scaffold, Firebase initialization, authentication service/state manager, application access gate, and shared registration/sign-in form are established. The app waits for Firebase session resolution, presents the email/password form to signed-out users, and routes authenticated users to the temporary purchase placeholder. Registration/sign-in form behavior, authentication errors, session restoration, and the registration-to-access-gate transition have unit and emulator coverage. Purchase workflows remain to be implemented through test-first increments.
 
 ## Requirements
 
@@ -57,7 +57,7 @@ For a non-emulator development environment or production build, provide `VITE_FI
 
 The Firebase JavaScript SDK `13.2.0` is pinned as a runtime dependency. `@firebase/rules-unit-testing@6.0.0` is a development dependency compatible with Firebase 13. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json` and installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
 
-The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, and the application access gate through loading, signed-in, and signed-out states. Authentication tests use jsdom local storage. The authentication form and complete purchase workflow remain unfinished.
+The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, and the actual application form's registration-to-purchase-gate transition. Authentication tests use jsdom local storage. The sign-in form is component-tested against the service adapter; the purchase workflow remains unfinished.
 
 ## Current source layout
 
@@ -68,6 +68,11 @@ src/
     ApplicationAccessGate.tsx (+ test)
     firebase.ts (+ test)
     main.tsx
+  screens/
+    authentication/
+      AuthenticationPage.tsx (+ test)
+      form/
+        AuthenticationForm.tsx (+ test)
   state/
     AuthenticationState.tsx (+ test)
   services/
@@ -119,7 +124,8 @@ The approved target organization is screen-first, with page folders and layout-a
 - Firestore emulator tests cover unauthenticated access, owner CRUD, cross-user read/write denial, and invalid purchase data.
 - The Firebase Authentication service implements registration, sign-in, and sign-out; focused unit tests and Auth emulator tests cover these operations.
 - The authentication state manager observes Firebase session changes and exposes loading, authenticated, and unauthenticated states. The application access gate shows loading until Firebase resolves, then selects the authentication or purchase screen. Unit/component tests and an Auth emulator integration test cover the transitions.
-- The authentication form, Firestore data-access services, purchase UI/workflow, browser tests, and hosting are not implemented yet.
+- The shared authentication form supports registration/sign-in mode switching, required email/password fields, registration password minimum length, pending-state protection, and user-facing Firebase error feedback. The page connects the form to the authentication service; Firebase auth-state observation drives the access gate after successful registration/sign-in. Component tests cover the form and page; an emulator integration test covers registration through the actual application form.
+- Firestore data-access services, purchase UI/workflow, browser tests, and hosting are not implemented yet.
 - The emulator suite uses a demo project only. No production Firebase project or deployment is configured.
 - Do not add credentials, service-account keys, or other secrets to the repository.
 

@@ -2,6 +2,7 @@ import type { Auth } from "firebase/auth";
 
 import { ApplicationAccessGate } from "./ApplicationAccessGate";
 import { authentication as defaultAuthentication } from "./firebase";
+import { AuthenticationPage } from "../screens/authentication/AuthenticationPage";
 import { AuthenticationStateProvider } from "../state/AuthenticationState";
 
 interface AppProps {
@@ -15,10 +16,7 @@ export function App({
     <AuthenticationStateProvider authentication={authentication}>
       <ApplicationAccessGate
         authenticationScreen={
-          <main>
-            <h1>Sign in or register</h1>
-            <p>Authentication form is the next implementation step.</p>
-          </main>
+          <AuthenticationPage authentication={authentication} />
         }
         authenticatedScreen={
           <main>

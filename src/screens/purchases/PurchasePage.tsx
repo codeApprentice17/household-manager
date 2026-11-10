@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
+import type { Auth } from "firebase/auth";
 
+import { authentication as defaultAuthentication } from "../../initialization/firebase";
 import type { Purchase } from "../../models/Purchase";
+import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
+import { signOut } from "../../services/authenticationService";
 import {
   createPurchase,
   listPurchases,
 } from "../../services/purchaseDataAccess";
-import type { ValidPurchase } from "../../validation/purchaseValidation";
-import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
 import { useAuthenticationState } from "../../state/AuthenticationState";
-import { authentication as defaultAuthentication } from "../../initialization/firebase";
-import type { Auth } from "firebase/auth";
-import { signOut } from "../../services/authenticationService";
+import type { ValidPurchase } from "../../validation/purchaseValidation";
 
 type PurchaseHistoryState =
   | { status: "loading" }

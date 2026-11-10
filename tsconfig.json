@@ -9,7 +9,11 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
-    "types": ["node", "vitest/globals", "vite/client"]
+    "types": [
+      "node",
+      "vitest/globals",
+      "vite/client"
+    ]
   },
   "include": [
     "src/**/*.ts",
@@ -17,6 +21,7 @@
     "tests/**/*.ts",
     "tests/**/*.tsx",
     "vite.config.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "vitest.integration.config.ts"
   ]
 }

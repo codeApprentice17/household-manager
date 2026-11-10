@@ -4,3 +4,8 @@ coverage/
 .env
 .env.*
 !.env.example
+.firebase/
+firebase-debug.log
+firestore-debug.log
+auth-debug.log
+ui-debug.log

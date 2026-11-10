@@ -5,8 +5,8 @@ export default defineConfig({
     include: [
       "src/**/*.test.ts",
       "src/**/*.test.tsx",
-      "tests/**/*.test.ts",
-      "tests/**/*.test.tsx",
+      "tests/component/**/*.test.ts",
+      "tests/component/**/*.test.tsx",
     ],
     environment: "node",
     setupFiles: ["./tests/setup.ts"],

@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold and component-test harness are established on `feature/v1-auth-purchase-basics`; authentication and Firebase integration remain unimplemented.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, and Firestore ownership/security-rule tests are established on `feature/v1-auth-purchase-basics`; application authentication and Firestore data-access behavior remain unimplemented.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -148,6 +148,12 @@ Follow the current AI Organization standards, including:
 - Keep dependencies and architecture minimal; do not add speculative abstractions or paid services without approval.
 - Keep documentation and this continuity record synchronized with approved material decisions.
 
+### Dependency security status
+
+- Production dependencies currently pass `npm audit --omit=dev --audit-level=moderate` with zero vulnerabilities.
+- The root development dependency audit reports 5 high advisories in `@grpc/grpc-js` required transitively by the Firebase Firestore SDK. The isolated Firebase CLI package audit reports 14 moderate advisories in its transitive dependencies.
+- Firebase SDK and Firebase CLI are development-only dependencies at this stage. Do not move the Firebase SDK into runtime dependencies until the advisories are resolved or the Human PM explicitly accepts a documented, scoped exception. Do not suppress or misreport the findings.
+
 ## Branch strategy and bootstrap
 
 The default project branch flow is strict:
@@ -165,9 +171,9 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 - Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`.
 - First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
-- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. Purchase validation completed a verified RED/GREEN cycle. The React component-test harness now has a passing smoke test. `npm ci`, `npm run test:unit` (5 tests), `npm run typecheck`, and `npm run build` pass locally; dependency audit reports zero vulnerabilities.
+- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. Purchase validation completed a verified RED/GREEN cycle. The React component-test harness passes. Firestore Security Rules completed a verified RED/GREEN cycle with five emulator integration tests. `npm ci`, `npm run test:unit` (5 tests), `npm run typecheck`, `npm run audit:production`, `npm run build`, and `npm run test:integration:firestore` pass locally.
 - AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, committed npm lockfile, purchase validation implementation, README, and CI workflow are present on the working branch. The workflow now includes unit/component tests, TypeScript checks, and production build; its local verification passes; GitHub Actions run [42889113518](https://github.com/codeApprentice17/household-manager/actions/runs/42889113518) passed dependency installation, unit/component tests, TypeScript checks, and production build. Firebase emulator/security rules, Firebase-backed behavior, browser tests, and deployment remain incomplete.
+- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, committed npm lockfile, purchase validation implementation, README, and CI workflow are present on the working branch. The current workflow runs unit/component tests, TypeScript checks, production dependency audit, and build on pushes; PRs to develop additionally run Firestore emulator security tests. The Firebase CLI is isolated in `tools/firebase-emulator` and installed only by the PR integration job, keeping routine pushes lean. Auth and Firestore emulators are configured locally; five Firestore security tests pass. Firebase Authentication application behavior, purchase data-access services, browser tests, and deployment remain incomplete. The updated workflow awaits GitHub Actions verification.
 - Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
 
 ### Approved
@@ -184,15 +190,15 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 ### Not started / incomplete
 
-- Firebase Emulator Suite configuration, Firestore Security Rules, and authentication/purchase integration tests.
-- Full PR CI gate (current workflow still lacks emulator/security and browser jobs).
+- Firebase Authentication application integration tests and purchase service/data-access integration tests.
+- Full PR CI gate is PARTIAL: unit/static/build and Firestore security tests are configured; browser/e2e checks remain.
 - Complete vertical slice, staging verification, and deployment.
 - Branch protection/ruleset verification.
 
 ### Next work
 
-1. Add Firebase Emulator Suite/security-rule integration test infrastructure and the full PR CI gate.
-2. Continue strict TDD through authentication, purchase retrieval/creation, session restoration, and sign-out.
+1. Add Firebase Auth emulator integration tests for registration, sign-in, sign-out, and session restoration.
+2. Continue strict TDD through the approved authentication and purchase retrieval/creation behavior.
 3. Add the approved browser workflow test and maintain the test-impact inventory.
 4. Expand the README workflow trace as features are implemented, verify the full PR suite, and only then prepare the feature PR to `develop`.
 

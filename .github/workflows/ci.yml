@@ -28,7 +28,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install locked dependencies
@@ -40,5 +40,48 @@ jobs:
       - name: Run TypeScript checks
         run: npm run typecheck
 
+      - name: Audit production dependencies
+        run: npm run audit:production
+
       - name: Build production bundle
         run: npm run build
+
+  firestore-security:
+    name: Firestore security rules integration tests
+    if: github.event_name == 'pull_request'
+    needs: unit-and-static
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/firebase-emulator/package-lock.json
+
+      - name: Set up Java for Firebase emulators
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache Firebase emulator binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('package-lock.json', 'firebase.json', 'tools/firebase-emulator/package-lock.json') }}
+
+      - name: Install application and test dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install emulator CLI only for integration tests
+        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
+
+      - name: Run Firestore emulator security tests
+        run: npm run test:integration:firestore

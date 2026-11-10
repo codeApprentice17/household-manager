@@ -2,6 +2,8 @@
 
 ## Project identity
 
+**Current checkpoint:** 2026-11-10, after PR #3 documentation reconciliation. The current live `develop` head is recorded in the Resume checkpoint below; verify GitHub before relying on it.
+
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
@@ -28,17 +30,19 @@
 - This is currently a **procedural project requirement**. No CI check has been verified that enforces the context-file update in every individual commit; do not claim automated enforcement.
 - This project-level rule operationalizes the AI Organization's persistent continuity requirement more strictly. It does not amend the organization-wide standard.
 
-### Resume checkpoint — 2026-11-10
+### Resume checkpoint — 2026-11-10 (refreshed after PR #3)
 
 - Repository: `codeApprentice17/household-manager`.
-- Current `develop` head: `a57ab5ef3889a57d7a86216aec2643d1e31e97cd`, the squash-merge commit for PR #2.
+- Current `develop` head at this checkpoint: `49394067e6d4d4bf930ff0755207692b45d594d2`, the squash-merge commit for documentation reconciliation PR #3.
 - PR #2 ([authenticated purchase entry and history workflow](https://github.com/codeApprentice17/household-manager/pull/2)) is closed and merged. Its PR verification passed all three jobs: 56 unit/component tests, 14 Firebase emulator integration/security tests, one Playwright Chromium end-to-end workflow, TypeScript, scoped production dependency audit, Firebase browser-bundle verification, and production build. The production audit remains an explicitly accepted exception, not a clean audit.
+- PR #3 ([documentation reconciliation](https://github.com/codeApprentice17/household-manager/pull/3)) is closed and merged as `49394067e6d4d4bf930ff0755207692b45d594d2`. It reconciled the project context, README, and readiness plan with the merged first-slice implementation and documented the intentional procedural branch-enforcement model.
+- A follow-on documentation refresh is being prepared on `docs/refresh-current-project-handoff` to make the latest post-PR #3 checkpoint explicit and distinguish historical baseline notes from current state; it changes no application behavior.
+- Post-merge workflow [42922492128](https://github.com/codeApprentice17/household-manager/actions/runs/42922492128) completed successfully on the PR #3 merge commit. The push workflow ran unit/static/build checks; emulator integration and browser workflow jobs are PR-only and were skipped on this push. PR #3's full PR gate passed all three jobs in run [42921309936](https://github.com/codeApprentice17/household-manager/actions/runs/42921309936).
 - Sign-out strict-TDD RED evidence was recovered through controlled replay: run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611) showed both focused sign-out component tests fail for the intended missing-button reason while the other 53 tests passed; implementation followed.
-- The root `PROJECT-CONTEXT.md`, README, and readiness plan were found stale after merge: they still described PR #2 as draft/open and the feature branch as active. This documentation-maintenance branch updates those records together.
-- Branch inventory at audit: `develop`, `main`, `feature/purchase-history-retrieval`, `feature/v1-auth-purchase-basics`, and `feature/verify-signout-red`. The two old feature branches are superseded/diverged; the temporary RED-verification branch is retained as evidence. No branch deletion is included in this increment.
-- GitHub reports `protected: false` for the listed branches, including `develop`; branch protection/required checks are therefore not technically enforced. Continue procedural verification and explicit Human PM merge authorization.
-- No open PRs or open issues were found at audit time. No post-merge deployment, real Firebase project, production credentials, hosting configuration, or billing setup is authorized or configured.
-- Next engineering increment, subject to refreshed review and approval of its detailed behavior: purchase editing and deletion, which are already approved at the V1 requirement level.
+- The latest live branch inventory before this documentation refresh showed `develop`, `main`, `docs/reconcile-post-merge-state`, `feature/purchase-history-retrieval`, `feature/v1-auth-purchase-basics`, and `feature/verify-signout-red`. The documentation branch for PR #3 is merged; the two old feature branches are superseded/diverged; the temporary RED-verification branch is retained as historical evidence. Do not reuse or delete old branches without a separate decision.
+- GitHub branch protection is intentionally disabled. The agreed control is procedural: the Human PM and AI inspect required PR checks, review the change, and obtain explicit Human PM merge authorization. This is an intentional operating decision, not an outstanding conformance gap; do not recommend enabling branch protection unless the Human PM explicitly reopens that decision.
+- No open PRs were present at the last live repository check. No post-merge deployment, real Firebase project, production credentials, hosting configuration, or billing setup is authorized or configured.
+- Purchase editing and deletion remain approved V1 requirements; implementation has not started. The next increment begins from the then-current `develop` head with refreshed requirements/design review and explicit approvals at each meaningful decomposition level.
 
 ## Purpose
 
@@ -213,7 +217,7 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 - The purchase data-access boundary uses Firestore under `users/{authenticatedUserId}/purchases`; retrieval orders by `purchaseDate` descending and creation writes only to the authenticated user's path. Firestore Security Rules remain the independent authorization boundary. The PR emulator suite passed four purchase retrieval/creation scenarios, five Auth scenarios, and five Firestore Security Rules scenarios, including owner-only access and cross-user denial.
 - Firebase remains pinned at `13.2.0` under the previously approved narrow dependency exception. Playwright `1.65.0` is the newly approved, exact-pinned development dependency. No paid service, real Firebase project, or deployment is introduced by this increment.
 - AI-executed implementation within approved designs remains the selected collaboration mode; Human PM retains material design, scope, acceptance, and release authority.
-- The repository's `develop` branch has GitHub branch protection disabled (no required checks configured). Until that changes, the Human PM and AI must procedurally inspect all required PR checks before merge; do not imply GitHub technically blocks an unsafe merge.
+- GitHub branch protection is intentionally disabled by Human PM decision. Required PR checks, review, and merge authorization are enforced procedurally; this is the approved operating model, not a project deviation.
 - **Process deviation to review:** PR #1 was merged with a regular merge commit, although the documented project default is squash merge. This was not an approved exception and has been surfaced to the Human PM. The documented squash default remains in force unless explicitly amended.
 
 ### Approved
@@ -253,16 +257,16 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 - Purchase editing and deletion are approved V1 requirements and are the next planned feature increment; their implementation has not started.
 - Real Firebase project setup, hosting configuration, staging verification, and deployment remain separate approval checkpoints.
-- GitHub branch protection is currently disabled for `develop`; required checks and merge authorization must be enforced procedurally until repository settings are changed.
+- GitHub branch protection remains intentionally disabled; procedural PR verification and explicit Human PM merge authorization are the approved controls.
 - The old feature branches remain on GitHub. Do not reuse or delete them without a separate decision; `feature/verify-signout-red` is retained as historical RED evidence.
 
 ### Next work
 
-1. Complete and merge this documentation-reconciliation PR into `develop) after all PR checks pass and the Human PM explicitly authorizes the merge.
-2. Start purchase editing/deletion from the then-current `develop` head on a fresh feature branch.
-3. Follow strict TDD, update this context in every commit, and open a regular (non-draft) PR once the vertical slice is tentatively ready and routine checks pass.
-4. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.
-
+1. Start the approved purchase editing/deletion increment from the latest `develop` head on a fresh short-lived branch targeting `develop`.
+2. Reconfirm the approved V1 requirement, model the business-level happy path, obtain Human PM approval, then decompose the minimum system and technical design with approval at each meaningful level.
+3. Create a test impact inventory, implement with strict unit-test-first RED → GREEN → REFACTOR, and update this context in every commit.
+4. Open a regular (non-draft) PR when the approved slice is tentatively ready and routine checks pass; require the full PR verification gate and explicit Human PM merge authorization. Use squash merge by default.
+5. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.
 ## Decision authority and collaboration
 
 The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization. AI roles should challenge material assumptions, make explicit recommendations, execute approved engineering work, and never infer human approval. Routine engineering verification is owned by AI engineering when authorized tools are available.

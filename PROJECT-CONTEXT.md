@@ -262,7 +262,7 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 ### Next work
 
 1. Add emulator Security Rules tests proving the owner can update/delete and another user cannot; keep the existing rules unchanged unless the tests expose a real gap.
-2. Add focused form and screen tests for edit initialization, validation, cancel, successful reset, retained edits on failure, update/re-sort, delete confirmation, and failure behavior.
+2. The next RED increment specifies edit-mode form initialization, validation, and cancel behavior before changing the form.
 3. Add browser workflow coverage for edit, cancel edit, delete confirmation, and cancel deletion; keep strict RED → GREEN → REFACTOR and update this context in every commit.
 4. Open a regular (non-draft) PR when the approved slice is tentatively ready and routine checks pass; require the full PR verification gate and explicit Human PM merge authorization. Use squash merge by default.
 5. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.

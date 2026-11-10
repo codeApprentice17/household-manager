@@ -1,6 +1,6 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** Authentication foundation merged into `develop`; purchase retrieval, creation, entry, and sign-out are implemented through strict TDD. Playwright `1.65.0` is pinned in the application lockfile; a Chromium end-to-end workflow and PR-only browser job are configured. The new sign-out tests, lockfile installation, routine CI, emulator suite, and browser workflow have not yet been verified on this branch; all full integration/browser checks remain at the PR gate.
+**Status:** Authentication foundation merged into `develop`; purchase retrieval, creation, entry, and sign-out are implemented through strict TDD. Playwright `1.65.0` is pinned in the application lockfile; a Chromium end-to-end workflow and PR-only browser job are configured. Draft PR #2 targets `develop`; new sign-out tests, lockfile installation, routine CI, emulator suite, and browser workflow are pending verification.
 **Working branch:** `feature/purchase-history-retrieval` (branched from the merged `develop`)  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
@@ -60,7 +60,7 @@ No governance exception is requested.
 | README and verified developer commands | PARTIAL | Setup and core commands documented; full feature workflow trace will be added with implementation. |
 | Firebase project/hosting | NOT STARTED | Not required to begin emulator-backed development; any real project creation or deployment is a separate consequential step requiring approval. |
 
-**Conclusion:** The React/Vite scaffold, component-test harness, Firebase initialization, authentication service/state manager/access gate, shared authentication form/page, purchase retrieval/creation UI and data access, Auth/Firestore emulator configuration, and Firestore ownership/schema security suite are implemented. Earlier CI verified 48 unit/component tests, typecheck, build, and the scoped production dependency audit. New sign-out specifications, Playwright dependency/lockfile, browser workflow, and current CI configuration are awaiting verification; the full PR gate remains outstanding.
+**Conclusion:** The React/Vite scaffold, component-test harness, Firebase initialization, authentication service/state manager/access gate, shared authentication form/page, purchase retrieval/creation UI and data access, Auth/Firestore emulator configuration, and Firestore ownership/schema security suite are implemented. Earlier CI verified 48 unit/component tests, typecheck, build, and the scoped production dependency audit. New sign-out specifications, Playwright dependency/lockfile, browser workflow, and current CI configuration are awaiting verification in draft PR #2; the full PR gate remains outstanding.
 
 ## 2. First vertical slice
 
@@ -242,7 +242,7 @@ With the module decomposition approved:
 9. COMPLETED — authored the Playwright Chromium workflow for registration, purchase creation, second-user isolation, sign-out, and persisted-history restoration; added the missing purchase-screen sign-out control with focused component tests.
 10. COMPLETED — added pinned Playwright `1.65.0`, its lockfile entries, browser configuration, and a PR-only browser workflow job that starts isolated Firebase emulators.
 11. COMPLETED — synchronized the README and project context handoff.
-12. NEXT — execute routine CI and the full PR gate, resolve any failures, inspect the full diff, and only then prepare the feature PR to `develop`.
+12. COMPLETED — opened draft PR [#2](https://github.com/codeApprentice17/household-manager/pull/2) targeting `develop` so the complete verification gate can run. Keep it in draft until all checks pass and review is complete.
 
 Do not create a Firebase production project, configure paid services, deploy, or promote to `main` as part of this sequence without the required explicit authorization.
 

@@ -40,12 +40,9 @@ const savedPurchase = {
 
 afterEach(() => {
   cleanup();
-  vi.useRealTimers();
 });
 
 beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date(2026, 10, 10, 12));
   vi.mocked(useAuthenticationState).mockReturnValue(
     authenticatedState as never,
   );

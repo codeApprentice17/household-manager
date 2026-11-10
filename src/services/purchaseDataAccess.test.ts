@@ -1,3 +1,4 @@
+// TDD RED checkpoint: this specification intentionally precedes the data-access implementation.
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 

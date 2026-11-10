@@ -19,7 +19,7 @@ export function App({
         authenticationScreen={
           <AuthenticationPage authentication={authentication} />
         }
-        authenticatedScreen={<PurchasePage />}
+        authenticatedScreen={<PurchasePage authentication={authentication} />}
       />
     </AuthenticationStateProvider>
   );

@@ -8,7 +8,8 @@ import {
 import type { ValidPurchase } from "../../validation/purchaseValidation";
 import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
 import { useAuthenticationState } from "../../state/AuthenticationState";
-import { authentication } from "../../initialization/firebase";
+import { authentication as defaultAuthentication } from "../../initialization/firebase";
+import type { Auth } from "firebase/auth";
 import { signOut } from "../../services/authenticationService";
 
 type PurchaseHistoryState =
@@ -29,7 +30,13 @@ function mergePurchases(
   );
 }
 
-export function PurchasePage() {
+interface PurchasePageProps {
+  authentication?: Auth;
+}
+
+export function PurchasePage({
+  authentication = defaultAuthentication,
+}: PurchasePageProps = {}) {
   const authenticationState = useAuthenticationState();
   const userId =
     authenticationState.status === "authenticated"

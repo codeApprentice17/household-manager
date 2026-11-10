@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Draft PR #2 targets `develop`. GitHub Actions run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381) passed all three jobs: 56 unit/component tests, 14 Auth/Firestore emulator tests, and one Playwright Chromium end-to-end workflow, plus typecheck, scoped production audit, Firebase browser-bundle checks, and production build. No production Firebase project or deployment is configured.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Draft PR #2 targets `develop`. GitHub Actions run [42916260910](https://github.com/codeApprentice17/household-manager/actions/runs/42916260910) passed all three jobs. No production Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -19,17 +19,26 @@
 5. Do not open a PR until the vertical slice and required pre-PR review are complete. The PR must target `develop`; only `develop` can later be promoted to `main`.
 6. Do not create a real Firebase project, configure billing, or deploy without explicit approval.
 
+### Commit-level continuity requirement
+
+- **Project operating rule:** Every substantive commit must include an update to this root `PROJECT-CONTEXT.md` in the **same commit**. The update must describe the resulting repository state, decisions or approvals changed, files/areas affected, verification evidence and limitations, and the next justified action as applicable.
+- This applies to implementation, tests, documentation, configuration, CI, and maintenance commits. A separate follow-up documentation commit is not an acceptable substitute because an intermediate commit must remain independently understandable to a new chat.
+- For a deliberately staged TDD RED commit, update the context in that same commit to identify the intended failing test, expected failure, and current RED state. The subsequent GREEN/refactor commit must update it again with the implementation and fresh evidence.
+- Before creating a commit, check that the context accurately describes the exact resulting tree. After committing, verify that the commit includes both the work and `PROJECT-CONTEXT.md`.
+- This is currently a **procedural project requirement**. No CI check has been verified that enforces the context-file update in every individual commit; do not claim automated enforcement.
+- This project-level rule operationalizes the AI Organization's persistent continuity requirement more strictly. It does not amend the organization-wide standard.
+
 ### Resume checkpoint — 2026-11-10
 
 - Repository: `codeApprentice17/household-manager`.
-- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the pre-PR comparison showed 53 commits ahead and zero behind. Draft PR #2 is open targeting `develop`. Verify the live PR head before acting; the PR head has advanced with subsequent continuity-documentation and cleanup commits.
+- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the pre-PR comparison showed 53 commits ahead and zero behind. Draft PR #2 is open targeting `develop`. Verify the live PR head before acting.
 - Purchase retrieval, creation, validation, history update, and sign-out are implemented. The purchase page includes loading, error/retry, empty, and populated states.
 - Purchase screen sign-out was missing from the UI despite sign-out being part of the approved workflow. A focused component test was added first; the sign-out control and failure feedback were then implemented.
 - Browser workflow: `tests/e2e/authentication-and-purchase.spec.ts`. It covers registration, purchase creation, a second user's empty history, sign-out, re-sign-in, and persisted purchase visibility.
 - Browser runner: `@playwright/test@1.65.0`, pinned in `package.json` and `package-lock.json`; Chromium-only configuration in `playwright.config.ts`.
 - CI: `browser-workflow` job runs only on PRs targeting `develop`, installs Chromium and the isolated Firebase CLI, and executes against the `demo-household-manager` Auth/Firestore emulators. Routine push checks remain fast unit/static/build checks.
-- Verification PASS — GitHub Actions run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381): 56 unit/component tests across 13 files; TypeScript; production audit with the approved exception only; Firebase Auth browser-bundle verification; production build; 14 Auth/Firestore emulator tests across three files; and one Playwright Chromium workflow. The browser test successfully registered two users, created a purchase for the first, confirmed the second user's history was empty, signed out, signed back in as the first user, and confirmed persistence.
-- Immediate next step: Human PM reviews PR #2. All current checks are green; keep the PR draft until review and explicit merge authorization. Do not merge on the Human PM's behalf.
+- Verification PASS — GitHub Actions run [42916260910](https://github.com/codeApprentice17/household-manager/actions/runs/42916260910): unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs all succeeded. The production dependency audit still carries the explicitly accepted Firebase Firestore/gRPC exception; it is not a clean audit.
+- Immediate next step: Human PM reviews PR #2. Keep the PR draft until review and explicit merge authorization. Do not merge on the Human PM's behalf.
 - PR #2 remains draft/open for Human PM review. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
 
 ## Purpose

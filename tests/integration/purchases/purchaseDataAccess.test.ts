@@ -16,7 +16,10 @@ import {
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { listPurchases } from "../../../src/services/purchaseDataAccess";
+import {
+  createPurchase,
+  listPurchases,
+} from "../../../src/services/purchaseDataAccess";
 
 const projectId = "demo-household-manager";
 const authEmulatorUrl = "http://127.0.0.1:9099";
@@ -157,6 +160,31 @@ describe("purchase retrieval against the Firebase emulators", () => {
         purchaseDate: "2026-11-09",
       },
     ]);
+  });
+
+  it("persists a purchase under its owner and denies writes to another user's path", async () => {
+    const purchase = {
+      itemName: "Milk",
+      priceCents: 349,
+      store: "Market",
+      purchaseDate: "2026-11-10",
+    };
+
+    await expect(createPurchase(userAId, purchase, database)).resolves.toMatchObject({
+      ...purchase,
+      id: expect.any(String),
+    });
+    await expect(listPurchases(userAId, database)).resolves.toHaveLength(1);
+
+    await signOut(authentication);
+    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+
+    await expect(createPurchase(userAId, purchase, database)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
+    await expect(listPurchases(userAId, database)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
   });
 
   it("returns an empty list for an owner with no purchases", async () => {

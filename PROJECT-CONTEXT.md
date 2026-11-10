@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. Purchase-history retrieval is being implemented on `feature/purchase-history-retrieval`; purchase creation and the entry form remain the next increment.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. Purchase-history retrieval is implemented on `feature/purchase-history-retrieval`; routine CI passes, while emulator integration will run at the PR gate. Purchase creation and the entry form remain the next increment.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -174,7 +174,7 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 - Baseline conformance review is complete. The authentication foundation was merged into `develop` through [PR #1](https://github.com/codeApprentice17/household-manager/pull/1); GitHub Actions run [42909344883](https://github.com/codeApprentice17/household-manager/actions/runs/42909344883) passed both the unit/static/build job and Firebase Auth/Firestore emulator integration job.
 - The current working branch, `feature/purchase-history-retrieval`, was created from the merged `develop` head. This increment implements purchase retrieval for the authenticated user, newest purchase date first, and the loading, error/retry, empty-history, and populated-history screen states. Purchase creation and the entry form are deliberately deferred to the next increment.
-- Strict TDD evidence: the new purchase data-access and screen specifications were committed before implementation. GitHub Actions run [42910675377](https://github.com/codeApprentice17/household-manager/actions/runs/42910675377) demonstrated the expected RED state: seven new tests failed against the unimplemented scaffolds while the existing 41 tests passed. The final GREEN verification for this increment is pending.
+- Strict TDD evidence: the new purchase data-access and screen specifications were committed before implementation. GitHub Actions run [42910675377](https://github.com/codeApprentice17/household-manager/actions/runs/42910675377) demonstrated the expected RED state: seven new tests failed against the unimplemented scaffolds while the existing 41 tests passed. Routine GREEN verification is complete: GitHub Actions run [42911561536](https://github.com/codeApprentice17/household-manager/actions/runs/42911561536) passed all 48 unit/component tests, TypeScript checks, the scoped production audit (approved exception only), Firebase Auth browser-bundle verification, and the production build. The new purchase-retrieval emulator integration tests are authored but NOT RUN yet; they will run in the PR gate.
 - The purchase data-access boundary uses Firestore under `users/{authenticatedUserId}/purchases`; the query orders by `purchaseDate` descending. Firestore Security Rules remain the independent authorization boundary. Emulator integration coverage has been added for owner-only retrieval, descending order, empty results, unauthenticated denial, and cross-user denial.
 - The Firebase SDK remains pinned at `13.2.0` under the previously approved narrow dependency exception. No new dependencies, paid services, production Firebase project, or deployment are introduced by this increment.
 - AI-executed implementation within approved designs remains the selected collaboration mode; Human PM retains material design, scope, acceptance, and release authority.
@@ -223,10 +223,10 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Next work
 
-1. Complete GREEN verification and review for authenticated purchase retrieval, including Firebase emulator integration and the screen's loading/error/empty/populated states.
-2. Implement purchase creation and the entry form through strict TDD, including validation, persistence, and state update.
-3. Add the approved browser workflow test and maintain the test-impact inventory.
-4. Expand the README workflow trace, run the full PR suite, and prepare the feature PR to `develop` only when the approved vertical slice is complete.
+1. Implement purchase creation and the entry form through strict TDD, including validation, persistence, and state update.
+2. Add the approved browser workflow test and maintain the test-impact inventory.
+3. Run the complete PR suite, including the new purchase-retrieval emulator tests and browser workflow tests.
+4. Expand the README workflow trace and prepare the feature PR to `develop` only when the approved vertical slice is complete.
 
 ## Decision authority and collaboration
 

@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, Firebase Authentication integration tests, and Firestore ownership/security-rule tests are established. The application root intentionally renders no user-facing interface yet; approved authentication and purchase workflows will be implemented in subsequent test-first increments.
+> **Current state:** The React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, authentication service, and Firestore ownership/security-rule tests are established. Registration, sign-in, and sign-out service operations have unit and emulator coverage. The application root still renders no user-facing interface; authentication state/UI and purchase workflows remain to be implemented in subsequent test-first increments.
 
 ## Requirements
 
@@ -35,40 +35,52 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run test:unit:watch` | Run unit and component tests in watch mode |
 | `npm run test:integration` | Start local Firebase Auth/Firestore emulators and run all emulator integration tests |
 | `npm run typecheck` | Run TypeScript checks without emitting files |
-| `npm run audit:production` | Audit production dependencies for moderate-or-higher vulnerabilities |
+| `npm run audit:production` | Audit production dependencies; permits only the explicitly approved, version-locked Firebase gRPC exception and fails on other findings |
+| `npm run verify:firebase-browser-bundle` | Build the Auth service with source maps and verify Node gRPC/Firestore modules are excluded |
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
-Routine development checks are unit/component tests, TypeScript checks, production dependency audit, and the production build. Emulator integration/security tests run locally when needed and on pull requests targeting `develop`; they do not run on every edit or ordinary push. Browser tests will be added with the complete user workflow.
+Routine development checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Emulator integration/security tests run locally when needed and on pull requests targeting `develop`; they do not run on every edit or ordinary push. Browser user-workflow tests will be added with the complete user workflow.
 
 ## Firebase emulator setup
 
 The repository configures local Auth and Firestore emulators on ports 9099 and 8080. Tests use the demo project ID `demo-household-manager`; this prevents emulator requests from reaching a real Firebase project. No production Firebase project, credentials, or billing account is needed for these tests.
 
-The Firebase SDK and rules testing library are pinned in the root development dependencies. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json`, and is installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
+The Firebase JavaScript SDK `13.2.0` is pinned as a runtime dependency. `@firebase/rules-unit-testing@6.0.0` is a development dependency compatible with Firebase 13. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json` and installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
 
-The integration suite exercises Firebase Authentication registration, sign-in, sign-out, local-session restoration, and Firestore Security Rules. Authentication tests use jsdom local storage and the demo Auth emulator; they verify the Firebase SDK/emulator boundary, not application authentication-service or UI behavior.
+The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, and Firestore Security Rules. Authentication tests use jsdom local storage. These checks cover the service-to-SDK/emulator boundary, not the unfinished authentication state manager or UI.
 
 ## Current source layout
 
 ```text
 src/
   initialization/
-    App.tsx       # Application component root (currently empty)
-    main.tsx      # React DOM entry point
+    App.tsx
+    main.tsx
+  services/
+    authenticationService.ts
+    authenticationService.test.ts
   validation/
     purchaseValidation.ts
     purchaseValidation.test.ts
 
 tests/
   component/
+    auditProduction.test.ts
     testHarness.test.tsx
+    verifyFirebaseBrowserBundle.test.ts
   integration/
     authentication/
       firebaseAuthentication.test.ts
     firestore-security/
       firestoreRules.test.ts
   setup.ts
+
+scripts/
+  auditProduction.mjs
+  auditProduction.d.mts
+  verifyFirebaseBrowserBundle.mjs
+  verifyFirebaseBrowserBundle.d.mts
 
 tools/
   firebase-emulator/
@@ -92,13 +104,14 @@ The approved target organization is screen-first, with page folders and layout-a
 - Firebase Authentication emulator tests cover registration, sign-in, sign-out, and local-session restoration.
 - Firestore Security Rules enforce authenticated ownership of purchase subcollections and validate the approved purchase document shape.
 - Firestore emulator tests cover unauthenticated access, owner CRUD, cross-user read/write denial, and invalid purchase data.
-- Firebase Authentication application behavior, Firestore data-access services, browser tests, and hosting are not implemented yet.
+- The Firebase Authentication service implements registration, sign-in, and sign-out; focused unit tests and Auth emulator tests cover these operations.
+- Authentication state management, startup access gating, authentication UI, Firestore data-access services, browser tests, and hosting are not implemented yet.
 - The emulator suite uses a demo project only. No production Firebase project or deployment is configured.
 - Do not add credentials, service-account keys, or other secrets to the repository.
 
 ## Dependency security note
 
-The production dependency audit reports zero vulnerabilities. The full root development dependency audit reports 5 high advisories in the Firestore SDK's transitive `@grpc/grpc-js` dependency. The isolated Firebase CLI package audit reports 14 moderate advisories in its transitive dependencies. These are development-only at this stage. Resolve the advisories or obtain explicit Human PM acceptance of a scoped exception before moving the Firebase SDK into runtime dependencies. See the project readiness plan for details.
+The production dependency tree currently has an explicitly approved, narrowly scoped exception: npm reports four high-severity vulnerable package entries arising from two underlying `@grpc/grpc-js@1.9.16` advisories (`GHSA-m9gg-hp2v-232j` and `GHSA-f596-whhp-79r4`) through Firebase Firestore. This is not a clean audit. The custom `npm run audit:production` check permits only the exact reviewed versions, dependency paths, and advisory IDs; any new or changed finding fails. A dedicated browser authentication-service bundle was inspected with source maps and contained no gRPC/Node transport modules. The isolated Firebase CLI package separately reports 14 moderate development-only advisories. See `PROJECT-CONTEXT.md` for the approved exception scope and review conditions.
 
 ## Project decisions and continuity
 

@@ -43,6 +43,9 @@ jobs:
       - name: Audit production dependencies
         run: npm run audit:production
 
+      - name: Verify Firebase Auth browser bundle excludes Node transports
+        run: npm run verify:firebase-browser-bundle
+
       - name: Build production bundle
         run: npm run build
 

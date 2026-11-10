@@ -1,6 +1,6 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** First-slice design approved; React/Vite scaffold, component-test harness, Auth/Firestore emulator configuration, Firebase Authentication integration suite, and Firestore Security Rules suite verified locally; Firebase-backed application behavior not yet started.
+**Status:** First-slice design approved; React/Vite scaffold, component-test harness, Auth/Firestore emulator configuration, authentication service with unit and emulator coverage, and Firestore Security Rules suite verified locally. Authentication state/UI and Firestore data-access behavior remain unimplemented.
 **Working branch:** `feature/v1-auth-purchase-basics` (branched from `develop`)  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
@@ -15,10 +15,10 @@ The repository was inspected on `develop` after the approved bootstrap.
 | Branch model | `main` and `develop` exist; this first-slice working branch is based on `develop`. | Conforms to strict branch-flow default. |
 | Project continuity | Root `PROJECT-CONTEXT.md` exists and records approved scope and decisions. | Present; update as implementation progresses. |
 | Application UI | React/Vite entry point and intentionally empty application root exist; no user-facing screens or behavior yet. | Scaffold verified; implement approved screens test-first. |
-| Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, Firebase SDK/rules testing, configs, scripts, and lockfiles are present. Firebase CLI is isolated in `tools/firebase-emulator`. | Main install remains lean; CLI is installed only for emulator integration jobs. |
+| Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, Firebase SDK `13.2.0` runtime dependency, rules testing `6.0.0`, configs, scripts, and lockfiles are present. Firebase CLI is isolated in `tools/firebase-emulator`. | Firebase runtime dependency exception is explicitly approved and version-locked; CLI remains isolated and is installed only for emulator integration jobs. |
 | README | Root onboarding README exists with verified setup and command descriptions plus current source map. | Expand workflow trace as features are implemented. |
-| Tests | Four purchase-validation tests, one React component-harness smoke test, four Firebase Authentication emulator integration tests, and five Firestore Security Rules emulator tests pass. | Validation and rules completed RED/GREEN; Auth emulator boundary is verified; application auth component/service, purchase service, and browser tests remain. |
-| CI | GitHub Actions workflow runs unit/component tests, TypeScript, production dependency audit, and build; PRs to develop additionally install the isolated CLI and run all Firebase emulator integration tests. | Latest push run [42895717267](https://github.com/codeApprentice17/household-manager/actions/runs/42895717267) **PASS**; PR-only emulator job is configured but not yet exercised. Browser/e2e PR checks remain. |
+| Tests | Four purchase-validation tests, three authentication-service unit tests, six production-audit policy tests, four browser-bundle policy tests, one React component-harness smoke test, four Auth emulator integration tests, and five Firestore Security Rules emulator tests pass. | Validation, authentication service, audit policy, browser-bundle policy, and rules have focused RED/GREEN cycles; Auth emulator scenarios exercise the service for registration/sign-in/sign-out. Authentication state/UI, purchase service, and user-workflow browser tests remain. |
+| CI | GitHub Actions workflow runs unit/component tests, TypeScript, scoped production dependency audit, Firebase Auth browser-bundle verification, and build; PRs to develop additionally install the isolated CLI and run all Firebase emulator integration tests. | Current changes have not yet run in CI; PR-only emulator job is configured but not yet exercised. Browser user-workflow checks remain. |
 | Firebase | Local Auth/Firestore emulator configuration and Firestore Security Rules now exist; no production Firebase project, credentials, indexes, or hosting configuration. | Emulator-backed security suite passes; application services and production project remain separate work. |
 | Deployment | No hosting deployment or staging environment. | Not part of this implementation slice unless separately approved. |
 | Secrets/configuration | No environment/configuration contract exists. | Define safe public Firebase client configuration and secret-handling rules during bootstrap; never commit credentials or service-account keys. |
@@ -195,17 +195,20 @@ This is an approved map, not an instruction to create every file or directory me
 
 ## 4. Initial test impact inventory
 
-This inventory began against an empty repository and is updated as assets are created. Current tests include purchase validation, a React Testing Library harness smoke test, Firebase Authentication SDK/emulator integration, and Firestore Security Rules. Application feature behavior and browser tests remain unimplemented. Every production behavior must have a focused test before its implementation. Revisit this inventory after each meaningful change and before PR readiness.
+This inventory began against an empty repository and is updated as assets are created. Current tests include purchase validation, authentication-service unit tests, production dependency-audit policy tests, Firebase Auth browser-bundle policy tests, a React Testing Library harness smoke test, Auth service/emulator integration, and Firestore Security Rules. Authentication state/UI, purchase application behavior, and browser user-workflow tests remain unimplemented. Every production behavior must have a focused test before its implementation. Revisit this inventory after each meaningful change and before PR readiness.
 
 | Behavior / acceptance scope | Test or verification asset | Required action | Execution boundary |
 |---|---|---|---|
 | Purchase input validation; positive price; cents conversion | `src/validation/purchaseValidation.test.ts` | EXISTS — PASS (4 tests) | Unit, routine |
 | React Testing Library/jsdom harness can render and query accessible content | `tests/component/testHarness.test.tsx` | EXISTS — PASS (1 smoke test) | Component harness, routine |
+| Authentication service registration, sign-in, and sign-out delegate to Firebase Auth | `src/services/authenticationService.test.ts` | EXISTS — PASS (3 tests) | Unit, routine |
+| Production dependency exception policy accepts only the exact reviewed advisory/package graph | `tests/component/auditProduction.test.ts` | EXISTS — PASS (6 tests) | Unit, routine |
+| Firebase Auth browser bundle excludes Node gRPC and Firestore modules | `tests/component/verifyFirebaseBrowserBundle.test.ts` | EXISTS — PASS (4 tests); executable check runs in routine CI | Unit and Vite bundle inspection, routine |
 | Registration/sign-in mode and required form fields | `src/screens/authentication/form/AuthenticationForm.test.tsx` | ADD | Component, routine |
 | Authentication loading/unauthenticated/authenticated screen selection | Authentication state/access-gate tests (path finalized with source) | ADD | Component, routine |
-| Firebase Auth emulator contract: registration and sign-in | `tests/integration/authentication/firebaseAuthentication.test.ts` | EXISTS — PASS (2 scenarios) | Firebase Emulator, PR |
-| Firebase Auth sign-out ends the SDK session | `tests/integration/authentication/firebaseAuthentication.test.ts` | EXISTS — PASS (1 scenario); application purchase-state clearing remains unimplemented | Firebase Emulator, PR; application state unit/component tests, routine |
-| Firebase Auth local-session restoration after reinitialization | `tests/integration/authentication/firebaseAuthentication.test.ts` | EXISTS — PASS (1 scenario); application startup/access-gate behavior remains unimplemented | Firebase Emulator, PR; application state unit/component tests, routine |
+| Authentication service registration and sign-in against Firebase Auth | `tests/integration/authentication/firebaseAuthentication.test.ts` | EXISTS — PASS (2 scenarios) | Firebase Emulator, PR |
+| Authentication service sign-out ends the Firebase Auth session | `tests/integration/authentication/firebaseAuthentication.test.ts` | EXISTS — PASS (1 scenario); application purchase-state clearing remains unimplemented | Firebase Emulator, PR; application state unit/component tests, routine |
+| Firebase Auth local-session restoration after reinitialization | `tests/integration/authentication/firebaseAuthentication.test.ts` | EXISTS — PASS (1 SDK scenario); application startup/access-gate behavior remains unimplemented | Firebase Emulator, PR; application state unit/component tests, routine |
 | Purchase form defaults date and retains entered values on failed save | `PurchaseEntryForm.test.tsx` | ADD | Component, routine |
 | Purchase retrieval is scoped to authenticated user and ordered newest first | `tests/integration/purchases/` plus pure ordering tests if logic is extracted | ADD | Unit, routine; Firebase Emulator, PR |
 | Empty history message and visible entry form | `PurchaseHistory.test.tsx` / purchase screen test | ADD | Component, routine |
@@ -216,10 +219,10 @@ This inventory began against an empty repository and is updated as assets are cr
 | Owner purchase document schema enforced on create and update | `tests/integration/firestore-security/firestoreRules.test.ts` | EXISTS — PASS | Firestore Emulator security-rule suite, PR |
 | Complete register → create → history → sign out workflow | `tests/e2e/authentication-and-purchase.spec.ts` | ADD | Playwright, PR |
 | Sign back in and see own persisted record; second user cannot see first user's record | Playwright workflow + Firestore security-rule suite | ADD | Playwright and emulator, PR |
-| Toolchain, TypeScript, build, and CI fast-check configuration | package scripts/configuration and CI workflow | EXISTS — local checks PASS; push run [42895717267](https://github.com/codeApprentice17/household-manager/actions/runs/42895717267) PASS; PR-only emulator job awaits a PR | Routine fast checks; PR CI |
+| Toolchain, TypeScript, audit exception, Firebase Auth browser-bundle verification, build, and CI fast-check configuration | package scripts/configuration and CI workflow | EXISTS — local checks PASS; current changes have not yet run in CI; PR-only emulator job awaits a PR | Routine fast checks; PR CI |
 | Root onboarding, actual commands, module map, workflow walkthrough | `README.md` | EXISTS — setup/commands/map documented; expand workflow trace | Review on branch; commands locally verified |
 
-**Existing test disposition:** The validation suite, component-test harness smoke test, Firebase Authentication SDK/emulator integration suite (4 scenarios), and Firestore Security Rules integration suite (5 scenarios) exist and pass locally. No legacy test expectations were present at bootstrap. The Auth tests establish emulator integration only; application authentication service/state behavior, purchase data-access behavior, and browser tests remain to be implemented test-first. Emulator tests run locally on demand and on PRs; browser tests must be added before the full vertical-slice PR.
+**Existing test disposition:** The validation suite (4 tests), authentication-service unit suite (3 tests), production dependency-audit policy suite (6 tests), Firebase Auth browser-bundle policy suite (4 tests), component-test harness smoke test (1 test), Firebase Auth emulator suite (4 scenarios), and Firestore Security Rules suite (5 scenarios) exist and pass locally. The Auth emulator suite now exercises the application service for registration, sign-in, and sign-out; local-session restoration remains an SDK/emulator scenario. Authentication state/UI, purchase data-access behavior, and browser tests remain to be implemented test-first. Emulator tests run locally on demand and on PRs; browser tests must be added before the full vertical-slice PR.
 
 ## 5. Bootstrap and verification sequence
 
@@ -229,8 +232,8 @@ With the module decomposition approved:
 2. Routine checks are unit/component tests, typecheck, and build; keep emulator/browser tests separate from every-edit checks.
 3. Purchase validation completed RED/GREEN; the component-test harness smoke test passes. Continue strict test-first implementation for each feature behavior.
 4. Firebase Auth/Firestore emulator configuration and Firestore Security Rules tests are established.
-5. COMPLETED: Add Firebase Auth emulator integration tests for registration, sign-in, sign-out, and local-session restoration before implementing application authentication behavior.
-6. Implement application authentication service/state behavior, then purchase retrieval/creation, incrementally through strict unit-test-first TDD.
+5. COMPLETED: Add Firebase Auth emulator integration tests for registration, sign-in, sign-out, and local-session restoration. The application authentication service now delegates to Firebase Auth and is covered by three unit tests plus emulator scenarios for registration/sign-in/sign-out.
+6. Implement authentication state management and the application access gate, then purchase retrieval/creation, incrementally through strict unit-test-first TDD.
 7. Add the Playwright workflow test as the end-to-end behavior is introduced.
 8. Extend GitHub Actions so PRs targeting `develop` run all applicable unit/static/integration/security/browser checks. Use isolated emulators and test accounts; never target production or shared mutable staging data.
 9. Expand README with actual module map and end-to-end workflow trace as behavior is implemented.
@@ -246,30 +249,38 @@ Do not create a Firebase production project, configure paid services, deploy, or
 
 ## 7. Evidence and status
 
-### 7.1 Temporary dependency risk acceptance (2026-11-10)
+### 7.1 Development dependency exception (2026-11-10)
 
-The Human PM explicitly approved temporary acceptance of the current development-only Firebase Firestore SDK/`@grpc/grpc-js` and isolated Firebase CLI dependency advisories so implementation can continue while upstream fixes are monitored. The production dependency audit remains clean.
+The Human PM initially accepted the development-only Firebase Firestore SDK/`@grpc/grpc-js` and isolated Firebase CLI advisories. The Firebase CLI remains development-only with 14 moderate transitive advisories. The original Firebase SDK development-only scope was superseded by the separate runtime decision below. This acceptance is temporary and revocable.
 
-**Scope and conditions:**
-- Acceptance applies only to the currently locked development dependencies and their existing advisory findings.
-- Keep Firebase SDK and Firebase CLI in development-only dependency groups for now.
-- Do not suppress audit output or represent the full development dependency tree as vulnerability-free.
-- Recheck advisories and upstream versions before moving Firebase SDK into runtime dependencies and before release.
-- Any runtime promotion while advisories remain requires a fresh Human PM decision based on the specific advisory, affected code path/exposure, mitigation, and proposed exception.
-- Prefer patched upstream releases; this acceptance is temporary and revocable, not a permanent waiver.
+### 7.2 Runtime dependency exception (2026-11-10)
+
+After reviewing the current Firebase release and dependency tree, the Human PM explicitly approved Firebase `13.2.0` as a runtime dependency while retaining a narrowly scoped exception for the Firestore dependency chain:
+
+- `firebase@13.2.0` → `@firebase/firestore@4.19.1` / `@firebase/firestore-compat@0.4.17` → `@grpc/grpc-js@1.9.16`.
+- Underlying advisories: `GHSA-m9gg-hp2v-232j` (high, CVSS 7.4) and `GHSA-f596-whhp-79r4` (low). npm reports four high-severity vulnerable package entries because the two advisories propagate through parent packages; they are not four distinct underlying advisories.
+- Firebase 13.2.0 still pins gRPC to `~1.9.0`; an SDK upgrade does not currently resolve the advisories.
+- A dedicated Vite browser bundle of `src/services/authenticationService.ts` was built with source maps: 11 modules transformed, nine source files, and no `@grpc/grpc-js`, `@grpc/proto-loader`, Firestore, or Node gRPC transport modules found. This supports the intended browser Auth execution path but does not clear the package audit or prove future builds safe.
+
+**Conditions and exit criteria:**
+- Keep Firebase and affected transitive packages pinned at the exact reviewed versions until a fresh review. Rules testing `6.0.0` and the isolated Firebase CLI remain development-only.
+- `npm run audit:production` executes `npm audit --omit=dev` and permits only the exact reviewed package names, versions, nodes, dependency paths, and advisory IDs. Any additional or changed finding fails. The result is explicitly `ACCEPTED-EXCEPTION`, not a clean audit.
+- `npm run verify:firebase-browser-bundle` rebuilds the authentication-service entry with source maps and verifies that Firebase Auth is present while gRPC Node and Firestore modules are absent. It runs in routine CI; recheck its assumptions whenever Firebase imports, build configuration, or SDK versions materially change.
+- Recheck upstream releases and remove the exception once patched dependencies resolve it. Reassess before release and whenever relevant dependency versions change.
+- This approval does not authorize Node/server-side use of the vulnerable gRPC transport, dependency overrides, additional Firebase services, or new advisories.
 
 - Repository source/config/test/workflow baseline: inspected; documentation-only.
 - Governance standards: reviewed from the governance repository's current `main`.
-- Existing tests at baseline: none. Current unit/component suite: **PASS** (2 files, 5 tests); Firebase Authentication emulator suite: **PASS** (1 file, 4 integration tests); Firestore Security Rules suite: **PASS** (1 file, 5 emulator integration tests). Validation and rules had observed RED/GREEN cycles. The Auth integration tests add no production behavior; they verify the Firebase SDK/emulator boundary.
-- `npm ci --no-audit --no-fund`: **PASS** for the root application package (244 packages).
-- `npm ci --prefix tools/firebase-emulator --no-audit --no-fund`: **PASS** for the isolated Firebase CLI package (621 packages; installed only for emulator runs).
-- `npm run test:unit`: **PASS** (5 tests).
+- Current unit/component suite: **PASS** (18 tests across five files: purchase validation 4, authentication service 3, dependency-audit policy 6, browser-bundle policy 4, component harness 1). The new service, audit-policy, and browser-bundle policy tests completed focused RED/GREEN cycles.
+- Root `npm ci --no-audit --no-fund`: **PASS** (291 packages) after the Firebase 13/rules-testing 6 dependency update.
+- `npm run test:unit`: **PASS** (18 tests across five files).
 - `npm run typecheck`: **PASS**.
-- `npm run build`: **PASS** (Vite production bundle created).
-- `npm run audit:production`: **PASS** (0 vulnerabilities in production dependencies).
-- Root development dependency audit: **5 HIGH advisories** in `@grpc/grpc-js` pulled by Firebase Firestore SDK. Isolated Firebase CLI tool package audit: **14 MODERATE advisories** in CLI transitive dependencies. Both packages are development-only at this stage. Do not move Firebase SDK to runtime dependencies until resolved or explicitly accepted by the Human PM.
-- `npm run test:integration`: **PASS** (9 tests: 4 Firebase Authentication integration scenarios + 5 Firestore Security Rules scenarios) using local Auth and Firestore emulators with demo project ID `demo-household-manager`. No production Firebase project is used.
-- Browser tests: **NOT RUN** — no application or Playwright setup exists yet.
-- GitHub Actions: prior push run [42889113518](https://github.com/codeApprentice17/household-manager/actions/runs/42889113518) **PASS** for the earlier unit/static/build workflow. Current workflow adds production dependency audit and an Auth/Firestore emulator integration job on PRs to develop. Push run [42895717267](https://github.com/codeApprentice17/household-manager/actions/runs/42895717267) **PASS**; PR-only emulator job awaits an open PR. Browser/e2e checks are not implemented yet.
+- `npm run audit:production`: **PASS — ACCEPTED-EXCEPTION**. The check observed only four expected package findings arising from the two specifically accepted gRPC advisories; this is not a clean production audit.
+- `npm run verify:firebase-browser-bundle`: **PASS** — 11 modules transformed, nine source files, Firebase Auth present, no gRPC/Node transport or Firestore modules found.
+- `npm run build`: **PASS** (Vite production build).
+- `npm run test:integration`: **PASS** (9 tests: 4 Auth scenarios exercising the service for registration/sign-in/sign-out plus SDK session restoration, and 5 Firestore Security Rules scenarios) using local emulators and demo project `demo-household-manager`.
+- Root full dependency audit: **5 HIGH package findings** in the Firebase Firestore/gRPC chain. Isolated Firebase CLI tool package audit: **14 MODERATE** transitive findings; CLI remains development-only.
+- GitHub Actions for the current changes: **NOT YET RUN**; no PR is open. Prior run [42895717267](https://github.com/codeApprentice17/household-manager/actions/runs/42895717267) covers only the previous commit.
+- Browser user-workflow tests: **NOT RUN** — application UI and Playwright workflow are not implemented.
 - Branch protection/rulesets: **UNVERIFIED** — not inspectable through the available GitHub connection.
 - Production deployment: not configured and not attempted.

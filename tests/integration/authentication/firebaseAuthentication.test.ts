@@ -4,13 +4,16 @@ import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
 import {
   browserLocalPersistence,
   connectAuthEmulator,
-  createUserWithEmailAndPassword,
   initializeAuth,
-  signInWithEmailAndPassword,
-  signOut,
   type Auth,
 } from "firebase/auth";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import {
+  registerAccount,
+  signIn,
+  signOut,
+} from "../../../src/services/authenticationService";
 
 const projectId = "demo-household-manager";
 const authEmulatorUrl = "http://127.0.0.1:9099";
@@ -70,7 +73,7 @@ describe("Firebase Authentication emulator integration", () => {
   it("registers an email-and-password account and signs the user in", async () => {
     const authentication = createTestAuthentication("registration-test");
 
-    const credential = await createUserWithEmailAndPassword(
+    const credential = await registerAccount(
       authentication,
       testEmail,
       testSecret,
@@ -83,7 +86,7 @@ describe("Firebase Authentication emulator integration", () => {
   it("signs in an existing account with valid credentials", async () => {
     const authentication = createTestAuthentication("sign-in-test");
 
-    await createUserWithEmailAndPassword(
+    await registerAccount(
       authentication,
       testEmail,
       testSecret,
@@ -91,7 +94,7 @@ describe("Firebase Authentication emulator integration", () => {
 
     await signOut(authentication);
 
-    const credential = await signInWithEmailAndPassword(
+    const credential = await signIn(
       authentication,
       testEmail,
       testSecret,
@@ -104,7 +107,7 @@ describe("Firebase Authentication emulator integration", () => {
   it("ends the authenticated session when the user signs out", async () => {
     const authentication = createTestAuthentication("sign-out-test");
 
-    await createUserWithEmailAndPassword(
+    await registerAccount(
       authentication,
       testEmail,
       testSecret,
@@ -120,7 +123,7 @@ describe("Firebase Authentication emulator integration", () => {
       "session-restoration-test",
     );
 
-    const credential = await createUserWithEmailAndPassword(
+    const credential = await registerAccount(
       firstAuthentication,
       testEmail,
       testSecret,

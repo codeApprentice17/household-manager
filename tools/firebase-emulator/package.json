@@ -1,0 +1,22 @@
+{
+  "name": "household-manager-emulator-tools",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "emulators:exec": "firebase emulators:exec --only auth,firestore --project demo-household-manager --non-interactive \"cd ../.. && npm run test:integration:runner\""
+  },
+  "devDependencies": {
+    "firebase-tools": "15.35.0"
+  },
+  "allowScripts": {
+    "google-logging-utils@2.2.0": true,
+    "google-logging-utils@1.1.3": true,
+    "google-logging-utils@0.0.2": true,
+    "google-logging-utils@1.2.0": true,
+    "protobufjs@7.6.6": true,
+    "re2": false
+  }
+}

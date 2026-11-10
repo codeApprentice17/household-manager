@@ -2,7 +2,7 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-10, after PR #3 documentation reconciliation. The current live `develop` head is recorded in the Resume checkpoint below; verify GitHub before relying on it.
+**Current checkpoint:** 2026-11-10, after PR #4 documentation refresh and successful post-merge verification. The current live `develop` head and verification evidence are recorded in the Resume checkpoint below; verify GitHub before relying on them.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
@@ -30,20 +30,18 @@
 - This is currently a **procedural project requirement**. No CI check has been verified that enforces the context-file update in every individual commit; do not claim automated enforcement.
 - This project-level rule operationalizes the AI Organization's persistent continuity requirement more strictly. It does not amend the organization-wide standard.
 
-### Resume checkpoint — 2026-11-10 (refreshed after PR #3)
+### Resume checkpoint — 2026-11-10 (refreshed after PR #4)
 
 - Repository: `codeApprentice17/household-manager`.
-- Current `develop` head at this checkpoint: `49394067e6d4d4bf930ff0755207692b45d594d2`, the squash-merge commit for documentation reconciliation PR #3.
-- PR #2 ([authenticated purchase entry and history workflow](https://github.com/codeApprentice17/household-manager/pull/2)) is closed and merged. Its PR verification passed all three jobs: 56 unit/component tests, 14 Firebase emulator integration/security tests, one Playwright Chromium end-to-end workflow, TypeScript, scoped production dependency audit, Firebase browser-bundle verification, and production build. The production audit remains an explicitly accepted exception, not a clean audit.
-- PR #3 ([documentation reconciliation](https://github.com/codeApprentice17/household-manager/pull/3)) is closed and merged as `49394067e6d4d4bf930ff0755207692b45d594d2`. It reconciled the project context, README, and readiness plan with the merged first-slice implementation and documented the intentional procedural branch-enforcement model.
-- A follow-on documentation refresh is being prepared on `docs/refresh-current-project-handoff` to make the latest post-PR #3 checkpoint explicit and distinguish historical baseline notes from current state; it changes no application behavior.
-- Post-merge workflow [42922492128](https://github.com/codeApprentice17/household-manager/actions/runs/42922492128) completed successfully on the PR #3 merge commit. The push workflow ran unit/static/build checks; emulator integration and browser workflow jobs are PR-only and were skipped on this push. PR #3's full PR gate passed all three jobs in run [42921309936](https://github.com/codeApprentice17/household-manager/actions/runs/42921309936).
-- Sign-out strict-TDD RED evidence was recovered through controlled replay: run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611) showed both focused sign-out component tests fail for the intended missing-button reason while the other 53 tests passed; implementation followed.
-- The latest live branch inventory before this documentation refresh showed `develop`, `main`, `docs/reconcile-post-merge-state`, `feature/purchase-history-retrieval`, `feature/v1-auth-purchase-basics`, and `feature/verify-signout-red`. The documentation branch for PR #3 is merged; the two old feature branches are superseded/diverged; the temporary RED-verification branch is retained as historical evidence. Do not reuse or delete old branches without a separate decision.
-- GitHub branch protection is intentionally disabled. The agreed control is procedural: the Human PM and AI inspect required PR checks, review the change, and obtain explicit Human PM merge authorization. This is an intentional operating decision, not an outstanding conformance gap; do not recommend enabling branch protection unless the Human PM explicitly reopens that decision.
-- No open PRs were present at the last live repository check. No post-merge deployment, real Firebase project, production credentials, hosting configuration, or billing setup is authorized or configured.
-- Purchase editing and deletion remain approved V1 requirements; implementation has not started. The next increment begins from the then-current `develop` head with refreshed requirements/design review and explicit approvals at each meaningful decomposition level.
-
+- Current `develop` head: `7e8bc38a28f66596a29f8e4057f566022233be8f`, the squash-merge commit for documentation handoff PR #4.
+- PR #2 ([authenticated purchase entry and history workflow](https://github.com/codeApprentice17/household-manager/pull/2)) and PR #3 ([documentation reconciliation](https://github.com/codeApprentice17/household-manager/pull/3)) are closed and merged. Their full PR verification gates passed all three jobs.
+- PR #4 ([refresh current project handoff and readiness state](https://github.com/codeApprentice17/household-manager/pull/4)) is closed and merged as `7e8bc38a28f66596a29f8e4057f566022233be8f`. Its full PR verification passed unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs in run [42923440746](https://github.com/codeApprentice17/household-manager/actions/runs/42923440746).
+- Post-merge verification on the current `develop` head passed unit/static/build checks in run [42923747600](https://github.com/codeApprentice17/household-manager/actions/runs/42923747600). Emulator integration and browser workflow jobs were correctly skipped on this push because they run at the PR verification boundary.
+- The production dependency audit remains an explicitly accepted, narrowly scoped Firebase Firestore/gRPC exception; a passing scoped check is `ACCEPTED-EXCEPTION`, not a clean audit.
+- GitHub branch protection is intentionally disabled. Procedural PR verification, review, and explicit Human PM merge authorization are the approved controls; do not treat this as a conformance gap or recommend changing it unless the Human PM explicitly reopens the decision.
+- Purchase creation, retrieval, entry, and sign-out are implemented. Purchase editing and deletion remain approved V1 requirements; implementation has not started. The next increment begins from the current `develop` head after refreshing the business-level flow and obtaining Human PM approval before dependent design and implementation.
+- No real Firebase project, production credentials, hosting configuration, billing, or deployment is configured or authorized. Do not create/configure/deploy without separate explicit approval.
+- This checkpoint was synchronized after review found that the prior documentation refresh still contained PR #3-era head and workflow references.
 ## Purpose
 
 Household Manager V1 provides an authenticated user with a simple application for recording and managing household purchase history.

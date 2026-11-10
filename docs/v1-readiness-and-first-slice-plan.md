@@ -18,7 +18,7 @@ The repository was inspected on `develop` after the approved bootstrap.
 | Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, configs, scripts, and lockfile are present. | Scaffold and production build verified; Vitest upgraded to 4.1.12 after audit findings in 3.2.7. |
 | README | Root onboarding README exists with verified setup and command descriptions plus current source map. | Expand workflow trace as features are implemented. |
 | Tests | Four purchase-validation unit tests and one React Testing Library harness smoke test pass; no feature component, integration, or browser tests yet. | Focused RED/GREEN verified for validation; component test harness is operational. |
-| CI | GitHub Actions workflow runs unit/component tests, TypeScript checks, and production build on pushes and PRs to develop. | Verify the new workflow run; emulator/security and browser PR jobs remain to be added. |
+| CI | GitHub Actions workflow runs unit/component tests, TypeScript checks, and production build on pushes and PRs to develop. | Latest push run [42889113518](https://github.com/codeApprentice17/household-manager/actions/runs/42889113518) **PASS**; emulator/security and browser PR jobs remain to be added. |
 | Firebase | No Firebase project/configuration, emulator configuration, Firestore rules, indexes, or hosting configuration. | Not started; create only what the approved slice requires. |
 | Deployment | No hosting deployment or staging environment. | Not part of this implementation slice unless separately approved. |
 | Secrets/configuration | No environment/configuration contract exists. | Define safe public Firebase client configuration and secret-handling rules during bootstrap; never commit credentials or service-account keys. |
@@ -56,7 +56,7 @@ No governance exception is requested.
 | Detailed file/module decomposition | PASS — approved | Human PM approved §3; it remains a responsibility map, not a mandate to create every file. |
 | Unit/component test harness | PARTIAL | React Testing Library + jsdom smoke test and four validation tests pass; `npm ci`, typecheck, and build pass locally. Feature component tests remain. |
 | Firebase emulator and security-rule harness | NOT STARTED | Must be established and exercised before PR readiness. |
-| CI full PR gate | PARTIAL | Push/PR fast checks now include unit/component tests, TypeScript, and build; emulator/security and browser PR jobs remain. Verify latest run before claiming CI pass. |
+| CI full PR gate | PARTIAL | Push/PR fast checks include unit/component tests, TypeScript, and build; latest push run **PASS**. Emulator/security and browser PR jobs remain. |
 | README and verified developer commands | PARTIAL | Setup and core commands documented; full feature workflow trace will be added with implementation. |
 | Firebase project/hosting | NOT STARTED | Not required to begin emulator-backed development; any real project creation or deployment is a separate consequential step requiring approval. |
 
@@ -254,6 +254,6 @@ Do not create a Firebase production project, configure paid services, deploy, or
 - `npm audit --audit-level=moderate`: **PASS** (0 vulnerabilities after upgrading Vitest from 3.2.7 to 4.1.12).
 - Firebase emulator/security tests: **NOT RUN** — no emulator configuration exists yet.
 - Browser tests: **NOT RUN** — no application or Playwright setup exists yet.
-- GitHub Actions: updated workflow now includes unit/component tests, TypeScript checks, and build; fresh run is pending. Full emulator/security and browser PR jobs are not implemented yet.
+- GitHub Actions: push run [42889113518](https://github.com/codeApprentice17/household-manager/actions/runs/42889113518) **PASS** for dependency installation, unit/component tests, TypeScript checks, and build. Full emulator/security and browser PR jobs are not implemented yet.
 - Branch protection/rulesets: **UNVERIFIED** — not inspectable through the available GitHub connection.
 - Production deployment: not configured and not attempted.

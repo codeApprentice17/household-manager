@@ -248,11 +248,10 @@ With the module decomposition approved:
 
 Do not create a Firebase production project, configure paid services, deploy, or promote to `main` as part of this sequence without the required explicit authorization.
 
-## 6. Open review items
+## 6. Deferred setup and verification notes
 
 1. **Sign-out TDD evidence:** recovered by controlled replay on the exact pre-implementation test-only commit. Run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611) failed the two focused sign-out component tests for the intended missing-button reason while the other 53 tests passed. The implementation followed; the PR gate subsequently passed.
 2. **Firebase project creation:** emulator-backed development can start without a production project. A real Firebase project and hosting configuration remain a separate approval checkpoint.
-3. **Branch enforcement:** GitHub branch protection is intentionally disabled. Procedural PR verification, review, and explicit Human PM merge authorization are the approved enforcement controls; this is not an open corrective action.
 
 ## 7. Evidence and status
 

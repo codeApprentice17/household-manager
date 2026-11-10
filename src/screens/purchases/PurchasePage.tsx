@@ -86,18 +86,19 @@ export function PurchasePage() {
     );
   }
 
+  const authenticatedUserId = userId;
   const isLoading =
     historyState.status === "loading" ||
-    ("userId" in historyState && historyState.userId !== userId);
+    ("userId" in historyState && historyState.userId !== authenticatedUserId);
 
   async function handleSave(purchase: ValidPurchase) {
-    const savedPurchase = await createPurchase(userId, purchase);
+    const savedPurchase = await createPurchase(authenticatedUserId, purchase);
 
     setHistoryState((current) => ({
       status: "loaded",
-      userId,
+      userId: authenticatedUserId,
       purchases: mergePurchases(
-        current.status === "loaded" && current.userId === userId
+        current.status === "loaded" && current.userId === authenticatedUserId
           ? current.purchases
           : [],
         [savedPurchase],

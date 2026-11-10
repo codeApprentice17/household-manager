@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
 
+import type { Purchase } from "../../../models/Purchase";
+
 import {
   validatePurchaseInput,
   type PurchaseInput,
@@ -8,6 +10,8 @@ import {
 
 interface PurchaseEntryFormProps {
   onSave: (purchase: ValidPurchase) => Promise<void>;
+  purchase?: Purchase;
+  onCancelEdit?: () => void;
 }
 
 function getLocalCalendarDate(): string {
@@ -28,8 +32,26 @@ function createEmptyPurchaseInput(): PurchaseInput {
   };
 }
 
-export function PurchaseEntryForm({ onSave }: PurchaseEntryFormProps) {
-  const [input, setInput] = useState<PurchaseInput>(createEmptyPurchaseInput);
+function createPurchaseInput(purchase?: Purchase): PurchaseInput {
+  if (!purchase) return createEmptyPurchaseInput();
+
+  return {
+    itemName: purchase.itemName,
+    price: (purchase.priceCents / 100).toFixed(2),
+    store: purchase.store,
+    purchaseDate: purchase.purchaseDate,
+  };
+}
+
+export function PurchaseEntryForm({
+  onSave,
+  purchase,
+  onCancelEdit,
+}: PurchaseEntryFormProps) {
+  const isEditing = purchase !== undefined;
+  const [input, setInput] = useState<PurchaseInput>(() =>
+    createPurchaseInput(purchase),
+  );
   const [errors, setErrors] = useState<
     Partial<Record<keyof PurchaseInput, string>>
   >({});
@@ -72,7 +94,9 @@ export function PurchaseEntryForm({ onSave }: PurchaseEntryFormProps) {
 
   return (
     <section aria-labelledby="purchase-entry-heading">
-      <h2 id="purchase-entry-heading">Add a purchase</h2>
+      <h2 id="purchase-entry-heading">
+        {isEditing ? "Edit purchase" : "Add a purchase"}
+      </h2>
       <form onSubmit={handleSubmit} noValidate>
         <div>
           <label htmlFor="purchase-item-name">Item name</label>
@@ -136,8 +160,19 @@ export function PurchaseEntryForm({ onSave }: PurchaseEntryFormProps) {
         {saveError && <p role="alert">{saveError}</p>}
 
         <button disabled={isSaving} type="submit">
-          {isSaving ? "Saving purchase…" : "Save purchase"}
+          {isSaving
+            ? isEditing
+              ? "Saving changes…"
+              : "Saving purchase…"
+            : isEditing
+              ? "Save changes"
+              : "Save purchase"}
         </button>
+        {isEditing && onCancelEdit && (
+          <button disabled={isSaving} onClick={onCancelEdit} type="button">
+            Cancel edit
+          </button>
+        )}
       </form>
     </section>
   );

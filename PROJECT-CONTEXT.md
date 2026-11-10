@@ -262,7 +262,7 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 ### Next work
 
 1. Add emulator Security Rules tests proving the owner can update/delete and another user cannot; keep the existing rules unchanged unless the tests expose a real gap.
-2. The next RED increment specifies edit-mode form initialization, validation, and cancel behavior before changing the form.
+2. The form edit-mode RED specification was committed with `PROJECT-CONTEXT.md` as `0373f64fa99f8d66b0e42020521f9591874e1653`. GitHub Actions run [42925857187](https://github.com/codeApprentice17/household-manager/actions/runs/42925857187) confirmed the intended RED: 60 tests passed and three new form tests failed because the existing form had no edit mode, prefilled values, or cancel action. The current GREEN increment extends the existing form with an optional purchase, prefilled values, edit-specific labels, and cancel callback. Verification is pending.
 3. Add browser workflow coverage for edit, cancel edit, delete confirmation, and cancel deletion; keep strict RED → GREEN → REFACTOR and update this context in every commit.
 4. Open a regular (non-draft) PR when the approved slice is tentatively ready and routine checks pass; require the full PR verification gate and explicit Human PM merge authorization. Use squash merge by default.
 5. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.

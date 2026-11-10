@@ -1,4 +1,5 @@
 import {
+  addDoc,
   collection,
   getDocs,
   orderBy,
@@ -8,6 +9,7 @@ import {
 
 import { firestore } from "../initialization/firestore";
 import type { Purchase } from "../models/Purchase";
+import type { ValidPurchase } from "../validation/purchaseValidation";
 
 export async function listPurchases(
   userId: string,
@@ -36,4 +38,20 @@ export async function listPurchases(
       purchaseDate: data.purchaseDate,
     };
   });
+}
+
+export async function createPurchase(
+  userId: string,
+  purchase: ValidPurchase,
+  database: Firestore = firestore,
+): Promise<Purchase> {
+  const userPurchases = collection(
+    database,
+    "users",
+    userId,
+    "purchases",
+  );
+  const savedDocument = await addDoc(userPurchases, purchase);
+
+  return { id: savedDocument.id, ...purchase };
 }

@@ -22,15 +22,15 @@
 ### Resume checkpoint — 2026-11-10
 
 - Repository: `codeApprentice17/household-manager`.
-- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the branch was previously confirmed 32 commits ahead and zero behind. Recheck before acting.
+- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the pre-PR comparison showed 53 commits ahead and zero behind. PR #2 is open as a draft targeting `develop`; its head was `4fd2dccbfe1ddea23c61c7c5246690622f86e1d2` when opened. Verify the live PR head before acting.
 - Purchase retrieval, creation, validation, history update, and sign-out are implemented. The purchase page includes loading, error/retry, empty, and populated states.
 - Purchase screen sign-out was missing from the UI despite sign-out being part of the approved workflow. A focused component test was added first; the sign-out control and failure feedback were then implemented.
 - Browser workflow: `tests/e2e/authentication-and-purchase.spec.ts`. It covers registration, purchase creation, a second user's empty history, sign-out, re-sign-in, and persisted purchase visibility.
 - Browser runner: `@playwright/test@1.65.0`, pinned in `package.json` and `package-lock.json`; Chromium-only configuration in `playwright.config.ts`.
 - CI: `browser-workflow` job runs only on PRs targeting `develop`, installs Chromium and the isolated Firebase CLI, and executes against the `demo-household-manager` Auth/Firestore emulators. Routine push checks remain fast unit/static/build checks.
 - The new sign-out component tests, Playwright dependency installation, typecheck inclusion, browser workflow, and current CI changes are **NOT YET VERIFIED**. Do not report them as passing until Actions proves it.
-- Immediate next step: inspect current branch tip and CI status; then complete the full PR-gate verification when the feature slice is ready. Fix any failures before asking for merge authorization.
-- No PR is open. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
+- Immediate next step: inspect PR #2's Actions runs and complete unit/static/build, Firebase emulator integration, and Playwright browser verification. Fix any failures, rerun required checks, and keep the PR draft until the full gate is green.
+- PR #2 is intentionally draft/open for CI verification. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
 
 ## Purpose
 
@@ -243,7 +243,7 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Not started / incomplete
 
-- Current branch routine CI has not yet verified the newly added sign-out tests, Playwright dependency/lockfile, or TypeScript configuration.
+- PR #2 routine CI has not yet been confirmed for the new sign-out tests, Playwright dependency/lockfile, or TypeScript configuration.
 - Purchase retrieval/creation Firestore emulator tests and the new Playwright browser workflow are authored/configured but NOT RUN on this branch.
 - Complete vertical slice verification and PR review.
 - Staging verification and deployment (not part of this increment).

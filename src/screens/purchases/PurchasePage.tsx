@@ -244,6 +244,13 @@ export function PurchasePage({
           aria-modal="true"
           aria-labelledby="delete-purchase-title"
           aria-describedby="delete-purchase-description"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !isDeleting) {
+              event.preventDefault();
+              setPendingDeletion(null);
+              setDeleteError(null);
+            }
+          }}
         >
           <h2 id="delete-purchase-title">Delete purchase?</h2>
           <p id="delete-purchase-description">
@@ -252,6 +259,7 @@ export function PurchasePage({
           {deleteError && <p role="alert">{deleteError}</p>}
           <button
             type="button"
+            autoFocus
             disabled={isDeleting}
             onClick={() => {
               setPendingDeletion(null);

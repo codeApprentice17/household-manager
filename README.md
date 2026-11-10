@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The authentication foundation is merged into `develop`. Authenticated users now enter a purchase-history screen that retrieves only their own Firestore purchase records, newest purchase date first, and presents loading, error/retry, empty-history, and populated-history states. Purchase creation and the entry form are the next test-first increment.
+> **Current state:** The authentication foundation is merged into `develop`. Authenticated users now enter a purchase-history screen that retrieves only their own Firestore purchase records, newest purchase date first, and presents loading, error/retry, empty-history, and populated-history states. Purchase creation and the entry form are the next test-first increment. The current retrieval implementation is undergoing GitHub Actions verification.
 
 ## Requirements
 

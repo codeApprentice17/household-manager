@@ -247,14 +247,15 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 - Purchase editing and deletion, which are approved V1 requirements but outside this first vertical slice.
 - Real Firebase project setup, hosting configuration, staging verification, and deployment (separate approval checkpoint).
 - Branch protection/ruleset verification.
+- **TDD evidence gap:** sign-out component tests and the browser workflow were committed before the sign-out implementation, but no dedicated RED execution result was captured in the available Actions evidence. The PR gate proves GREEN, not the missing RED checkpoint. Do not describe this particular addition as fully evidenced strict TDD.
 
 ### Next work
 
-1. Verify current branch CI, especially `npm ci`, unit/component tests, typecheck, production audit exception, Firebase browser-bundle verification, and build.
-2. Open a PR to `develop` only after the feature implementation and pre-PR review are complete; the PR triggers emulator and Playwright browser jobs.
-3. Resolve failures, re-run required checks, inspect the complete diff and updated test-impact inventory.
-4. Request explicit Human PM merge authorization only after all required checks pass. Squash merge by default.
-5. After merge, perform applicable staging verification; do not deploy or promote to `main` without separate authorization.
+1. Human PM reviews [PR #2](https://github.com/codeApprentice17/household-manager/pull/2) and decides whether it is ready to merge.
+2. Resolve the TDD evidence gap if the strict standard requires a recorded RED run before merge; preserve the standard rather than silently weakening it.
+3. After explicit merge authorization, squash merge PR #2 into `develop`; do not merge it directly into `main`.
+4. Confirm the resulting `develop` CI state and assess any available staging verification without creating a real Firebase project or deploying.
+5. Plan the next approved V1 increment (purchase editing/deletion) using strict TDD and the current AI Organization standards.
 
 ## Decision authority and collaboration
 

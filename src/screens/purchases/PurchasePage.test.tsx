@@ -15,6 +15,8 @@ import {
   listPurchases,
 } from "../../services/purchaseDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
+import { signOut } from "../../services/authenticationService";
+import { authentication } from "../../initialization/firebase";
 
 vi.mock("../../services/purchaseDataAccess", () => ({
   createPurchase: vi.fn(),
@@ -23,6 +25,14 @@ vi.mock("../../services/purchaseDataAccess", () => ({
 
 vi.mock("../../state/AuthenticationState", () => ({
   useAuthenticationState: vi.fn(),
+}));
+
+vi.mock("../../services/authenticationService", () => ({
+  signOut: vi.fn(),
+}));
+
+vi.mock("../../initialization/firebase", () => ({
+  authentication: {},
 }));
 
 const authenticatedState = {
@@ -52,6 +62,19 @@ beforeEach(() => {
 });
 
 describe("PurchasePage", () => {
+  it("signs out the authenticated user when requested", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(signOut).mockResolvedValue();
+
+    render(<PurchasePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await waitFor(() => {
+      expect(signOut).toHaveBeenCalledExactlyOnceWith(authentication);
+    });
+  });
+
   it("shows the entry form with today's local date while history is loading", () => {
     vi.mocked(listPurchases).mockReturnValue(new Promise(() => {}) as never);
 

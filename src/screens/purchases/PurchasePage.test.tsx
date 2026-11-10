@@ -75,6 +75,20 @@ describe("PurchasePage", () => {
     });
   });
 
+  it("reports a sign-out failure without hiding the purchase screen", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(signOut).mockRejectedValue(new Error("Auth is unavailable"));
+
+    render(<PurchasePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't sign you out. Please try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Purchases" })).toBeInTheDocument();
+  });
+
   it("shows the entry form with today's local date while history is loading", () => {
     vi.mocked(listPurchases).mockReturnValue(new Promise(() => {}) as never);
 

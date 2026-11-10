@@ -18,7 +18,7 @@ The repository was inspected on `develop` after the approved bootstrap.
 | Package/toolchain | Minimal `package.json`, lockfile, TypeScript config, and Vitest config now exist; React/Vite app dependencies and build setup are not yet present. | Test harness bootstrap started; application scaffold remains. |
 | README | No root README. | Required by the architecture standard before the maintained implementation is delivered. |
 | Tests | One focused validation unit-test file exists (4 tests); no component, integration, or browser tests yet. | First unit test executed RED then GREEN; continue test-first. |
-| CI | Initial GitHub Actions workflow exists for unit tests and TypeScript checks. | Expand to full PR gate with emulator/security and browser tests; CI execution is not yet evidenced. |
+| CI | Initial GitHub Actions workflow exists for unit tests and TypeScript checks. | Expand to full PR gate with emulator/security and browser tests; Latest push run passes unit tests and TypeScript checks (commit `ed87434`); full PR gate is still incomplete. |
 | Firebase | No Firebase project/configuration, emulator configuration, Firestore rules, indexes, or hosting configuration. | Not started; create only what the approved slice requires. |
 | Deployment | No hosting deployment or staging environment. | Not part of this implementation slice unless separately approved. |
 | Secrets/configuration | No environment/configuration contract exists. | Define safe public Firebase client configuration and secret-handling rules during bootstrap; never commit credentials or service-account keys. |
@@ -251,6 +251,6 @@ Do not create a Firebase production project, configure paid services, deploy, or
 - Build: **NOT RUN** — React/Vite application build is not configured yet.
 - Firebase emulator/security tests: **NOT RUN** — no emulator configuration exists yet.
 - Browser tests: **NOT RUN** — no application or Playwright setup exists yet.
-- GitHub Actions: workflow file exists; workflow execution **NOT VERIFIED**.
+- GitHub Actions: latest push run **PASS** for unit tests and TypeScript checks (commit `ed87434`); full PR gate is not implemented yet.
 - Branch protection/rulesets: **UNVERIFIED** — not inspectable through the available GitHub connection.
 - Production deployment: not configured and not attempted.

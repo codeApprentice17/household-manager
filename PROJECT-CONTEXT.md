@@ -167,7 +167,7 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 - First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
 - Detailed initial test impact mapping is recorded in the readiness/first-slice plan. The first focused validation unit test has been run RED against the placeholder, then GREEN after the minimum implementation. `npm ci`, `npm run test:unit` (4 tests), and `npm run typecheck` pass locally.
 - AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- First-slice file/module decomposition was approved by the Human PM. A minimal TypeScript/Vitest test harness, committed npm lockfile, initial unit/static CI workflow, and purchase validation implementation are present on the working branch. React/Vite application scaffolding, Firebase emulator/security rules, full PR CI gate, README, and deployment remain incomplete.
+- First-slice file/module decomposition was approved by the Human PM. A minimal TypeScript/Vitest test harness, committed npm lockfile, initial unit/static CI workflow, and purchase validation implementation are present on the working branch. React/Vite application scaffolding, Firebase emulator/security rules, full PR CI gate, README, and deployment remain incomplete. The latest GitHub Actions push run for commit `ed87434` passed dependency installation, unit tests, and TypeScript checks.
 - Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
 
 ### Approved

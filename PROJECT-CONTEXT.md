@@ -188,6 +188,17 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 - Current AI Organization PR testing standard, including integration/browser checks at the PR boundary.
 - One-time empty-repository bootstrap approach.
 
+### Accepted temporary dependency risk (2026-11-10)
+
+The Human PM explicitly approved temporary acceptance of the current development-tooling dependency advisories so implementation can continue while upstream fixes and dependency updates are monitored. This approval is narrowly scoped to the current development-only Firebase Firestore SDK dependency (including its transitive `@grpc/grpc-js` advisory findings) and the isolated Firebase CLI tool package. The current production dependency audit remains clean.
+
+**Conditions and exit criteria:**
+- Keep the Firebase SDK and Firebase CLI in development-only dependency groups until runtime integration is ready for review.
+- Do not suppress audit output, claim the development dependency tree is vulnerability-free, or broaden this approval to new findings or runtime exposure.
+- Recheck advisories and upstream dependency versions before promoting Firebase SDK dependencies into the application runtime and before release.
+- Prefer patched upstream releases when available; if a finding remains, present the exact advisory, affected code path/exposure, mitigation, and proposed exception to the Human PM for a fresh decision.
+- This is a temporary, revocable risk acceptance, not a permanent waiver.
+
 ### Not started / incomplete
 
 - Firebase Authentication application integration tests and purchase service/data-access integration tests.

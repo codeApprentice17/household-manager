@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold, Firebase initialization, authentication service/state manager, application access gate, shared registration/sign-in form, and Firestore ownership/security-rule tests are established on `feature/v1-auth-purchase-basics`. Purchase data-access/UI behavior remains unimplemented.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. Purchase-history retrieval is being implemented on `feature/purchase-history-retrieval`; purchase creation and the entry form remain the next increment.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -172,12 +172,14 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 ### Current engineering state
 
-- Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`. The initial source audit found the Firebase initialization file described in earlier continuity notes was not actually present; it has now been added and covered by unit tests.
-- First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
-- Detailed test-impact mapping is recorded in the readiness/first-slice plan. Purchase validation, authentication service, Firebase initialization, authentication state manager, application access gate, shared authentication form, and authentication page have focused RED/GREEN unit/component coverage. The form supports sign-in/registration switching, email/password input, pending-state protection, and user-facing Firebase error feedback. The Auth emulator suite now exercises the actual application form for registration and verifies the access gate switches to the purchase screen; sign-out returns to sign-in. Firestore Security Rules retain five emulator integration tests. The production-audit exception policy has six unit tests, and the browser-bundle exclusion policy has four unit tests. Latest local verification: 41 unit/component tests pass; all 10 Auth/Firestore emulator integration tests pass; typecheck passes; the scoped production audit policy reports only the approved exception; automated Firebase Auth browser-bundle verification passes; production build passes. The dedicated authentication-service bundle contains nine source files and no gRPC/Node transport or Firestore modules.
-- AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, Firebase initialization, authentication service/state manager, application access gate, shared authentication form/page, purchase validation, dependency-audit policy, README, and CI workflow are present on the working branch. Routine pushes run unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and build; PRs to develop additionally run all Firebase Auth/Firestore emulator integration tests. The Firebase CLI is isolated in `tools/firebase-emulator` and installed only by the PR integration job, keeping routine pushes lean. The shared authentication form is component-tested and its registration flow is verified end-to-end against the Auth emulator through the actual application gate. Purchase data-access services, purchase UI/workflow, browser tests, and deployment remain incomplete. Latest local verification: 41 unit/component tests and 10 Auth/Firestore emulator integration tests pass; typecheck, scoped production audit (accepted exception only), both Firebase Auth browser-bundle checks, and build pass. GitHub Actions run [42907153514](https://github.com/codeApprentice17/household-manager/actions/runs/42907153514) **PASS** for implementation commit `f3f7bc7`, including unit/component tests, typecheck, scoped production audit, both Firebase Auth browser-bundle checks, and build.
-- Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
+- Baseline conformance review is complete. The authentication foundation was merged into `develop` through [PR #1](https://github.com/codeApprentice17/household-manager/pull/1); GitHub Actions run [42909344883](https://github.com/codeApprentice17/household-manager/actions/runs/42909344883) passed both the unit/static/build job and Firebase Auth/Firestore emulator integration job.
+- The current working branch, `feature/purchase-history-retrieval`, was created from the merged `develop` head. This increment implements purchase retrieval for the authenticated user, newest purchase date first, and the loading, error/retry, empty-history, and populated-history screen states. Purchase creation and the entry form are deliberately deferred to the next increment.
+- Strict TDD evidence: the new purchase data-access and screen specifications were committed before implementation. GitHub Actions run [42910675377](https://github.com/codeApprentice17/household-manager/actions/runs/42910675377) demonstrated the expected RED state: seven new tests failed against the unimplemented scaffolds while the existing 41 tests passed. The final GREEN verification for this increment is pending.
+- The purchase data-access boundary uses Firestore under `users/{authenticatedUserId}/purchases`; the query orders by `purchaseDate` descending. Firestore Security Rules remain the independent authorization boundary. Emulator integration coverage has been added for owner-only retrieval, descending order, empty results, unauthenticated denial, and cross-user denial.
+- The Firebase SDK remains pinned at `13.2.0` under the previously approved narrow dependency exception. No new dependencies, paid services, production Firebase project, or deployment are introduced by this increment.
+- AI-executed implementation within approved designs remains the selected collaboration mode; Human PM retains material design, scope, acceptance, and release authority.
+- The repository's `develop` branch has GitHub branch protection disabled (no required checks configured). Until that changes, the Human PM and AI must procedurally inspect all required PR checks before merge; do not imply GitHub technically blocks an unsafe merge.
+- **Process deviation to review:** PR #1 was merged with a regular merge commit, although the documented project default is squash merge. This was not an approved exception and has been surfaced to the Human PM. The documented squash default remains in force unless explicitly amended.
 
 ### Approved
 
@@ -214,17 +216,17 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Not started / incomplete
 
-- Purchase service/data-access behavior, purchase UI, and purchase workflow integration tests.
-- Full PR CI gate is PARTIAL: unit/static/build and Auth/Firestore emulator integration tests are configured; browser/e2e checks remain.
+- Purchase creation/data-access behavior and the purchase-entry form.
+- Full PR CI gate is PARTIAL: unit/static/build and Firebase Auth/Firestore emulator integration tests are configured and have passed on PR #1; browser/e2e checks remain.
 - Complete vertical slice, staging verification, and deployment.
 - Branch protection/ruleset verification.
 
 ### Next work
 
-1. Implement purchase retrieval for the authenticated user and load/error/empty states through strict TDD, building on the established authentication gate.
+1. Complete GREEN verification and review for authenticated purchase retrieval, including Firebase emulator integration and the screen's loading/error/empty/populated states.
 2. Implement purchase creation and the entry form through strict TDD, including validation, persistence, and state update.
 3. Add the approved browser workflow test and maintain the test-impact inventory.
-4. Expand the README workflow trace as features are implemented, verify the full PR suite, and only then prepare the feature PR to `develop`.
+4. Expand the README workflow trace, run the full PR suite, and prepare the feature PR to `develop` only when the approved vertical slice is complete.
 
 ## Decision authority and collaboration
 

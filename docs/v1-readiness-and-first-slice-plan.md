@@ -1,7 +1,7 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** First-slice design approved; React/Vite scaffold, component-test harness, Firebase initialization, authentication service/state manager, application access gate, shared registration/sign-in form, and Firestore Security Rules suite verified locally. Purchase data-access/UI behavior remains unimplemented.
-**Working branch:** `feature/v1-auth-purchase-basics` (branched from `develop`)  
+**Status:** Authentication foundation merged into `develop`; purchase-history retrieval and its loading/error/empty/populated screen states are being implemented through strict TDD.
+**Working branch:** `feature/purchase-history-retrieval` (branched from the merged `develop`)  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
 ## 1. Baseline conformance review
@@ -12,7 +12,7 @@ The repository was inspected on `develop` after the approved bootstrap.
 
 | Area | Observed state | Conformance / action |
 |---|---|---|
-| Branch model | `main` and `develop` exist; this first-slice working branch is based on `develop`. | Conforms to strict branch-flow default. |
+| Branch model | `main` and `develop` exist; authentication foundation is merged to `develop`; current purchase-history branch is based on the merged `develop` head. | Conforms to strict branch-flow default. |
 | Project continuity | Root `PROJECT-CONTEXT.md` exists and records approved scope and decisions. | Present; update as implementation progresses. |
 | Application UI | React/Vite entry point initializes Firebase Auth, observes session state, and routes signed-out users to the shared email/password authentication form; authenticated users still see the temporary purchase placeholder. | Authentication page/form are implemented and component-tested; purchase screen remains a placeholder. |
 | Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, Firebase SDK `13.2.0` runtime dependency, rules testing `6.0.0`, configs, scripts, and lockfiles are present. Firebase CLI is isolated in `tools/firebase-emulator`. | Firebase runtime dependency exception is explicitly approved and version-locked; CLI remains isolated and is installed only for emulator integration jobs. |
@@ -211,8 +211,9 @@ This inventory began against an empty repository and is updated as assets are cr
 | Authentication service registration, sign-in, and sign-out against Firebase Auth | `tests/integration/authentication/firebaseAuthentication.test.tsx` | EXISTS — PASS (3 scenarios) | Firebase Emulator, PR |
 | Firebase Auth local-session restoration after reinitialization and application access-gate startup/register/sign-out transitions | `tests/integration/authentication/firebaseAuthentication.test.tsx` | EXISTS — PASS (2 scenarios) | Firebase Emulator, PR |
 | Purchase form defaults date and retains entered values on failed save | `PurchaseEntryForm.test.tsx` | ADD | Component, routine |
-| Purchase retrieval is scoped to authenticated user and ordered newest first | `tests/integration/purchases/` plus pure ordering tests if logic is extracted | ADD | Unit, routine; Firebase Emulator, PR |
-| Empty history message and visible entry form | `PurchaseHistory.test.tsx` / purchase screen test | ADD | Component, routine |
+| Purchase retrieval is scoped to authenticated user and ordered newest first | `src/services/purchaseDataAccess.test.ts`; `tests/integration/purchases/purchaseDataAccess.test.ts` | AUTHORED — RED observed; GREEN pending | Unit, routine; Firebase Emulator, PR |
+| Loading, retrieval error/retry, empty history, and populated history display | `src/screens/purchases/PurchasePage.test.tsx` | AUTHORED — RED observed; GREEN pending | Component, routine |
+| Entry form remains visible when history is empty | `PurchaseEntryForm.test.tsx` / purchase screen test | ADD — next increment with purchase creation | Component, routine |
 | Purchase creation persists under current user's path | Purchase service/data-access tests and emulator integration test | ADD | Unit, routine; Firebase Emulator, PR |
 | Successful create appends saved record and clears form | Purchase screen/form component tests | ADD | Component, routine |
 | Save failure retains form values and does not show a false success | Purchase screen/form component test + emulator failure-boundary test where reproducible | ADD | Component, routine; integration, PR |
@@ -234,11 +235,13 @@ With the module decomposition approved:
 3. Purchase validation completed RED/GREEN; the component-test harness smoke test passes. Continue strict test-first implementation for each feature behavior.
 4. Firebase Auth/Firestore emulator configuration and Firestore Security Rules tests are established.
 5. COMPLETED: Add Firebase Auth emulator integration tests for registration, sign-in, sign-out, and local-session restoration. The application authentication service now delegates to Firebase Auth and is covered by three unit tests plus emulator scenarios for registration/sign-in/sign-out.
-6. COMPLETED: Implement Firebase initialization, authentication state management, the application access gate, and the shared registration/sign-in form through strict unit/component-test-first TDD. Emulator integration verifies registration through the actual form, startup, and sign-out transitions. Next implement purchase retrieval/creation.
-7. Add the Playwright workflow test as the end-to-end behavior is introduced.
-8. Extend GitHub Actions so PRs targeting `develop` run all applicable unit/static/integration/security/browser checks. Use isolated emulators and test accounts; never target production or shared mutable staging data.
-9. Expand README with actual module map and end-to-end workflow trace as behavior is implemented.
-10. Revisit this inventory, inspect the full diff, run the complete PR suite, and only then open the feature PR to `develop`.
+6. COMPLETED: Implement Firebase initialization, authentication state management, the application access gate, and the shared registration/sign-in form through strict unit/component-test-first TDD. Emulator integration verifies registration through the actual form, startup, and sign-out transitions. The authentication foundation is merged to `develop` through PR #1; both PR CI jobs passed.
+7. IN PROGRESS: Implement purchase retrieval through strict TDD on `feature/purchase-history-retrieval`, including loading/error/retry/empty/populated screen states and Firestore emulator ownership/order coverage.
+8. Next: implement purchase creation and the entry form through strict TDD.
+9. Add the Playwright workflow test as the end-to-end behavior is introduced.
+10. Extend GitHub Actions so PRs targeting `develop` run all applicable unit/static/integration/security/browser checks. Use isolated emulators and test accounts; never target production or shared mutable staging data.
+11. Expand README with the actual module map and end-to-end workflow trace as behavior is implemented.
+12. Revisit this inventory, inspect the full diff, run the complete PR suite, and only then open the feature PR to `develop`.
 
 Do not create a Firebase production project, configure paid services, deploy, or promote to `main` as part of this sequence without the required explicit authorization.
 

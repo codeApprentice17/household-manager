@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The React/Vite scaffold, Firebase initialization, authentication service/state manager, application access gate, and shared registration/sign-in form are established. The app waits for Firebase session resolution, presents the email/password form to signed-out users, and routes authenticated users to the temporary purchase placeholder. Registration/sign-in form behavior, authentication errors, session restoration, and the registration-to-access-gate transition have unit and emulator coverage. Purchase workflows remain to be implemented through test-first increments.
+> **Current state:** The authentication foundation is merged into `develop`. Authenticated users now enter a purchase-history screen that retrieves only their own Firestore purchase records, newest purchase date first, and presents loading, error/retry, empty-history, and populated-history states. Purchase creation and the entry form are the next test-first increment.
 
 ## Requirements
 
@@ -67,17 +67,24 @@ src/
     App.tsx
     ApplicationAccessGate.tsx (+ test)
     firebase.ts (+ test)
+    firestore.ts
     main.tsx
   screens/
     authentication/
       AuthenticationPage.tsx (+ test)
       form/
         AuthenticationForm.tsx (+ test)
+    purchases/
+      PurchasePage.tsx (+ test)
+  models/
+    Purchase.ts
   state/
     AuthenticationState.tsx (+ test)
   services/
     authenticationService.ts
     authenticationService.test.ts
+    purchaseDataAccess.ts
+    purchaseDataAccess.test.ts
   validation/
     purchaseValidation.ts
     purchaseValidation.test.ts
@@ -92,6 +99,8 @@ tests/
       firebaseAuthentication.test.tsx
     firestore-security/
       firestoreRules.test.ts
+    purchases/
+      purchaseDataAccess.test.ts
   setup.ts
 
 scripts/
@@ -124,8 +133,10 @@ The approved target organization is screen-first, with page folders and layout-a
 - Firestore emulator tests cover unauthenticated access, owner CRUD, cross-user read/write denial, and invalid purchase data.
 - The Firebase Authentication service implements registration, sign-in, and sign-out; focused unit tests and Auth emulator tests cover these operations.
 - The authentication state manager observes Firebase session changes and exposes loading, authenticated, and unauthenticated states. The application access gate shows loading until Firebase resolves, then selects the authentication or purchase screen. Unit/component tests and an Auth emulator integration test cover the transitions.
+- The purchase data-access service retrieves `users/{userId}/purchases` in descending `purchaseDate` order. The Firestore client connects to the local emulator in development. Unit and Firestore emulator tests cover user scoping, ordering, empty history, and authorization denial.
+- The purchase screen displays loading, retrieval error/retry, empty-history, and populated-history states. It ignores stale requests if the authenticated user changes while a retrieval is in flight. The entry form and purchase creation are not implemented yet.
 - The shared authentication form supports registration/sign-in mode switching, required email/password fields, registration password minimum length, pending-state protection, and user-facing Firebase error feedback. The page connects the form to the authentication service; Firebase auth-state observation drives the access gate after successful registration/sign-in. Component tests cover the form and page; an emulator integration test covers registration through the actual application form.
-- Firestore data-access services, purchase UI/workflow, browser tests, and hosting are not implemented yet.
+- Purchase retrieval and its history screen are implemented on the current working branch. Purchase creation, the entry form, browser workflow tests, and hosting are not implemented yet.
 - The emulator suite uses a demo project only. No production Firebase project or deployment is configured.
 - Do not add credentials, service-account keys, or other secrets to the repository.
 

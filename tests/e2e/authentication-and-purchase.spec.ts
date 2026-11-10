@@ -55,3 +55,45 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
   await expect(page.getByText("Price: 4.25")).toBeVisible();
 });
+
+
+test("edits and deletes a purchase with cancel paths", async ({ page }) => {
+  const email = createTestEmail("edit-delete");
+  const originalName = "E2E Edit Delete Apples";
+  const updatedName = "E2E Updated Apples";
+  const purchaseDate = new Date();
+  const localDate = `${purchaseDate.getFullYear()}-${String(purchaseDate.getMonth() + 1).padStart(2, "0")}-${String(purchaseDate.getDate()).padStart(2, "0")}`;
+
+  await register(page, email);
+  await page.getByLabel("Item name").fill(originalName);
+  await page.getByLabel("Price").fill("4.25");
+  await page.getByLabel("Store").fill("E2E Market");
+  await page.getByLabel("Purchase date").fill(localDate);
+  await page.getByRole("button", { name: "Save purchase" }).click();
+  await expect(page.getByRole("heading", { name: originalName })).toBeVisible();
+
+  await page.getByRole("button", { name: `Edit ${originalName}` }).click();
+  await expect(page.getByRole("heading", { name: "Edit purchase" })).toBeVisible();
+  await expect(page.getByLabel("Price")).toHaveValue("4.25");
+  await page.getByLabel("Item name").fill("Discarded edit");
+  await page.getByRole("button", { name: "Cancel edit" }).click();
+  await expect(page.getByRole("heading", { name: originalName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Add a purchase" })).toBeVisible();
+
+  await page.getByRole("button", { name: `Edit ${originalName}` }).click();
+  await page.getByLabel("Item name").fill(updatedName);
+  await page.getByLabel("Price").fill("4.75");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("heading", { name: updatedName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: originalName })).toHaveCount(0);
+  await expect(page.getByText("Price: 4.75")).toBeVisible();
+
+  await page.getByRole("button", { name: `Delete ${updatedName}` }).click();
+  await expect(page.getByRole("dialog")).toContainText("permanent");
+  await page.getByRole("button", { name: "Cancel deletion" }).click();
+  await expect(page.getByRole("heading", { name: updatedName })).toBeVisible();
+
+  await page.getByRole("button", { name: `Delete ${updatedName}` }).click();
+  await page.getByRole("button", { name: "Delete purchase" }).click();
+  await expect(page.getByText("No purchases yet")).toBeVisible();
+});

@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 function createTestEmail(label: string): string {
   return `household-manager-${label}-${Date.now()}-${Math.random().toString(36).slice(2)}@example.test`;
 }
 
-async function register(page: import("@playwright/test").Page, email: string) {
+async function register(page: Page, email: string) {
   await page.goto("/");
   await page.getByRole("button", { name: "Create an account" }).click();
   await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();

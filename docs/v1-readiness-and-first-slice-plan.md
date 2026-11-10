@@ -1,6 +1,6 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** Authentication foundation merged into `develop`; purchase-history retrieval and its loading/error/empty/populated screen states are implemented through strict TDD. Routine CI is PASS; the new emulator integration suite is deferred to the PR gate.
+**Status:** Authentication foundation merged into `develop`; purchase-history retrieval and purchase creation/entry form are implemented through strict TDD. Routine CI for the creation increment is pending; the expanded emulator integration suite is deferred to the PR gate. Browser workflow coverage remains outstanding.
 **Working branch:** `feature/purchase-history-retrieval` (branched from the merged `develop`)  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
@@ -210,13 +210,13 @@ This inventory began against an empty repository and is updated as assets are cr
 | Firebase initialization uses the demo project and local Auth emulator in development | `src/initialization/firebase.test.ts` | EXISTS — PASS (2 tests) | Unit, routine |
 | Authentication service registration, sign-in, and sign-out against Firebase Auth | `tests/integration/authentication/firebaseAuthentication.test.tsx` | EXISTS — PASS (3 scenarios) | Firebase Emulator, PR |
 | Firebase Auth local-session restoration after reinitialization and application access-gate startup/register/sign-out transitions | `tests/integration/authentication/firebaseAuthentication.test.tsx` | EXISTS — PASS (2 scenarios) | Firebase Emulator, PR |
-| Purchase form defaults date and retains entered values on failed save | `PurchaseEntryForm.test.tsx` | ADD | Component, routine |
+| Purchase form defaults to the user's local calendar date, validates fields, and retains entered values on failed save | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — covered by page/form component tests | Component, routine |
 | Purchase retrieval is scoped to authenticated user and ordered newest first | `src/services/purchaseDataAccess.test.ts`; `tests/integration/purchases/purchaseDataAccess.test.ts` | Unit tests PASS; emulator tests authored, NOT RUN (PR gate) | Unit, routine; Firebase Emulator, PR |
-| Loading, retrieval error/retry, empty history, and populated history display | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — PASS (4 component tests) | Component, routine |
-| Entry form remains visible when history is empty | `PurchaseEntryForm.test.tsx` / purchase screen test | ADD — next increment with purchase creation | Component, routine |
-| Purchase creation persists under current user's path | Purchase service/data-access tests and emulator integration test | ADD | Unit, routine; Firebase Emulator, PR |
-| Successful create appends saved record and clears form | Purchase screen/form component tests | ADD | Component, routine |
-| Save failure retains form values and does not show a false success | Purchase screen/form component test + emulator failure-boundary test where reproducible | ADD | Component, routine; integration, PR |
+| Loading, retrieval error/retry, empty history, and populated history display; form remains visible during loading/empty states | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — 7 component tests authored; routine CI pending | Component, routine |
+| Entry form remains visible when history is empty | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — authored | Component, routine |
+| Purchase creation persists under current user's path | `src/services/purchaseDataAccess.create.test.ts`; `tests/integration/purchases/purchaseDataAccess.test.ts` | EXISTS — 2 unit tests and emulator scenario authored; routine CI pending, emulator NOT RUN | Unit, routine; Firebase Emulator, PR |
+| Successful create appends saved record without re-fetching and clears form | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — authored | Component, routine |
+| Save failure retains form values and does not show a false success | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — authored | Component, routine |
 | Unauthenticated read/write denied; User A cannot read/list/write/update/delete User B path | `tests/integration/firestore-security/firestoreRules.test.ts` | EXISTS — PASS | Firestore Emulator security-rule suite, PR |
 | Owner purchase document schema enforced on create and update | `tests/integration/firestore-security/firestoreRules.test.ts` | EXISTS — PASS | Firestore Emulator security-rule suite, PR |
 | Complete register → create → history → sign out workflow | `tests/e2e/authentication-and-purchase.spec.ts` | ADD | Playwright, PR |
@@ -285,6 +285,6 @@ After reviewing the current Firebase release and dependency tree, the Human PM e
 - `npm run test:integration`: **PASS** (10 tests: 5 Auth scenarios, including registration through the actual application form and access-gate transition, plus SDK session restoration and 5 Firestore Security Rules scenarios) using local emulators and demo project `demo-household-manager`.
 - Root full dependency audit: **5 HIGH package findings** in the Firebase Firestore/gRPC chain. Isolated Firebase CLI tool package audit: **14 MODERATE** transitive findings; CLI remains development-only.
 - GitHub Actions push run [42907153514](https://github.com/codeApprentice17/household-manager/actions/runs/42907153514): **PASS** for implementation commit `f3f7bc7`, including unit/component tests, TypeScript, the scoped production audit exception, both Firebase Auth browser-bundle checks, and build. The PR-only emulator job remains unexecuted because no PR is open.
-- Browser user-workflow tests: **NOT RUN** — application UI and Playwright workflow are not implemented.
+- Browser user-workflow tests: **NOT RUN** — Playwright workflow and PR browser job are not implemented.
 - Branch protection/rulesets: **UNVERIFIED** — not inspectable through the available GitHub connection.
 - Production deployment: not configured and not attempted.

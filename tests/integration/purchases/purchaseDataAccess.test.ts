@@ -1,112 +1,179 @@
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+// @vitest-environment node
 
+import { deleteApp, initializeApp } from "firebase/app";
 import {
-  assertFails,
-  assertSucceeds,
-  initializeTestEnvironment,
-  type RulesTestEnvironment,
-} from "@firebase/rules-unit-testing";
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+} from "firebase/auth";
 import {
+  connectFirestoreEmulator,
   doc,
+  getFirestore,
   setDoc,
-  type Firestore,
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { listPurchases } from "../../../src/services/purchaseDataAccess";
 
 const projectId = "demo-household-manager";
+const authEmulatorUrl = "http://127.0.0.1:9099";
+const firestoreEmulatorUrl = "127.0.0.1";
+const authEmulatorPort = 9099;
+const firestoreEmulatorPort = 8080;
+const testPassword = "EmulatorTestValue123!";
+const userAEmail = "purchase-retrieval-a@example.com";
+const userBEmail = "purchase-retrieval-b@example.com";
 
-const olderPurchase = {
-  itemName: "Bread",
-  priceCents: 299,
-  store: "Bakery",
-  purchaseDate: "2026-11-09",
-};
+const app = initializeApp(
+  {
+    apiKey: "demo-api-key",
+    authDomain: "localhost",
+    projectId,
+  },
+  "purchase-retrieval-integration",
+);
+const authentication = getAuth(app);
+const database = getFirestore(app);
 
-const newerPurchase = {
-  itemName: "Milk",
-  priceCents: 349,
-  store: "Market",
-  purchaseDate: "2026-11-10",
-};
+let userAId: string;
+let userBId: string;
 
-let testEnvironment: RulesTestEnvironment | undefined;
+async function clearAuthenticationEmulator(): Promise<void> {
+  const response = await fetch(
+    `http://127.0.0.1:${authEmulatorPort}/emulator/v1/projects/${projectId}/accounts`,
+    { method: "DELETE" },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not clear Authentication emulator: ${response.status}`);
+  }
+}
+
+async function clearFirestoreEmulator(): Promise<void> {
+  const response = await fetch(
+    `http://${firestoreEmulatorUrl}:${firestoreEmulatorPort}/emulator/v1/projects/${projectId}/databases/(default)/documents`,
+    { method: "DELETE" },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Could not clear Firestore emulator: ${response.status}`);
+  }
+}
 
 beforeAll(async () => {
-  const rules = await readFile(resolve(process.cwd(), "firestore.rules"), "utf8");
-
-  testEnvironment = await initializeTestEnvironment({
-    projectId,
-    firestore: { rules },
+  connectAuthEmulator(authentication, authEmulatorUrl, {
+    disableWarnings: true,
   });
+  connectFirestoreEmulator(database, firestoreEmulatorUrl, firestoreEmulatorPort);
+
+  await clearAuthenticationEmulator();
+
+  const userA = await createUserWithEmailAndPassword(
+    authentication,
+    userAEmail,
+    testPassword,
+  );
+  userAId = userA.user.uid;
+  await signOut(authentication);
+
+  const userB = await createUserWithEmailAndPassword(
+    authentication,
+    userBEmail,
+    testPassword,
+  );
+  userBId = userB.user.uid;
+  await signOut(authentication);
 });
 
 beforeEach(async () => {
-  await testEnvironment?.clearFirestore();
+  await clearFirestoreEmulator();
+
+  if (authentication.currentUser) {
+    await signOut(authentication);
+  }
+
+  await signInWithEmailAndPassword(authentication, userAEmail, testPassword);
 });
 
 afterAll(async () => {
-  await testEnvironment?.cleanup();
+  if (authentication.currentUser) {
+    await signOut(authentication);
+  }
+  await deleteApp(app);
 });
 
-describe("purchase retrieval against the Firestore emulator", () => {
+describe("purchase retrieval against the Firebase emulators", () => {
   it("returns only the authenticated owner's purchases, newest date first", async () => {
-    const ownerDatabase = testEnvironment!
-      .authenticatedContext("user-a")
-      .firestore();
-
-    await assertSucceeds(
-      setDoc(
-        doc(ownerDatabase, "users/user-a/purchases/older"),
-        olderPurchase,
-      ),
+    await setDoc(
+      doc(database, `users/${userAId}/purchases/older`),
+      {
+        itemName: "Bread",
+        priceCents: 299,
+        store: "Bakery",
+        purchaseDate: "2026-11-09",
+      },
     );
-    await assertSucceeds(
-      setDoc(
-        doc(ownerDatabase, "users/user-a/purchases/newer"),
-        newerPurchase,
-      ),
+    await setDoc(
+      doc(database, `users/${userAId}/purchases/newer`),
+      {
+        itemName: "Milk",
+        priceCents: 349,
+        store: "Market",
+        purchaseDate: "2026-11-10",
+      },
     );
 
-    await testEnvironment!.withSecurityRulesDisabled(async (context) => {
-      await setDoc(
-        doc(context.firestore(), "users/user-b/purchases/other-user"),
-        { ...newerPurchase, itemName: "Other user's item" },
-      );
-    });
+    await signOut(authentication);
+    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    await setDoc(
+      doc(database, `users/${userBId}/purchases/other-user`),
+      {
+        itemName: "Other user's item",
+        priceCents: 100,
+        store: "Other store",
+        purchaseDate: "2026-11-10",
+      },
+    );
 
-    await expect(
-      listPurchases("user-a", ownerDatabase as Firestore),
-    ).resolves.toEqual([
-      { id: "newer", ...newerPurchase },
-      { id: "older", ...olderPurchase },
+    await signOut(authentication);
+    await signInWithEmailAndPassword(authentication, userAEmail, testPassword);
+
+    await expect(listPurchases(userAId, database)).resolves.toEqual([
+      {
+        id: "newer",
+        itemName: "Milk",
+        priceCents: 349,
+        store: "Market",
+        purchaseDate: "2026-11-10",
+      },
+      {
+        id: "older",
+        itemName: "Bread",
+        priceCents: 299,
+        store: "Bakery",
+        purchaseDate: "2026-11-09",
+      },
     ]);
   });
 
   it("returns an empty list for an owner with no purchases", async () => {
-    const ownerDatabase = testEnvironment!
-      .authenticatedContext("user-a")
-      .firestore();
-
-    await expect(
-      listPurchases("user-a", ownerDatabase as Firestore),
-    ).resolves.toEqual([]);
+    await expect(listPurchases(userAId, database)).resolves.toEqual([]);
   });
 
   it("rejects unauthenticated and cross-user purchase queries", async () => {
-    const unauthenticatedDatabase =
-      testEnvironment!.unauthenticatedContext().firestore();
-    const ownerDatabase = testEnvironment!
-      .authenticatedContext("user-a")
-      .firestore();
+    await signOut(authentication);
 
-    await assertFails(
-      listPurchases("user-a", unauthenticatedDatabase as Firestore),
-    );
-    await assertFails(
-      listPurchases("user-b", ownerDatabase as Firestore),
-    );
+    await expect(listPurchases(userAId, database)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
+
+    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+
+    await expect(listPurchases(userAId, database)).rejects.toMatchObject({
+      code: "permission-denied",
+    });
   });
 });

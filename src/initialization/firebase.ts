@@ -28,7 +28,7 @@ if (
   );
 }
 
-const firebaseApp = getApps().length
+export const firebaseApp = getApps().length
   ? getApp()
   : initializeApp(firebaseConfig);
 

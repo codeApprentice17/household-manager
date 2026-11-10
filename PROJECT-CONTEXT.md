@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Draft PR #2 targets `develop`. GitHub Actions run [42916260910](https://github.com/codeApprentice17/household-manager/actions/runs/42916260910) passed all three jobs. No production Firebase project or deployment is configured.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Draft PR #2 targets `develop`. GitHub Actions run [42917537173](https://github.com/codeApprentice17/household-manager/actions/runs/42917537173) passed all three jobs on the current pre-context-update head. A controlled RED replay on the pre-implementation test commit also confirmed the expected sign-out failures (run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611)). No production Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -37,7 +37,7 @@
 - Browser workflow: `tests/e2e/authentication-and-purchase.spec.ts`. It covers registration, purchase creation, a second user's empty history, sign-out, re-sign-in, and persisted purchase visibility.
 - Browser runner: `@playwright/test@1.65.0`, pinned in `package.json` and `package-lock.json`; Chromium-only configuration in `playwright.config.ts`.
 - CI: `browser-workflow` job runs only on PRs targeting `develop`, installs Chromium and the isolated Firebase CLI, and executes against the `demo-household-manager` Auth/Firestore emulators. Routine push checks remain fast unit/static/build checks.
-- Verification PASS — GitHub Actions run [42916260910](https://github.com/codeApprentice17/household-manager/actions/runs/42916260910): unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs all succeeded. The production dependency audit still carries the explicitly accepted Firebase Firestore/gRPC exception; it is not a clean audit.
+- Verification PASS — GitHub Actions run [42917537173](https://github.com/codeApprentice17/household-manager/actions/runs/42917537173) on head `9b5275307cf85a34f953b6bb77313f6aa576e31a`: unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs all succeeded. The production dependency audit still carries the explicitly accepted Firebase Firestore/gRPC exception; it is not a clean audit.
 - Immediate next step: Human PM reviews PR #2. Keep the PR draft until review and explicit merge authorization. Do not merge on the Human PM's behalf.
 - PR #2 remains draft/open for Human PM review. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
 
@@ -256,12 +256,12 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 - Purchase editing and deletion, which are approved V1 requirements but outside this first vertical slice.
 - Real Firebase project setup, hosting configuration, staging verification, and deployment (separate approval checkpoint).
 - Branch protection/ruleset verification.
-- **TDD evidence gap:** sign-out component tests and the browser workflow were committed before the sign-out implementation, but no dedicated RED execution result was captured in the available Actions evidence. The PR gate proves GREEN, not the missing RED checkpoint. Do not describe this particular addition as fully evidenced strict TDD.
+- **Sign-out TDD evidence recovered by controlled replay:** the sign-out component tests were committed before implementation in test commit `820736aa009708b3d0edaac1d44ac968c5f86a37` and failure-feedback test commit `5b204febd9932a91b057908a6ae9c153b257568a`. A temporary verification branch pointed to the exact pre-implementation test-only commit `5b204febd9932a91b057908a6ae9c153b257568a`; GitHub Actions run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611) executed the unit suite and failed for the intended reason: both sign-out component tests could not find the not-yet-implemented accessible `Sign out` button, while 53 other tests passed. This establishes the expected RED behavior against the pre-implementation tree. The implementation commit `bf8001e7d05af3a27eaffff9c80d6a8b70811e96` followed those test commits, and the full PR gate passed on the resulting implementation. Browser tests remain subject to the documented browser-test RED exception.
 
 ### Next work
 
 1. Human PM reviews [PR #2](https://github.com/codeApprentice17/household-manager/pull/2) and decides whether it is ready to merge.
-2. Resolve the TDD evidence gap if the strict standard requires a recorded RED run before merge; preserve the standard rather than silently weakening it.
+2. Human PM reviews PR #2 and decides whether to authorize merge; the sign-out RED checkpoint has now been reproduced and recorded.
 3. After explicit merge authorization, squash merge PR #2 into `develop`; do not merge it directly into `main`.
 4. Confirm the resulting `develop` CI state and assess any available staging verification without creating a real Firebase project or deploying.
 5. Plan the next approved V1 increment (purchase editing/deletion) using strict TDD and the current AI Organization standards.

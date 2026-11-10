@@ -6,7 +6,7 @@ import {
   listPurchases,
 } from "../../services/purchaseDataAccess";
 import type { ValidPurchase } from "../../validation/purchaseValidation";
-import { PurchaseEntryForm } from "./form/PurchaseEntryForm";
+import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 
 type PurchaseHistoryState =

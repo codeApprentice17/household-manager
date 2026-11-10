@@ -3,6 +3,7 @@ import type { Auth } from "firebase/auth";
 import { ApplicationAccessGate } from "./ApplicationAccessGate";
 import { authentication as defaultAuthentication } from "./firebase";
 import { AuthenticationPage } from "../screens/authentication/AuthenticationPage";
+import { PurchasePage } from "../screens/purchases/PurchasePage";
 import { AuthenticationStateProvider } from "../state/AuthenticationState";
 
 interface AppProps {
@@ -18,12 +19,7 @@ export function App({
         authenticationScreen={
           <AuthenticationPage authentication={authentication} />
         }
-        authenticatedScreen={
-          <main>
-            <h1>Purchases</h1>
-            <p>Purchase management is the next implementation step.</p>
-          </main>
-        }
+        authenticatedScreen={<PurchasePage authentication={authentication} />}
       />
     </AuthenticationStateProvider>
   );

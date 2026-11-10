@@ -5,8 +5,41 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold, Firebase initialization, authentication service/state manager, application access gate, shared registration/sign-in form, and Firestore ownership/security-rule tests are established on `feature/v1-auth-purchase-basics`. Purchase data-access/UI behavior remains unimplemented.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Draft PR #2 targets `develop`. GitHub Actions run [42917537173](https://github.com/codeApprentice17/household-manager/actions/runs/42917537173) passed all three jobs on the current pre-context-update head. A controlled RED replay on the pre-implementation test commit also confirmed the expected sign-out failures (run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611)). No production Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
+
+## Cross-chat project handoff
+
+**This file is the primary continuity record for Household Manager.** When continuing in a new chat:
+
+1. Read this `PROJECT-CONTEXT.md` first, then `docs/v1-readiness-and-first-slice-plan.md` and the README.
+2. Verify the live GitHub branch head, open PRs, and latest Actions results before making claims about implementation or test status. This file records the last known state; live GitHub is authoritative for whether runs have completed.
+3. Resume on `feature/purchase-history-retrieval`; do not recreate the branch or restart project discovery.
+4. Continue as **PM / SWE**, follow strict TDD, and obtain explicit Human PM approval for material scope, architecture, cost, merge, or release decisions.
+5. Do not open a PR until the vertical slice and required pre-PR review are complete. The PR must target `develop`; only `develop` can later be promoted to `main`.
+6. Do not create a real Firebase project, configure billing, or deploy without explicit approval.
+
+### Commit-level continuity requirement
+
+- **Project operating rule:** Every substantive commit must include an update to this root `PROJECT-CONTEXT.md` in the **same commit**. The update must describe the resulting repository state, decisions or approvals changed, files/areas affected, verification evidence and limitations, and the next justified action as applicable.
+- This applies to implementation, tests, documentation, configuration, CI, and maintenance commits. A separate follow-up documentation commit is not an acceptable substitute because an intermediate commit must remain independently understandable to a new chat.
+- For a deliberately staged TDD RED commit, update the context in that same commit to identify the intended failing test, expected failure, and current RED state. The subsequent GREEN/refactor commit must update it again with the implementation and fresh evidence.
+- Before creating a commit, check that the context accurately describes the exact resulting tree. After committing, verify that the commit includes both the work and `PROJECT-CONTEXT.md`.
+- This is currently a **procedural project requirement**. No CI check has been verified that enforces the context-file update in every individual commit; do not claim automated enforcement.
+- This project-level rule operationalizes the AI Organization's persistent continuity requirement more strictly. It does not amend the organization-wide standard.
+
+### Resume checkpoint — 2026-11-10
+
+- Repository: `codeApprentice17/household-manager`.
+- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the pre-PR comparison showed 53 commits ahead and zero behind. Draft PR #2 is open targeting `develop`. Verify the live PR head before acting.
+- Purchase retrieval, creation, validation, history update, and sign-out are implemented. The purchase page includes loading, error/retry, empty, and populated states.
+- Purchase screen sign-out was missing from the UI despite sign-out being part of the approved workflow. A focused component test was added first; the sign-out control and failure feedback were then implemented.
+- Browser workflow: `tests/e2e/authentication-and-purchase.spec.ts`. It covers registration, purchase creation, a second user's empty history, sign-out, re-sign-in, and persisted purchase visibility.
+- Browser runner: `@playwright/test@1.65.0`, pinned in `package.json` and `package-lock.json`; Chromium-only configuration in `playwright.config.ts`.
+- CI: `browser-workflow` job runs only on PRs targeting `develop`, installs Chromium and the isolated Firebase CLI, and executes against the `demo-household-manager` Auth/Firestore emulators. Routine push checks remain fast unit/static/build checks.
+- Verification PASS — GitHub Actions run [42917537173](https://github.com/codeApprentice17/household-manager/actions/runs/42917537173) on head `9b5275307cf85a34f953b6bb77313f6aa576e31a`: unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs all succeeded. The production dependency audit still carries the explicitly accepted Firebase Firestore/gRPC exception; it is not a clean audit.
+- Immediate next step: Human PM reviews PR #2. Keep the PR draft until review and explicit merge authorization. Do not merge on the Human PM's behalf.
+- PR #2 remains draft/open for Human PM review. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
 
 ## Purpose
 
@@ -172,12 +205,17 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 ### Current engineering state
 
-- Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`. The initial source audit found the Firebase initialization file described in earlier continuity notes was not actually present; it has now been added and covered by unit tests.
-- First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
-- Detailed test-impact mapping is recorded in the readiness/first-slice plan. Purchase validation, authentication service, Firebase initialization, authentication state manager, application access gate, shared authentication form, and authentication page have focused RED/GREEN unit/component coverage. The form supports sign-in/registration switching, email/password input, pending-state protection, and user-facing Firebase error feedback. The Auth emulator suite now exercises the actual application form for registration and verifies the access gate switches to the purchase screen; sign-out returns to sign-in. Firestore Security Rules retain five emulator integration tests. The production-audit exception policy has six unit tests, and the browser-bundle exclusion policy has four unit tests. Latest local verification: 41 unit/component tests pass; all 10 Auth/Firestore emulator integration tests pass; typecheck passes; the scoped production audit policy reports only the approved exception; automated Firebase Auth browser-bundle verification passes; production build passes. The dedicated authentication-service bundle contains nine source files and no gRPC/Node transport or Firestore modules.
-- AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, Firebase initialization, authentication service/state manager, application access gate, shared authentication form/page, purchase validation, dependency-audit policy, README, and CI workflow are present on the working branch. Routine pushes run unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and build; PRs to develop additionally run all Firebase Auth/Firestore emulator integration tests. The Firebase CLI is isolated in `tools/firebase-emulator` and installed only by the PR integration job, keeping routine pushes lean. The shared authentication form is component-tested and its registration flow is verified end-to-end against the Auth emulator through the actual application gate. Purchase data-access services, purchase UI/workflow, browser tests, and deployment remain incomplete. Latest local verification: 41 unit/component tests and 10 Auth/Firestore emulator integration tests pass; typecheck, scoped production audit (accepted exception only), both Firebase Auth browser-bundle checks, and build pass. GitHub Actions run [42907153514](https://github.com/codeApprentice17/household-manager/actions/runs/42907153514) **PASS** for implementation commit `f3f7bc7`, including unit/component tests, typecheck, scoped production audit, both Firebase Auth browser-bundle checks, and build.
-- Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
+- Baseline conformance review is complete. The authentication foundation was merged into `develop` through [PR #1](https://github.com/codeApprentice17/household-manager/pull/1); GitHub Actions run [42909344883](https://github.com/codeApprentice17/household-manager/actions/runs/42909344883) passed both the unit/static/build job and Firebase Auth/Firestore emulator integration job.
+- The current working branch, `feature/purchase-history-retrieval`, was created from the merged `develop` head. It implements authenticated-user purchase retrieval, newest purchase date first, loading/error/retry/empty/populated states, purchase creation with an entry form, and user sign-out.
+- The purchase screen lacked a sign-out control even though sign-out was part of the approved behavior. A focused component test was added before implementing the control and sign-out failure feedback.
+- Playwright Test `1.65.0` is pinned as a development dependency. `playwright.config.ts` runs one Chromium project against a Vite dev server. The end-to-end test in `tests/e2e/authentication-and-purchase.spec.ts` covers registration, purchase creation, second-user history isolation, sign-out, sign-in, and persisted history.
+- The PR-only `browser-workflow` GitHub Actions job installs locked dependencies, Chromium, and the isolated Firebase CLI, then runs the test against local Auth/Firestore emulators using `demo-household-manager`. The ordinary push workflow remains unit/static/build only.
+- Strict TDD evidence: the new purchase data-access and screen specifications were committed before implementation. GitHub Actions run [42910675377](https://github.com/codeApprentice17/household-manager/actions/runs/42910675377) demonstrated the expected RED state: seven new tests failed against the unimplemented scaffolds while the existing 41 tests passed. The earlier GREEN run [42911561536](https://github.com/codeApprentice17/household-manager/actions/runs/42911561536) passed 48 unit/component tests and static/build checks. The full first-slice PR gate [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381) then passed 56 unit/component tests, typecheck, the scoped production audit (approved exception only), Firebase browser-bundle verification, production build, 14 emulator tests, and one browser end-to-end test.
+- The purchase data-access boundary uses Firestore under `users/{authenticatedUserId}/purchases`; retrieval orders by `purchaseDate` descending and creation writes only to the authenticated user's path. Firestore Security Rules remain the independent authorization boundary. The PR emulator suite passed four purchase retrieval/creation scenarios, five Auth scenarios, and five Firestore Security Rules scenarios, including owner-only access and cross-user denial.
+- Firebase remains pinned at `13.2.0` under the previously approved narrow dependency exception. Playwright `1.65.0` is the newly approved, exact-pinned development dependency. No paid service, real Firebase project, or deployment is introduced by this increment.
+- AI-executed implementation within approved designs remains the selected collaboration mode; Human PM retains material design, scope, acceptance, and release authority.
+- The repository's `develop` branch has GitHub branch protection disabled (no required checks configured). Until that changes, the Human PM and AI must procedurally inspect all required PR checks before merge; do not imply GitHub technically blocks an unsafe merge.
+- **Process deviation to review:** PR #1 was merged with a regular merge commit, although the documented project default is squash merge. This was not an approved exception and has been surfaced to the Human PM. The documented squash default remains in force unless explicitly amended.
 
 ### Approved
 
@@ -214,17 +252,19 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Not started / incomplete
 
-- Purchase service/data-access behavior, purchase UI, and purchase workflow integration tests.
-- Full PR CI gate is PARTIAL: unit/static/build and Auth/Firestore emulator integration tests are configured; browser/e2e checks remain.
-- Complete vertical slice, staging verification, and deployment.
+- Human PM review and explicit merge authorization for PR #2.
+- Purchase editing and deletion, which are approved V1 requirements but outside this first vertical slice.
+- Real Firebase project setup, hosting configuration, staging verification, and deployment (separate approval checkpoint).
 - Branch protection/ruleset verification.
+- **Sign-out TDD evidence recovered by controlled replay:** the sign-out component tests were committed before implementation in test commit `820736aa009708b3d0edaac1d44ac968c5f86a37` and failure-feedback test commit `5b204febd9932a91b057908a6ae9c153b257568a`. A temporary verification branch pointed to the exact pre-implementation test-only commit `5b204febd9932a91b057908a6ae9c153b257568a`; GitHub Actions run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611) executed the unit suite and failed for the intended reason: both sign-out component tests could not find the not-yet-implemented accessible `Sign out` button, while 53 other tests passed. This establishes the expected RED behavior against the pre-implementation tree. The implementation commit `bf8001e7d05af3a27eaffff9c80d6a8b70811e96` followed those test commits, and the full PR gate passed on the resulting implementation. Browser tests remain subject to the documented browser-test RED exception.
 
 ### Next work
 
-1. Implement purchase retrieval for the authenticated user and load/error/empty states through strict TDD, building on the established authentication gate.
-2. Implement purchase creation and the entry form through strict TDD, including validation, persistence, and state update.
-3. Add the approved browser workflow test and maintain the test-impact inventory.
-4. Expand the README workflow trace as features are implemented, verify the full PR suite, and only then prepare the feature PR to `develop`.
+1. Human PM reviews [PR #2](https://github.com/codeApprentice17/household-manager/pull/2) and decides whether it is ready to merge.
+2. Human PM reviews PR #2 and decides whether to authorize merge; the sign-out RED checkpoint has now been reproduced and recorded.
+3. After explicit merge authorization, squash merge PR #2 into `develop`; do not merge it directly into `main`.
+4. Confirm the resulting `develop` CI state and assess any available staging verification without creating a real Firebase project or deploying.
+5. Plan the next approved V1 increment (purchase editing/deletion) using strict TDD and the current AI Organization standards.
 
 ## Decision authority and collaboration
 

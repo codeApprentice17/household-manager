@@ -6,7 +6,7 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "emulators:exec:firestore": "firebase emulators:exec --only auth,firestore --project demo-household-manager --non-interactive \"cd ../.. && npm run test:integration:firestore:runner\""
+    "emulators:exec": "firebase emulators:exec --only auth,firestore --project demo-household-manager --non-interactive \"cd ../.. && npm run test:integration:runner\""
   },
   "devDependencies": {
     "firebase-tools": "15.35.0"

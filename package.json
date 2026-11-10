@@ -12,10 +12,10 @@
     "preview": "vite preview",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
+    "test:integration": "npm --prefix tools/firebase-emulator run emulators:exec",
+    "test:integration:runner": "vitest run --config vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
-    "test:integration:firestore": "npm --prefix tools/firebase-emulator run emulators:exec:firestore",
-    "audit:production": "npm audit --omit=dev --audit-level=moderate",
-    "test:integration:firestore:runner": "vitest run --config vitest.integration.config.ts"
+    "audit:production": "npm audit --omit=dev --audit-level=moderate"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.0",

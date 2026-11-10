@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, and Firestore ownership/security-rule tests are established on `feature/v1-auth-purchase-basics`; application authentication and Firestore data-access behavior remain unimplemented.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, Firebase Authentication integration tests, and Firestore ownership/security-rule tests are established on `feature/v1-auth-purchase-basics`; application authentication and Firestore data-access behavior remain unimplemented.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -171,9 +171,9 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 - Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`.
 - First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
-- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. Purchase validation completed a verified RED/GREEN cycle. The React component-test harness passes. Firestore Security Rules completed a verified RED/GREEN cycle with five emulator integration tests. `npm ci`, `npm run test:unit` (5 tests), `npm run typecheck`, `npm run audit:production`, `npm run build`, and `npm run test:integration:firestore` pass locally.
+- Detailed test-impact mapping is recorded in the readiness/first-slice plan. Purchase validation completed a verified RED/GREEN cycle. The React component-test harness passes. Firestore Security Rules completed a verified RED/GREEN cycle with five emulator integration tests. `npm ci`, `npm run test:unit` (5 tests), `npm run typecheck`, `npm run audit:production`, and `npm run build` pass locally. `npm run test:integration` passes all nine emulator integration tests (four Firebase Authentication SDK/emulator scenarios and five Firestore security scenarios).
 - AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, committed npm lockfile, purchase validation implementation, README, and CI workflow are present on the working branch. The current workflow runs unit/component tests, TypeScript checks, production dependency audit, and build on pushes; PRs to develop additionally run Firestore emulator security tests. The Firebase CLI is isolated in `tools/firebase-emulator` and installed only by the PR integration job, keeping routine pushes lean. Auth and Firestore emulators are configured locally; five Firestore security tests pass. Firebase Authentication application behavior, purchase data-access services, browser tests, and deployment remain incomplete. GitHub Actions run [42893588286](https://github.com/codeApprentice17/household-manager/actions/runs/42893588286) **PASS** for dependency installation, unit/component tests, TypeScript, production dependency audit, and build. The PR-only Firestore emulator job is configured but has not yet run because no PR is open.
+- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, committed npm lockfile, purchase validation implementation, README, and CI workflow are present on the working branch. Routine pushes run unit/component tests, TypeScript checks, production dependency audit, and build; PRs to develop additionally run all Firebase Auth/Firestore emulator integration tests. The Firebase CLI is isolated in `tools/firebase-emulator` and installed only by the PR integration job, keeping routine pushes lean. Auth integration tests verify the Firebase SDK/emulator boundary, not application service or UI behavior. Firebase Authentication application behavior, purchase data-access services, browser tests, and deployment remain incomplete. GitHub Actions run [42894194561](https://github.com/codeApprentice17/household-manager/actions/runs/42894194561) **PASS** for dependency installation, unit/component tests, TypeScript, production dependency audit, and build. The PR-only emulator integration job is configured but has not yet run because no PR is open.
 - Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
 
 ### Approved
@@ -201,15 +201,15 @@ The Human PM explicitly approved temporary acceptance of the current development
 
 ### Not started / incomplete
 
-- Firebase Authentication application integration tests and purchase service/data-access integration tests.
-- Full PR CI gate is PARTIAL: unit/static/build and Firestore security tests are configured; browser/e2e checks remain.
+- Firebase Authentication application service/state tests and behavior, plus purchase service/data-access integration tests.
+- Full PR CI gate is PARTIAL: unit/static/build and Auth/Firestore emulator integration tests are configured; browser/e2e checks remain.
 - Complete vertical slice, staging verification, and deployment.
 - Branch protection/ruleset verification.
 
 ### Next work
 
-1. Add Firebase Auth emulator integration tests for registration, sign-in, sign-out, and session restoration.
-2. Continue strict TDD through the approved authentication and purchase retrieval/creation behavior.
+1. Implement application authentication service and state behavior through focused unit-test RED/GREEN/REFACTOR, using the passing Auth emulator suite as the integration baseline.
+2. Add purchase retrieval/creation behavior and its service/data-access integration tests through strict TDD.
 3. Add the approved browser workflow test and maintain the test-impact inventory.
 4. Expand the README workflow trace as features are implemented, verify the full PR suite, and only then prepare the feature PR to `develop`.
 

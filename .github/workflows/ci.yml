@@ -46,8 +46,8 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-  firestore-security:
-    name: Firestore security rules integration tests
+  emulator-integration:
+    name: Firebase emulator integration tests
     if: github.event_name == 'pull_request'
     needs: unit-and-static
     runs-on: ubuntu-latest
@@ -83,5 +83,5 @@ jobs:
       - name: Install emulator CLI only for integration tests
         run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
 
-      - name: Run Firestore emulator security tests
-        run: npm run test:integration:firestore
+      - name: Run Firebase emulator integration tests
+        run: npm run test:integration

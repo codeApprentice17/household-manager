@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The React/Vite application scaffold, component-test harness, Firebase emulator configuration, and Firestore ownership/security-rule tests are established. The application root intentionally renders no user-facing interface yet; approved authentication and purchase workflows will be implemented in subsequent test-first increments.
+> **Current state:** The React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, Firebase Authentication integration tests, and Firestore ownership/security-rule tests are established. The application root intentionally renders no user-facing interface yet; approved authentication and purchase workflows will be implemented in subsequent test-first increments.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run dev` | Start the Vite development server |
 | `npm run test:unit` | Run unit and component tests once |
 | `npm run test:unit:watch` | Run unit and component tests in watch mode |
-| `npm run test:integration:firestore` | Start local Firebase Auth/Firestore emulators and run Firestore Security Rules tests |
+| `npm run test:integration` | Start local Firebase Auth/Firestore emulators and run all emulator integration tests |
 | `npm run typecheck` | Run TypeScript checks without emitting files |
 | `npm run audit:production` | Audit production dependencies for moderate-or-higher vulnerabilities |
 | `npm run build` | Create the production build in `dist/` |
@@ -45,7 +45,9 @@ Routine development checks are unit/component tests, TypeScript checks, producti
 
 The repository configures local Auth and Firestore emulators on ports 9099 and 8080. Tests use the demo project ID `demo-household-manager`; this prevents emulator requests from reaching a real Firebase project. No production Firebase project, credentials, or billing account is needed for these tests.
 
-The Firebase SDK and rules testing library are pinned in the root development dependencies. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json`, and is installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow. The Auth emulator is configured for upcoming authentication integration tests; the current integration suite exercises Firestore Security Rules.
+The Firebase SDK and rules testing library are pinned in the root development dependencies. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json`, and is installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
+
+The integration suite exercises Firebase Authentication registration, sign-in, sign-out, local-session restoration, and Firestore Security Rules. Authentication tests use jsdom local storage and the demo Auth emulator; they verify the Firebase SDK/emulator boundary, not application authentication-service or UI behavior.
 
 ## Current source layout
 
@@ -62,6 +64,8 @@ tests/
   component/
     testHarness.test.tsx
   integration/
+    authentication/
+      firebaseAuthentication.test.ts
     firestore-security/
       firestoreRules.test.ts
   setup.ts
@@ -79,12 +83,13 @@ vitest.config.ts
 vitest.integration.config.ts
 ```
 
-The approved target organization is screen-first, with UI grouped by screen and visual area, and shared initialization, services, data access, state, models, and validation separated by responsibility. The target structure is recorded in [the V1 readiness and first-slice plan](docs/v1-readiness-and-first-slice-plan.md); create modules only when their responsibilities are needed.
+The approved target organization is screen-first, with page folders and layout-area grouping, plus separate initialization, services, data access, state, models, and validation as responsibilities arise. The target structure is recorded in [the V1 readiness and first-slice plan](docs/v1-readiness-and-first-slice-plan.md); create modules only when their responsibilities are needed.
 
 ## Current implementation boundaries
 
 - Purchase input validation is implemented and covered by focused unit tests.
 - The React component-testing environment is smoke-tested.
+- Firebase Authentication emulator tests cover registration, sign-in, sign-out, and local-session restoration.
 - Firestore Security Rules enforce authenticated ownership of purchase subcollections and validate the approved purchase document shape.
 - Firestore emulator tests cover unauthenticated access, owner CRUD, cross-user read/write denial, and invalid purchase data.
 - Firebase Authentication application behavior, Firestore data-access services, browser tests, and hosting are not implemented yet.

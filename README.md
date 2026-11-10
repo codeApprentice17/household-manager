@@ -40,7 +40,7 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
-Routine development checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Emulator integration/security tests run locally when needed and on pull requests targeting `develop`; they do not run on every edit or ordinary push. Browser user-workflow tests will be added with the complete user workflow.
+Routine development checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Emulator integration/security tests run locally when needed and on pull requests targeting `develop`; they do not run on every edit or ordinary push. Integration test files run serially because they share the demo Auth/Firestore emulator instances. Browser user-workflow tests will be added with the complete user workflow.
 
 ## Firebase emulator setup
 

@@ -1,6 +1,6 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** Engineering baseline review complete; first-slice design approved; initial test-first validation increment locally verified.
+**Status:** First-slice design approved; React/Vite scaffold and component-test harness verified locally; Firebase-backed behavior not yet started.
 **Working branch:** `feature/v1-auth-purchase-basics` (branched from `develop`)  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
@@ -14,11 +14,11 @@ The repository was inspected on `develop` after the approved bootstrap.
 |---|---|---|
 | Branch model | `main` and `develop` exist; this first-slice working branch is based on `develop`. | Conforms to strict branch-flow default. |
 | Project continuity | Root `PROJECT-CONTEXT.md` exists and records approved scope and decisions. | Present; update as implementation progresses. |
-| Application UI | No React pages or application shell yet; only the pure purchase-validation module exists. | UI scaffold not started. |
-| Package/toolchain | Minimal `package.json`, lockfile, TypeScript config, and Vitest config now exist; React/Vite app dependencies and build setup are not yet present. | Test harness bootstrap started; application scaffold remains. |
-| README | No root README. | Required by the architecture standard before the maintained implementation is delivered. |
-| Tests | One focused validation unit-test file exists (4 tests); no component, integration, or browser tests yet. | First unit test executed RED then GREEN; continue test-first. |
-| CI | Initial GitHub Actions workflow exists for unit tests and TypeScript checks. | Expand to full PR gate with emulator/security and browser tests; Latest push run passes unit tests and TypeScript checks (commit `ed87434`); full PR gate is still incomplete. |
+| Application UI | React/Vite entry point and intentionally empty application root exist; no user-facing screens or behavior yet. | Scaffold verified; implement approved screens test-first. |
+| Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, configs, scripts, and lockfile are present. | Scaffold and production build verified; Vitest upgraded to 4.1.12 after audit findings in 3.2.7. |
+| README | Root onboarding README exists with verified setup and command descriptions plus current source map. | Expand workflow trace as features are implemented. |
+| Tests | Four purchase-validation unit tests and one React Testing Library harness smoke test pass; no feature component, integration, or browser tests yet. | Focused RED/GREEN verified for validation; component test harness is operational. |
+| CI | GitHub Actions workflow runs unit/component tests, TypeScript checks, and production build on pushes and PRs to develop. | Verify the new workflow run; emulator/security and browser PR jobs remain to be added. |
 | Firebase | No Firebase project/configuration, emulator configuration, Firestore rules, indexes, or hosting configuration. | Not started; create only what the approved slice requires. |
 | Deployment | No hosting deployment or staging environment. | Not part of this implementation slice unless separately approved. |
 | Secrets/configuration | No environment/configuration contract exists. | Define safe public Firebase client configuration and secret-handling rules during bootstrap; never commit credentials or service-account keys. |
@@ -28,7 +28,7 @@ At the time of the initial review, no production behavior, application configura
 
 ### 1.2 Governance conformance
 
-The approved project decisions align with the current AI Organization standards:
+The approved project decisions and current implementation approach align with the current AI Organization standards:
 
 - Strict TDD: focused unit-test RED for the intended reason, smallest GREEN implementation, then refactor.
 - Minimum test harness first; run the first executable test before adding application behavior.
@@ -54,13 +54,13 @@ No governance exception is requested.
 | Repository baseline review | PASS — findings recorded | This document. |
 | Implementation mode | PASS | AI-executed within Human PM-approved requirements/design; Human PM retains material decision and release authority. |
 | Detailed file/module decomposition | PASS — approved | Human PM approved §3; it remains a responsibility map, not a mandate to create every file. |
-| Test harness | PARTIAL | TypeScript/Vitest setup, lockfile, and focused validation test exist; `npm ci`, unit tests, and typecheck pass locally. React/Vite and component-test setup remain. |
+| Unit/component test harness | PARTIAL | React Testing Library + jsdom smoke test and four validation tests pass; `npm ci`, typecheck, and build pass locally. Feature component tests remain. |
 | Firebase emulator and security-rule harness | NOT STARTED | Must be established and exercised before PR readiness. |
-| CI full PR gate | PARTIAL | Initial unit/static workflow exists; emulator/security and browser PR checks remain. No CI run is yet verified. |
-| README and verified developer commands | NOT STARTED | Write alongside scaffold; commands must be verified, not guessed. |
+| CI full PR gate | PARTIAL | Push/PR fast checks now include unit/component tests, TypeScript, and build; emulator/security and browser PR jobs remain. Verify latest run before claiming CI pass. |
+| README and verified developer commands | PARTIAL | Setup and core commands documented; full feature workflow trace will be added with implementation. |
 | Firebase project/hosting | NOT STARTED | Not required to begin emulator-backed development; any real project creation or deployment is a separate consequential step requiring approval. |
 
-**Conclusion:** The file decomposition is approved and the first focused validation increment has completed a verified RED/GREEN cycle. The project is still **not ready for the full vertical slice**: React/Vite scaffolding, component tests, Firebase emulator/security tests, the full PR CI gate, and README remain outstanding. Continue with the next smallest test-first bootstrap increment.
+**Conclusion:** The approved React/Vite scaffold and component-test harness are operational; validation tests, typecheck, build, and local dependency audit pass. The project is still **not ready for the full vertical slice**: Firebase emulator/security tests, authentication and purchase components, Firebase-backed integration, browser tests, and the full PR gate remain outstanding.
 
 ## 2. First vertical slice
 
@@ -195,11 +195,12 @@ This is an approved map, not an instruction to create every file or directory me
 
 ## 4. Initial test impact inventory
 
-This is the initial inventory for the empty repository. There are currently no existing test files, fixtures, selectors, snapshots, mocks, or workflows to update. The planned paths below are proposed locations; adjust exact names as implementation establishes the source structure. Every behavior must have a focused test before its production implementation. Revisit this inventory after each meaningful implementation change and before PR readiness.
+This inventory began against an empty repository and is being updated as assets are created. Current tests are the purchase-validation unit suite and a React Testing Library harness smoke test; no feature component, integration, or browser tests exist yet. Every behavior must have a focused test before its production implementation. Revisit this inventory after each meaningful implementation change and before PR readiness.
 
 | Behavior / acceptance scope | Test or verification asset | Required action | Execution boundary |
 |---|---|---|---|
-| Purchase input validation; positive price; cents conversion | `src/validation/purchaseValidation.test.ts` | ADD | Unit, routine |
+| Purchase input validation; positive price; cents conversion | `src/validation/purchaseValidation.test.ts` | EXISTS — PASS (4 tests) | Unit, routine |
+| React Testing Library/jsdom harness can render and query accessible content | `tests/component/testHarness.test.tsx` | EXISTS — PASS (1 smoke test) | Component harness, routine |
 | Registration/sign-in mode and required form fields | `src/screens/authentication/form/AuthenticationForm.test.tsx` | ADD | Component, routine |
 | Authentication loading/unauthenticated/authenticated screen selection | Authentication state/access-gate tests (path finalized with source) | ADD | Component, routine |
 | Registration and sign-in against Firebase Auth | `tests/integration/authentication/` | ADD | Firebase Emulator, PR |
@@ -214,22 +215,23 @@ This is the initial inventory for the empty repository. There are currently no e
 | Unauthenticated read/write denied; User A cannot read/write User B path | `tests/integration/firestore-security/` | ADD | Firestore Emulator security-rule suite, PR |
 | Complete register → create → history → sign out workflow | `tests/e2e/authentication-and-purchase.spec.ts` | ADD | Playwright, PR |
 | Sign back in and see own persisted record; second user cannot see first user's record | Playwright workflow + Firestore security-rule suite | ADD | Playwright and emulator, PR |
-| Toolchain, TypeScript, build, lint/static configuration | package scripts/configuration and CI workflow | ADD | Routine fast checks; PR CI |
-| Root onboarding, actual commands, module map, workflow walkthrough | `README.md` | ADD | Review on branch; commands verified by CI |
+| Toolchain, TypeScript, build, and CI fast-check configuration | package scripts/configuration and CI workflow | EXISTS — local checks PASS; updated CI run pending | Routine fast checks; PR CI |
+| Root onboarding, actual commands, module map, workflow walkthrough | `README.md` | EXISTS — setup/commands/map documented; expand workflow trace | Review on branch; commands locally verified |
 
-**Existing test disposition:** None exist; no legacy test expectations are currently affected. This is not permission to omit tests. Each planned test must be implemented and synchronized on this feature branch. Tests that require emulators or a browser are deferred only until their named PR CI environment exists; they must pass before merge.
+**Existing test disposition:** The validation suite and component-test harness smoke test exist and pass. No legacy test expectations were present at bootstrap. All remaining behavior tests must be implemented and synchronized on this feature branch. Tests that require emulators or a browser are deferred only until their named PR CI environment exists; they must pass before merge.
 
 ## 5. Bootstrap and verification sequence
 
 With the module decomposition approved:
 
-1. Complete React + TypeScript + Vite package/configuration and the React Testing Library setup; the minimal TypeScript/Vitest harness and lockfile are already present.
-2. Keep routine unit/static commands separate from emulator/integration commands.
-3. The first executable focused validation test has already run RED for the intended behavior, followed by the smallest GREEN implementation. Continue this strict unit-test-first RED/GREEN/REFACTOR sequence for each behavior.
+1. React + TypeScript + Vite scaffold, React Testing Library/jsdom setup, scripts, lockfile, and README setup commands are in place.
+2. Routine checks are unit/component tests, typecheck, and build; keep emulator/browser tests separate from every-edit checks.
+3. Purchase validation completed RED/GREEN; the component-test harness smoke test passes. Continue strict test-first implementation for each feature behavior.
 4. Add Firebase Emulator Suite configuration and Firestore Security Rules tests before implementing Firebase-backed behavior.
-6. Add Firebase Auth/Firestore integration tests and the Playwright workflow test as the corresponding behavior is introduced.
-7. Add GitHub Actions: routine checks on working-branch pushes; full applicable unit/static/integration/security/browser checks on PRs targeting `develop`. Use isolated emulators and test accounts; never target production or shared mutable staging data.
-8. Write the root README with verified setup/run/test/build commands, actual module map, and end-to-end workflow trace.
+5. Implement authentication, purchase retrieval/creation, and session/sign-out behavior incrementally, test-first.
+6. Add Firebase Auth/Firestore integration tests and the Playwright workflow test as corresponding behavior is introduced.
+7. Extend GitHub Actions so PRs targeting `develop` run all applicable unit/static/integration/security/browser checks. Use isolated emulators and test accounts; never target production or shared mutable staging data.
+8. Expand README with actual module map and end-to-end workflow trace as behavior is implemented.
 9. Revisit this inventory, inspect the full diff, run the complete PR suite, and only then open the feature PR to `develop`.
 
 Do not create a Firebase production project, configure paid services, deploy, or promote to `main` as part of this sequence without the required explicit authorization.
@@ -244,13 +246,14 @@ Do not create a Firebase production project, configure paid services, deploy, or
 
 - Repository source/config/test/workflow baseline: inspected; documentation-only.
 - Governance standards: reviewed from the governance repository's current `main`.
-- Existing tests at baseline: none. Current focused validation suite: **PASS** (1 file, 4 tests), after an observed **RED** run against the placeholder implementation.
-- `npm ci --no-audit --no-fund`: **PASS** locally using the committed lockfile.
-- `npm run test:unit`: **PASS** (2 tests).
+- Existing tests at baseline: none. Current suite: **PASS** (2 files, 5 tests), including an observed RED/GREEN cycle for purchase validation and a component-test harness smoke test.
+- `npm ci --no-audit --no-fund`: **PASS** after final dependency changes.
+- `npm run test:unit`: **PASS** (5 tests).
 - `npm run typecheck`: **PASS**.
-- Build: **NOT RUN** — React/Vite application build is not configured yet.
+- `npm run build`: **PASS** (Vite production bundle created).
+- `npm audit --audit-level=moderate`: **PASS** (0 vulnerabilities after upgrading Vitest from 3.2.7 to 4.1.12).
 - Firebase emulator/security tests: **NOT RUN** — no emulator configuration exists yet.
 - Browser tests: **NOT RUN** — no application or Playwright setup exists yet.
-- GitHub Actions: latest push run **PASS** for unit tests and TypeScript checks (commit `ed87434`); full PR gate is not implemented yet.
+- GitHub Actions: updated workflow now includes unit/component tests, TypeScript checks, and build; fresh run is pending. Full emulator/security and browser PR jobs are not implemented yet.
 - Branch protection/rulesets: **UNVERIFIED** — not inspectable through the available GitHub connection.
 - Production deployment: not configured and not attempted.

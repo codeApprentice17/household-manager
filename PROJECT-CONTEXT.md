@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. Test-first validation bootstrap is underway on `feature/v1-auth-purchase-basics`; application framework and Firebase integration are not yet established.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. React/Vite scaffold and component-test harness are established on `feature/v1-auth-purchase-basics`; authentication and Firebase integration remain unimplemented.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -165,9 +165,9 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 - Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`.
 - First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
-- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. The first focused validation unit test has been run RED against the placeholder, then GREEN after the minimum implementation. `npm ci`, `npm run test:unit` (4 tests), and `npm run typecheck` pass locally.
+- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. Purchase validation completed a verified RED/GREEN cycle. The React component-test harness now has a passing smoke test. `npm ci`, `npm run test:unit` (5 tests), `npm run typecheck`, and `npm run build` pass locally; dependency audit reports zero vulnerabilities.
 - AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- First-slice file/module decomposition was approved by the Human PM. A minimal TypeScript/Vitest test harness, committed npm lockfile, initial unit/static CI workflow, and purchase validation implementation are present on the working branch. React/Vite application scaffolding, Firebase emulator/security rules, full PR CI gate, README, and deployment remain incomplete. The latest GitHub Actions push run for commit `ed87434` passed dependency installation, unit tests, and TypeScript checks.
+- First-slice file/module decomposition was approved by the Human PM. The TypeScript/Vitest and React Testing Library harness, React/Vite scaffold, committed npm lockfile, purchase validation implementation, README, and CI workflow are present on the working branch. The workflow now includes unit/component tests, TypeScript checks, and production build; its local verification passes; the latest pushed workflow run will be checked after this commit. Firebase emulator/security rules, Firebase-backed behavior, browser tests, and deployment remain incomplete.
 - Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
 
 ### Approved
@@ -184,19 +184,17 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 ### Not started / incomplete
 
-- React/Vite application scaffold and component-testing setup.
-- Firebase emulator configuration, Firestore Security Rules, and authentication/purchase integration tests.
-- Full PR CI gate (current workflow runs unit tests and TypeScript checks only).
-- README, complete vertical slice, staging verification, and deployment.
+- Firebase Emulator Suite configuration, Firestore Security Rules, and authentication/purchase integration tests.
+- Full PR CI gate (current workflow still lacks emulator/security and browser jobs).
+- Complete vertical slice, staging verification, and deployment.
 - Branch protection/ruleset verification.
 
 ### Next work
 
-1. Complete the React/TypeScript/Vite and React Testing Library harness, with verified build/static scripts.
-2. Add Firebase emulator/security-rule integration test infrastructure and the full PR CI gate.
-3. Continue strict TDD through authentication, purchase retrieval/creation, session restoration, and sign-out.
-4. Add the approved browser workflow test and maintain the test-impact inventory.
-5. Complete the README, verify the full PR suite, and only then prepare the feature PR to `develop`.
+1. Add Firebase Emulator Suite/security-rule integration test infrastructure and the full PR CI gate.
+2. Continue strict TDD through authentication, purchase retrieval/creation, session restoration, and sign-out.
+3. Add the approved browser workflow test and maintain the test-impact inventory.
+4. Expand the README workflow trace as features are implemented, verify the full PR suite, and only then prepare the feature PR to `develop`.
 
 ## Decision authority and collaboration
 

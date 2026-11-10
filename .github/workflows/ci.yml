@@ -34,8 +34,11 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
-      - name: Run focused unit tests
+      - name: Run unit and component tests
         run: npm run test:unit
 
       - name: Run TypeScript checks
         run: npm run typecheck
+
+      - name: Build production bundle
+        run: npm run build

@@ -1,0 +1,193 @@
+# Household Manager — Project Context
+
+## Project identity
+
+- **Repository:** `codeApprentice17/household-manager`
+- **Product:** Household Manager
+- **Current release scope:** V1
+- **Status:** Requirements and minimum technical design approved; implementation has not started.
+- **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
+
+## Purpose
+
+Household Manager V1 provides an authenticated user with a simple application for recording and managing household purchase history.
+
+## Approved V1 scope
+
+### Authentication
+
+- Register using email and password.
+- Sign in using registered email and password.
+- Sign out.
+- Restore the Firebase authentication session when the application is reopened.
+- Restrict purchase data access to the authenticated owner.
+
+Password reset, email verification, profile management, roles, invitations, and MFA are outside the initial V1 scope unless a later requirement is approved.
+
+### Purchase management
+
+- Create a purchase with item name, positive price, store name, and purchase date.
+- View saved purchases, newest purchase date first.
+- Edit any of the four purchase fields.
+- Delete a purchase after explicit confirmation.
+- Retain purchase history across application restarts.
+- Use one screen with the purchase-entry form above the purchase history.
+- Show **“No purchases yet”** when history is empty while keeping the entry form visible.
+
+### Deferred scope
+
+Shopping lists, shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting are not part of V1.
+
+## Approved technology
+
+| Concern | Decision |
+|---|---|
+| Frontend | React + TypeScript + Vite |
+| Authentication | Firebase Authentication (email/password) |
+| Database | Cloud Firestore |
+| Hosting | Firebase Hosting |
+| Unit testing | Vitest |
+| Component behavior testing | React Testing Library |
+| Integration testing | Firebase Emulator Suite |
+| Browser testing | Playwright where appropriate |
+
+No Firebase project, credentials, or deployment configuration has been created or approved yet. Keep the solution free/low-cost and avoid introducing paid services without explicit approval.
+
+## Approved data model
+
+Firestore ownership path:
+
+`users/{userId}/purchases/{purchaseId}`
+
+Purchase document:
+
+| Field | Type | Meaning |
+|---|---|---|
+| Document ID | Firestore-generated ID | Stable purchase identity |
+| `itemName` | String | Required item name |
+| `priceCents` | Integer | Positive price in minor currency units |
+| `store` | String | Required free-text store name |
+| `purchaseDate` | Date-only string (`YYYY-MM-DD`) | Required purchase date |
+
+Query purchase records by `purchaseDate` descending. Relative ordering for records with the same purchase date is unspecified. Enforce ownership in Firestore Security Rules; frontend filtering is not an authorization boundary.
+
+## Approved architecture responsibilities
+
+### Purchase capabilities
+
+1. Purchase screen — entry form and history.
+2. Purchase application logic — validation, purchase operations, and display ordering.
+3. Purchase data access — storage-independent purchase operations.
+4. Storage adapter — translates data-access operations into Firestore operations.
+5. Purchase record — represents the approved purchase fields.
+
+These are responsibility boundaries, not a requirement for one file per responsibility. Prefer the smallest readable structure that preserves the boundaries.
+
+### Authentication capabilities
+
+1. Authentication screen — shared registration/sign-in interface with a mode switch and shared email/password fields.
+2. Authentication service — Firebase registration, sign-in, and sign-out operations.
+3. Authentication state manager — exposes initialization, authenticated, and unauthenticated states.
+4. Application access gate — shows loading, authentication, or purchase screens according to authentication state.
+
+## Approved behavioral decisions
+
+### Authentication
+
+- Registration creates a Firebase account, automatically signs the user in, and proceeds to the purchase screen.
+- Sign-in authenticates the user, establishes the session, and loads only that user's purchases.
+- Sign-out ends the Firebase session, clears active purchase data from application memory, and returns to sign-in.
+- On startup, the application waits for Firebase to resolve the current authentication state. It shows a loading state while unresolved, loads the user's purchases if authenticated, and shows sign-in otherwise.
+
+### Purchase retrieval and display
+
+- Retrieve only `users/{authenticatedUserId}/purchases`.
+- Order by purchase date descending.
+- Display records accurately.
+- When history is empty, show “No purchases yet” and keep the entry form visible.
+- Security Rules independently enforce ownership.
+
+### Purchase creation
+
+- Validate required item name, positive price, required store, and required purchase date.
+- Purchase date defaults to today and is editable.
+- Associate the saved record with the authenticated user's ownership path.
+- After confirmed successful persistence, add the saved purchase to in-memory history without re-fetching the full collection.
+- Clear the form only after successful save. Retain entered values on failure.
+
+### Purchase editing
+
+- Reuse the purchase-entry form in edit mode.
+- Selecting Edit loads the selected record's values.
+- Reuse creation validation.
+- Update the existing record while preserving its document ID.
+- Update and re-order in-memory history after successful persistence.
+- On failure, preserve the saved record and retain the user's edits.
+- Cancel discards unsaved changes, exits edit mode, and leaves saved data unchanged.
+
+### Purchase deletion
+
+- Require a confirmation dialog identifying the purchase by item name and explaining that deletion is permanent.
+- Cancel leaves the record unchanged.
+- Remove the record from displayed history only after successful persistence.
+- If deletion fails, retain the record in history and communicate the error.
+- Authorization must prevent deleting another user's record.
+
+## Engineering and delivery standards
+
+Follow the current AI Organization standards, including:
+
+- Strict test-driven development: write and run a focused failing unit test for the intended behavior before implementing production behavior; then make the smallest change and verify it.
+- Routine local development runs unit tests and fast static checks, not integration/browser tests on every edit.
+- Pull requests targeting `develop` run the full applicable automated verification suite, including integration and browser tests, alongside unit/static checks. Use controlled test environments such as Firebase emulators, never production.
+- After merging into `develop`, perform applicable staging verification.
+- Only `develop` may be promoted to `main`, through a promotion PR and explicit release authorization.
+- All feature, fix, test, documentation, configuration, CI, and maintenance branches target `develop`; working branches merge to `develop` by squash merge by default.
+- Do not claim checks passed unless they actually ran. Preserve test evidence and report PASS, FAIL, BLOCKED, or NOT RUN accurately.
+- Protect user data, enforce authorization at the database boundary, and test cross-user/unauthorized cases.
+- Keep dependencies and architecture minimal; do not add speculative abstractions or paid services without approval.
+- Keep documentation and this continuity record synchronized with approved material decisions.
+
+## Branch strategy and bootstrap
+
+The default project branch flow is strict:
+
+- `main`: production/release.
+- `develop`: shared integration/staging.
+- Short-lived working branches: PRs target `develop`.
+- Only a `develop`-to-`main` promotion PR may introduce changes to `main`.
+
+The Human PM explicitly approved a one-time empty-repository bootstrap exception: create the initial documentation-only commit on `main`, then create `develop` from that exact commit. This exception does not authorize future direct commits to `main`.
+
+## Current progress
+
+### Approved
+
+- V1 business scope and deferred scope.
+- Email/password authentication and per-user data isolation.
+- Authentication flows, states, and acceptance behavior.
+- Purchase CRUD behavior and acceptance criteria.
+- Minimum architecture and responsibility boundaries.
+- Technology stack and Firestore data model.
+- Purchase retrieval, creation, editing, and deletion technical decompositions.
+- Current AI Organization PR testing standard, including integration/browser checks at the PR boundary.
+- One-time empty-repository bootstrap approach.
+
+### Not started
+
+- Production code and tests.
+- Firebase project creation/configuration and security rules.
+- CI workflows, branch protection, hosting configuration, or deployment.
+- Detailed test inventory and risk-to-evidence mapping.
+- Final implementation-mode decision.
+
+### Next work
+
+1. Complete the implementation readiness review and test-impact inventory.
+2. Decide the implementation mode and human/AI responsibilities.
+3. Inspect the initialized repository and prepare the first complete vertical-slice plan.
+4. Before implementation, establish the applicable baseline conformance review and verify the project toolchain/configuration choices.
+
+## Decision authority and collaboration
+
+The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization. AI roles should challenge material assumptions, make explicit recommendations, execute approved engineering work, and never infer human approval. Routine engineering verification is owned by AI engineering when authorized tools are available.

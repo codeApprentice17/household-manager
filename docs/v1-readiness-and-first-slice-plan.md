@@ -14,9 +14,9 @@ The repository was inspected on `develop` after the approved bootstrap.
 |---|---|---|
 | Branch model | `main` and `develop` exist; authentication foundation is merged to `develop`; current purchase-history branch is based on the merged `develop` head. | Conforms to strict branch-flow default. |
 | Project continuity | Root `PROJECT-CONTEXT.md` exists and records approved scope and decisions. | Used as the required cross-chat handoff; update the current checkpoint and next actions before ending each work session. |
-| Application UI | React/Vite entry point routes users through authentication to the purchase-entry/history screen. | Purchase retrieval, creation, loading/error/empty/populated states, and sign-out control are implemented on the working branch; new sign-out component tests and browser workflow await CI verification. |
+| Application UI | React/Vite entry point routes users through authentication to the purchase-entry/history screen. | Purchase retrieval, creation, loading/error/empty/populated states, and sign-out control are implemented and pass PR verification. |
 | Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, Firebase SDK `13.2.0`, rules testing `6.0.0`, and Playwright Test `1.65.0` are pinned; Firebase CLI remains isolated in `tools/firebase-emulator`. | Lockfile install and TypeScript checks PASS in PR #2. |
-| README | Root onboarding README exists with verified setup and command descriptions plus current source map. | Expand workflow trace as features are implemented. |
+| README | Root onboarding README exists with verified setup, commands, source map, and first-slice workflow trace. | Updated for purchase creation, sign-out, and Playwright commands. |
 | Tests | The first-slice verification run passed 56 unit/component tests, 14 Firebase emulator tests, and one Playwright Chromium end-to-end test. | Earlier focused RED/GREEN cycles remain recorded; the complete purchase workflow and sign-out behavior now pass the PR gate. |
 | CI | Routine unit/static/build checks remain on pushes; Firebase emulator and Playwright Chromium jobs run only on PRs to `develop`. | Earlier retrieval run [42911561536](https://github.com/codeApprentice17/household-manager/actions/runs/42911561536) **PASS** (48 unit/component tests and static/build checks). PR #2 run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381) **PASS**: 56 unit/component tests, typecheck, scoped production audit exception only, Firebase Auth browser-bundle verification, production build, 14 emulator integration tests, and one Playwright Chromium end-to-end workflow. |
 | Firebase | Local Auth/Firestore emulator configuration, Firebase app/Auth initialization, and Firestore Security Rules exist; no production Firebase project, credentials, indexes, or hosting configuration. Development defaults to the demo project and local Auth emulator. | Auth and Firestore emulator suites pass; a real project remains a separate setup checkpoint before real-environment testing or deployment. |
@@ -54,10 +54,10 @@ No governance exception is requested.
 | Repository baseline review | PASS — findings recorded | This document. |
 | Implementation mode | PASS | AI-executed within Human PM-approved requirements/design; Human PM retains material decision and release authority. |
 | Detailed file/module decomposition | PASS — approved | Human PM approved §3; it remains a responsibility map, not a mandate to create every file. |
-| Unit/component test harness | PARTIAL | React Testing Library + jsdom smoke test and four validation tests pass; `npm ci`, typecheck, and build pass locally. Feature component tests remain. |
-| Firebase emulator and security-rule harness | PASS — initial scope | Auth and Firestore emulators configured; five Auth scenarios (including registration through the actual application form and access-gate transitions) and five Firestore ownership/schema tests pass locally. Purchase behavior remains unimplemented. |
+| Unit/component test harness | PASS | PR #2 passed `npm ci`, 56 unit/component tests, typecheck, scoped production audit, Firebase browser-bundle checks, and build. |
+| Firebase emulator and security-rule harness | PASS | PR #2 passed 14 emulator tests across Auth, Firestore Security Rules, and purchase retrieval/creation. |
 | CI full PR gate | PASS | PR #2 run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381) passed unit/static/build, Firebase emulator integration, and Playwright Chromium browser jobs. Human PM review and merge authorization remain outstanding. |
-| README and verified developer commands | PARTIAL | Setup and core commands documented; full feature workflow trace will be added with implementation. |
+| README and verified developer commands | PASS | Setup, unit/integration/browser commands, source map, and first-slice workflow documented. |
 | Firebase project/hosting | NOT STARTED | Not required to begin emulator-backed development; any real project creation or deployment is a separate consequential step requiring approval. |
 
 **Conclusion:** The React/Vite scaffold, component-test harness, Firebase initialization, authentication service/state manager/access gate, shared authentication form/page, purchase retrieval/creation UI and data access, Auth/Firestore emulator configuration, Firestore ownership/schema security suite, and Playwright browser workflow are implemented and verified. PR #2 run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381) passed 56 unit/component tests, 14 emulator tests, one browser test, typecheck, the approved production audit exception, browser-bundle checks, and build. The first-slice verification gate is complete; Human PM review and merge authorization remain outstanding.
@@ -248,7 +248,7 @@ Do not create a Firebase production project, configure paid services, deploy, or
 
 ## 6. Open review items
 
-1. **Date default semantics:** implementation should use the user's local calendar date for the form's “today” default; confirm if a different timezone basis is intended before implementing the form.
+1. **TDD evidence gap:** the new sign-out component/browser specifications were committed before implementation, but no dedicated RED run was captured in the available Actions evidence. The PR gate proves GREEN only. Resolve this before merge if strict TDD requires a recorded RED checkpoint.
 2. **Firebase project creation:** emulator-backed development can start without a production project. A real Firebase project and hosting configuration remain a separate approval checkpoint.
 3. **Branch protection:** verify through GitHub repository settings when an authorized inspection path is available; until then, apply checks and merge authorization procedurally.
 

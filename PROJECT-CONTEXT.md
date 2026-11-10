@@ -38,7 +38,7 @@
 - The PR #5 merge push workflow [42924971911](https://github.com/codeApprentice17/household-manager/actions/runs/42924971911) passed its unit/static/build job.
 - Current working branch: `feature/purchase-edit-delete`, created from the PR #5 merge commit and targeting `develop`.
 - Approved purchase edit/delete business flows and technical decomposition are approved for implementation. Edit preserves the document ID, updates and re-sorts history only after persistence succeeds, retains user edits on failure, and supports cancel. Delete requires an accessible in-app confirmation, removes history only after persistence succeeds, and retains the record on failure.
-- First TDD increment GREEN implementation: `purchaseDataAccess.ts` now uses Firestore `doc` + `updateDoc` for updates and `doc` + `deleteDoc` for deletion. Update returns the supplied validated fields with the existing purchase ID after the write succeeds; both operations propagate Firestore failures. No read-after-write is introduced. The four focused tests specify the user-scoped path, preserved ID/updated fields, and failure propagation. GREEN verification is pending the next Actions run.
+- First TDD increment GREEN implementation: `purchaseDataAccess.ts` uses Firestore `doc` + `updateDoc` for updates and `doc` + `deleteDoc` for deletion. Update returns the supplied validated fields with the existing purchase ID after the write succeeds; both operations propagate Firestore failures. No read-after-write is introduced. The four focused tests specify the user-scoped path, preserved ID/updated fields, and failure propagation. GitHub Actions run [42925503641](https://github.com/codeApprentice17/household-manager/actions/runs/42925503641) passed all 60 unit/component tests, TypeScript, production dependency audit with the previously approved `ACCEPTED-EXCEPTION`, browser-bundle verification, and production build. Emulator integration and browser workflow jobs were correctly skipped on this push; they run on PRs. The GREEN implementation commit is `6bf5dddafb9f733cb102670f5080fb51aee430e6`.
 - The initial RED specification and this context update were committed together as `5e54fa460867b9bac8ed846c9888be02b92248b5`. GitHub Actions run [42925351260](https://github.com/codeApprentice17/household-manager/actions/runs/42925351260) confirmed the intended RED: 56 existing tests passed and the four new tests failed because the two specified service methods were not yet implemented.
 - Firestore Security Rules already enforce owner-only reads/deletes and owner-only create/update with valid purchase fields. Keep these rules unchanged unless a failing security test demonstrates a genuine gap.
 - The production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, never as a clean audit.
@@ -261,9 +261,9 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Next work
 
-1. Complete the data-access RED checkpoint on `feature/purchase-edit-delete`, then implement the smallest GREEN service change.
-2. Continue through the already approved edit/delete business flows and technical decomposition, obtaining Human PM approval before any newly material design decision.
-3. Extend the test impact inventory to Security Rules, form, screen, and browser behavior; implement with strict unit-test-first RED → GREEN → REFACTOR and update this context in every commit.
+1. Add emulator Security Rules tests proving the owner can update/delete and another user cannot; keep the existing rules unchanged unless the tests expose a real gap.
+2. Add focused form and screen tests for edit initialization, validation, cancel, successful reset, retained edits on failure, update/re-sort, delete confirmation, and failure behavior.
+3. Add browser workflow coverage for edit, cancel edit, delete confirmation, and cancel deletion; keep strict RED → GREEN → REFACTOR and update this context in every commit.
 4. Open a regular (non-draft) PR when the approved slice is tentatively ready and routine checks pass; require the full PR verification gate and explicit Human PM merge authorization. Use squash merge by default.
 5. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.
 ## Decision authority and collaboration

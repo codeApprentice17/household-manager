@@ -2,12 +2,12 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-10, after PR #4 documentation refresh and successful post-merge verification. The current live `develop` head and verification evidence are recorded in the Resume checkpoint below; verify GitHub before relying on them.
+**Current checkpoint:** 2026-11-10, after PR #5 merge and implementation of the approved purchase edit/delete increment on `feature/purchase-edit-delete`. The live `develop` head, feature branch, and verification evidence are recorded in the Resume checkpoint below; verify GitHub before relying on them.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** V1 requirements, behavior, architecture, and first-slice implementation are approved and delivered on `develop`. PR #2, `feat: complete authenticated purchase entry and history workflow`, was squash-merged on 2026-11-10 as commit [`a57ab5ef3889a57d7a86216aec2643d1e31e97cd`](https://github.com/codeApprentice17/household-manager/commit/a57ab5ef3889a57d7a86216aec2643d1e31e97cd). The PR gate passed unit/static/build, Firebase emulator integration, and Playwright browser jobs (run [42918339026](https://github.com/codeApprentice17/household-manager/actions/runs/42918339026)); the controlled sign-out RED replay is recorded in run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611). Purchase creation, retrieval, entry, and sign-out are implemented. Purchase editing and deletion remain approved V1 work. No real Firebase project or deployment is configured.
+- **Status:** The authentication and purchase creation/history first slice is delivered on `develop`; PR #5 documentation synchronization is also merged. The approved purchase edit/delete increment is implemented on `feature/purchase-edit-delete` and awaits full PR verification and Human PM merge authorization. No real Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -30,19 +30,27 @@
 - This is currently a **procedural project requirement**. No CI check has been verified that enforces the context-file update in every individual commit; do not claim automated enforcement.
 - This project-level rule operationalizes the AI Organization's persistent continuity requirement more strictly. It does not amend the organization-wide standard.
 
-### Resume checkpoint — 2026-11-10 (PR #5 merged; purchase edit/delete underway)
+### Resume checkpoint — 2026-11-10 (PR #5 merged; purchase edit/delete feature branch implemented)
 
 - Repository: `codeApprentice17/household-manager`.
 - Current `develop` head: `a8fa057ae402eae17347de2b4b987117d1348b06`, the squash-merge commit for PR #5 ([project handoff synchronization](https://github.com/codeApprentice17/household-manager/pull/5)).
-- PR #5's full PR verification passed unit/static/build, Firebase emulator integration, and browser workflow jobs in run [42924155844](https://github.com/codeApprentice17/household-manager/actions/runs/42924155844). The merge was explicitly authorized and completed.
-- The PR #5 merge push workflow [42924971911](https://github.com/codeApprentice17/household-manager/actions/runs/42924971911) passed its unit/static/build job.
-- Current working branch: `feature/purchase-edit-delete`, created from the PR #5 merge commit and targeting `develop`.
-- Approved purchase edit/delete business flows and technical decomposition are approved for implementation. Edit preserves the document ID, updates and re-sorts history only after persistence succeeds, retains user edits on failure, and supports cancel. Delete requires an accessible in-app confirmation, removes history only after persistence succeeds, and retains the record on failure.
-- First TDD increment GREEN implementation: `purchaseDataAccess.ts` uses Firestore `doc` + `updateDoc` for updates and `doc` + `deleteDoc` for deletion. Update returns the supplied validated fields with the existing purchase ID after the write succeeds; both operations propagate Firestore failures. No read-after-write is introduced. The four focused tests specify the user-scoped path, preserved ID/updated fields, and failure propagation. GitHub Actions run [42925503641](https://github.com/codeApprentice17/household-manager/actions/runs/42925503641) passed all 60 unit/component tests, TypeScript, production dependency audit with the previously approved `ACCEPTED-EXCEPTION`, browser-bundle verification, and production build. Emulator integration and browser workflow jobs were correctly skipped on this push; they run on PRs. The GREEN implementation commit is `6bf5dddafb9f733cb102670f5080fb51aee430e6`.
-- The initial RED specification and this context update were committed together as `5e54fa460867b9bac8ed846c9888be02b92248b5`. GitHub Actions run [42925351260](https://github.com/codeApprentice17/household-manager/actions/runs/42925351260) confirmed the intended RED: 56 existing tests passed and the four new tests failed because the two specified service methods were not yet implemented.
-- Firestore Security Rules already enforce owner-only reads/deletes and owner-only create/update with valid purchase fields. Keep these rules unchanged unless a failing security test demonstrates a genuine gap.
+- PR #5's full PR verification passed unit/static/build, Firebase emulator integration, and browser workflow jobs in run [42924155844](https://github.com/codeApprentice17/household-manager/actions/runs/42924155844). Its post-merge push workflow [42924971911](https://github.com/codeApprentice17/household-manager/actions/runs/42924971911) passed unit/static/build checks.
+- Current working branch: `feature/purchase-edit-delete`, based on PR #5's merge commit and targeting `develop`. Current branch head before this documentation synchronization: `c37f6e68caf58396ba38e5ba0f4136d13e40905e`.
+- Approved edit/delete business flows and technical decomposition are implemented on the feature branch: edit loads existing values, reuses validation, updates the same document ID, re-sorts history after persistence succeeds, preserves edits on failure, and supports cancel. Delete uses a confirmation dialog identifying the item, removes history only after persistence succeeds, retains the record on failure, moves initial focus to Cancel, and supports Escape-to-cancel.
+- Data access: `updatePurchase` uses Firestore `doc` + `updateDoc` and returns the existing ID with validated updated fields after a successful write; `deletePurchase` uses `doc` + `deleteDoc`. Both propagate failures. No read-after-write or new dependency is introduced.
+- Form/screen: `PurchaseEntryForm` supports Add/Edit modes using the same validation and keyed remounting; `PurchasePage` owns edit selection, update/re-sort, pending deletion, confirmation, failure feedback, and duplicate-delete protection.
+- Authorization: `firestore.rules` is unchanged. Existing Security Rules tests already prove owner update/delete and cross-user denial. New emulator-backed service tests verify owner update/delete, stable ID, and cross-user denial through the service methods; these emulator tests still require the PR verification gate.
+- Browser coverage: a second Playwright workflow covers edit, cancel edit, update, delete confirmation, cancel deletion, and confirmed deletion. The new browser test also requires the PR verification gate.
+- TDD evidence:
+  - Service RED run [42925351260](https://github.com/codeApprentice17/household-manager/actions/runs/42925351260): 56 existing tests passed; four new service tests failed because the methods were absent. GREEN run [42925503641](https://github.com/codeApprentice17/household-manager/actions/runs/42925503641): 60 tests and all unit/static/build checks passed.
+  - Form RED run [42925857187](https://github.com/codeApprentice17/household-manager/actions/runs/42925857187): 60 tests passed; three new form tests failed for missing edit mode. After correcting one assertion that incorrectly expected a React click handler to receive no event argument, GREEN run [42926122104](https://github.com/codeApprentice17/household-manager/actions/runs/42926122104) passed 63 tests and all static/build checks.
+  - Screen RED run [42926362558](https://github.com/codeApprentice17/household-manager/actions/runs/42926362558): 63 tests passed; six new screen tests failed for missing edit/delete actions and state. GREEN run [42926553950](https://github.com/codeApprentice17/household-manager/actions/runs/42926553950) passed 69 tests and all static/build checks.
+  - The emulator service-test commit push run [42926743255](https://github.com/codeApprentice17/household-manager/actions/runs/42926743255) passed 69 tests and static/build checks; emulator/browser jobs were skipped on push as designed.
+  - The browser-spec commit push run [42926869325](https://github.com/codeApprentice17/household-manager/actions/runs/42926869325) passed 69 tests and static/build checks; emulator/browser jobs were skipped on push as designed.
+  - Dialog accessibility RED run [42927074290](https://github.com/codeApprentice17/household-manager/actions/runs/42927074290): 69 tests passed; the new test failed because focus was not moved into the dialog. GREEN run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385) passed all 70 unit/component tests, TypeScript, production audit with the approved `ACCEPTED-EXCEPTION`, browser-bundle verification, and production build.
+- Routine checks are green through run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385). Emulator integration and Playwright browser tests for this feature have not yet run; they are PR-only and must pass before merge.
 - The production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, never as a clean audit.
-- No real Firebase project, production credentials, hosting configuration, billing, deployment, or promotion to `main` is authorized.
+- No real Firebase project, production credentials, hosting configuration, billing, deployment, or promotion to `main` is authorized. PR #5 is merged; the feature PR has not yet been opened and no merge approval has been requested.
 ## Purpose
 
 Household Manager V1 provides an authenticated user with a simple application for recording and managing household purchase history.
@@ -254,18 +262,19 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Remaining work and constraints
 
-- Purchase editing and deletion are approved V1 requirements. The data-access TDD RED specification is the current first implementation increment; the service methods remain unimplemented pending verification of the intended RED run.
+- Purchase editing and deletion are implemented on `feature/purchase-edit-delete`; the 70-test routine unit/static/build gate passes. Emulator integration and browser workflow verification are pending the PR gate.
 - Real Firebase project setup, hosting configuration, staging verification, and deployment remain separate approval checkpoints.
 - GitHub branch protection remains intentionally disabled; procedural PR verification and explicit Human PM merge authorization are the approved controls.
 - The old feature branches remain on GitHub. Do not reuse or delete them without a separate decision; `feature/verify-signout-red` is retained as historical RED evidence.
 
 ### Next work
 
-1. Verify the new emulator-backed service tests for owner update/delete and cross-user denial in the PR gate; existing Firestore Rules tests already cover owner and unauthorized access.
-2. The form edit-mode RED specification was committed with `PROJECT-CONTEXT.md` as `0373f64fa99f8d66b0e42020521f9591874e1653`. GitHub Actions run [42925857187](https://github.com/codeApprentice17/household-manager/actions/runs/42925857187) confirmed the intended RED: 60 tests passed and three new form tests failed because the existing form had no edit mode, prefilled values, or cancel action. The first form GREEN attempt in run [42926011956](https://github.com/codeApprentice17/household-manager/actions/runs/42926011956) passed 62 tests but failed the cancel test because its assertion incorrectly expected a React click handler to receive no event argument. The implementation invoked the callback as intended. The assertion was corrected in commit `a09a4b84ba41944acb55c31773637fc3ace32df6`. The corrected form GREEN run [42926122104](https://github.com/codeApprentice17/household-manager/actions/runs/42926122104) passed all 63 unit/component tests, TypeScript, production audit with `ACCEPTED-EXCEPTION`, browser-bundle verification, and production build.
-3. Add browser workflow coverage for edit, cancel edit, delete confirmation, and cancel deletion; keep strict RED → GREEN → REFACTOR and update this context in every commit.
-4. Open a regular (non-draft) PR when the approved slice is tentatively ready and routine checks pass; require the full PR verification gate and explicit Human PM merge authorization. Use squash merge by default.
+1. Synchronize README, readiness plan, and this context with the feature-branch implementation and current test evidence.
+2. Verify the synchronized documentation commit's routine checks, then open a regular (non-draft) PR from `feature/purchase-edit-delete` to `develop`.
+3. Inspect all PR checks, especially the new emulator-backed update/delete service tests and Playwright edit/delete workflow. Resolve any failures before asking for merge authorization.
+4. Obtain explicit Human PM approval before squash-merging the feature PR into `develop`; only `develop` may later be promoted to `main`.
 5. Do not create a real Firebase project, configure billing, deploy, or promote to `main` without separate explicit approval.
+
 ## Decision authority and collaboration
 
 The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization. AI roles should challenge material assumptions, make explicit recommendations, execute approved engineering work, and never infer human approval. Routine engineering verification is owned by AI engineering when authorized tools are available.

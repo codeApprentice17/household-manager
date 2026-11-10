@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The authentication foundation is merged into `develop`. Authenticated users now enter a purchase-history screen that retrieves only their own Firestore purchase records, newest purchase date first, and presents loading, error/retry, empty-history, and populated-history states. This increment is read-only; purchase creation and the entry form are the next test-first increment. Routine GitHub Actions run [42911561536](https://github.com/codeApprentice17/household-manager/actions/runs/42911561536) passed 48 unit/component tests, TypeScript, the scoped production audit (approved exception only), Firebase Auth browser-bundle verification, and the production build. The retrieval-specific Firebase emulator tests are authored and will run at the PR gate.
+> **Current state:** The authentication foundation is merged into `develop`. Authenticated users can retrieve only their own Firestore purchase records, newest purchase date first, and create purchases through the entry form. The form defaults to the user's local calendar date, validates required fields and positive prices, updates in-memory history only after persistence succeeds, and retains entered values on failure. The purchase creation increment is undergoing routine CI verification; emulator integration tests are authored for the PR gate. Browser workflow coverage remains outstanding.
 
 ## Requirements
 
@@ -75,7 +75,7 @@ src/
       form/
         AuthenticationForm.tsx (+ test)
     purchases/
-      PurchasePage.tsx (+ test)
+      PurchasePage.tsx (+ test)\n      entry-form/\n        PurchaseEntryForm.tsx
   models/
     Purchase.ts
   state/
@@ -134,7 +134,7 @@ The approved target organization is screen-first, with page folders and layout-a
 - The Firebase Authentication service implements registration, sign-in, and sign-out; focused unit tests and Auth emulator tests cover these operations.
 - The authentication state manager observes Firebase session changes and exposes loading, authenticated, and unauthenticated states. The application access gate shows loading until Firebase resolves, then selects the authentication or purchase screen. Unit/component tests and an Auth emulator integration test cover the transitions.
 - The purchase data-access service retrieves `users/{userId}/purchases` in descending `purchaseDate` order. The Firestore client connects to the local emulator in development. Unit and Firestore emulator tests cover user scoping, ordering, empty history, and authorization denial.
-- The purchase screen displays loading, retrieval error/retry, empty-history, and populated-history states. It ignores stale requests if the authenticated user changes while a retrieval is in flight. The entry form and purchase creation are not implemented yet.
+- The purchase screen displays the entry form above history, including during loading and empty-history states. The form defaults to the user's local calendar date, validates item name/store/date/positive price, converts prices to integer cents, disables duplicate submissions while saving, clears only after successful persistence, and retains values with an error message after failure. Successful creation updates in-memory history without re-fetching the collection. The screen ignores stale retrieval requests if the authenticated user changes while a request is in flight.
 - The shared authentication form supports registration/sign-in mode switching, required email/password fields, registration password minimum length, pending-state protection, and user-facing Firebase error feedback. The page connects the form to the authentication service; Firebase auth-state observation drives the access gate after successful registration/sign-in. Component tests cover the form and page; an emulator integration test covers registration through the actual application form.
 - Purchase retrieval and its history screen are implemented on the current working branch. Purchase creation, the entry form, browser workflow tests, and hosting are not implemented yet.
 - The emulator suite uses a demo project only. No production Firebase project or deployment is configured.

@@ -295,13 +295,12 @@ After reviewing the current Firebase release and dependency tree, the Human PM e
 
 ## 8. Current repository checkpoint — 2026-11-10
 
-This checkpoint supersedes older baseline statements above where they describe the repository before PR #3.
+This checkpoint supersedes older baseline statements above where they describe the repository before the documentation refreshes.
 
-- **Current `develop` head:** `49394067e6d4d4bf930ff0755207692b45d594d2` (PR #3 squash merge).
-- **Open PRs:** none at the last live repository check.
-- **Latest PR verification:** PR #3 run [42921309936](https://github.com/codeApprentice17/household-manager/actions/runs/42921309936) passed unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs.
-- **Post-merge verification:** run [42922492128](https://github.com/codeApprentice17/household-manager/actions/runs/42922492128) passed the unit/static/build push workflow. Emulator integration and browser jobs are PR-only and were skipped on this push.
-- **Branch enforcement:** branch protection is intentionally disabled; procedural PR verification, review, and explicit Human PM merge authorization are the agreed controls.
-- **Known branches at last inventory:** `develop`, `main`, merged documentation branch `docs/reconcile-post-merge-state`, superseded feature branches `feature/purchase-history-retrieval` and `feature/v1-auth-purchase-basics`, and retained historical RED-evidence branch `feature/verify-signout-red`. Do not reuse or delete old branches without a separate decision.
+- **Current `develop` head:** `7e8bc38a28f66596a29f8e4057f566022233be8f` (PR #4 squash merge).
+- **PR #4 verification:** full PR gate passed unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs in run [42923440746](https://github.com/codeApprentice17/household-manager/actions/runs/42923440746).
+- **Post-merge verification:** run [42923747600](https://github.com/codeApprentice17/household-manager/actions/runs/42923747600) passed unit/static/build checks on the current `develop` head. Emulator integration and browser workflow jobs are PR-only and were correctly skipped on this push.
+- **Branch enforcement:** branch protection is intentionally disabled; procedural PR verification, review, and explicit Human PM merge authorization are the approved controls.
 - **Security/deployment:** the narrowly accepted Firebase Firestore/gRPC production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, not clean. No real Firebase project, production credentials, hosting configuration, billing, or deployment is configured or authorized.
-- **Next increment:** purchase editing and deletion, already approved at the V1 requirement level; refresh the business flow and technical decomposition and obtain approval before implementation.
+- **Next increment:** purchase editing and deletion, already approved at the V1 requirement level; refresh and approve the business-level flow and minimum technical decomposition before implementation.
+- **Continuity correction:** this checkpoint replaces the stale PR #3-era head and workflow references left in the earlier handoff refresh.

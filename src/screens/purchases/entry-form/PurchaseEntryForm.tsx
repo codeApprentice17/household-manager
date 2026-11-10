@@ -97,7 +97,7 @@ export function PurchaseEntryForm({ onSave }: PurchaseEntryFormProps) {
             name="price"
             onChange={(event) => updateField("price", event.target.value)}
             required
-            type="number"
+            type="text"
             min="0.01"
             step="0.01"
             value={input.price}

@@ -393,4 +393,24 @@ describe("PurchasePage", () => {
     expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
   });
 
+
+  it("moves focus into the delete dialog and lets Escape cancel it", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+
+    const dialog = screen.getByRole("dialog");
+    const cancelButton = screen.getByRole("button", { name: "Cancel deletion" });
+    expect(cancelButton).toHaveFocus();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(deletePurchase).not.toHaveBeenCalled();
+  });
+
 });

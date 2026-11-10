@@ -216,17 +216,17 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Not started / incomplete
 
-- Purchase creation/data-access behavior and the purchase-entry form.
+- Browser end-to-end workflow coverage and the PR browser-test job.
 - Full PR CI gate is PARTIAL: unit/static/build and Firebase Auth/Firestore emulator integration tests are configured and have passed on PR #1; browser/e2e checks remain.
 - Complete vertical slice, staging verification, and deployment.
 - Branch protection/ruleset verification.
 
 ### Next work
 
-1. Implement purchase creation and the entry form through strict TDD, including validation, persistence, and state update.
-2. Add the approved browser workflow test and maintain the test-impact inventory.
-3. Run the complete PR suite, including the new purchase-retrieval emulator tests and browser workflow tests.
-4. Expand the README workflow trace and prepare the feature PR to `develop` only when the approved vertical slice is complete.
+1. Add the approved browser workflow test through strict TDD and maintain the test-impact inventory.
+2. Add browser execution to the PR CI gate, using isolated emulator-backed test accounts.
+3. Run the complete PR suite, including purchase retrieval/creation Firestore emulator tests and browser workflow tests.
+4. Complete the README workflow trace, review the full diff, and prepare the feature PR to `develop` only when the approved vertical slice is complete.
 
 ## Decision authority and collaboration
 

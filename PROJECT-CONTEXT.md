@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Current branch changes have not yet completed CI, emulator, or browser verification. No PR is open and no production Firebase project or deployment is configured.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Current branch changes have not yet completed CI, emulator, or browser verification. Draft PR #2 targets `develop`; no production Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -22,7 +22,7 @@
 ### Resume checkpoint — 2026-11-10
 
 - Repository: `codeApprentice17/household-manager`.
-- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the pre-PR comparison showed 53 commits ahead and zero behind. PR #2 is open as a draft targeting `develop`; its head was `4fd2dccbfe1ddea23c61c7c5246690622f86e1d2` when opened. Verify the live PR head before acting.
+- Working branch: `feature/purchase-history-retrieval`, based on `develop`; the pre-PR comparison showed 53 commits ahead and zero behind. Draft PR #2 is open targeting `develop`. Verify the live PR head before acting; the PR head has advanced with subsequent continuity-documentation and cleanup commits.
 - Purchase retrieval, creation, validation, history update, and sign-out are implemented. The purchase page includes loading, error/retry, empty, and populated states.
 - Purchase screen sign-out was missing from the UI despite sign-out being part of the approved workflow. A focused component test was added first; the sign-out control and failure feedback were then implemented.
 - Browser workflow: `tests/e2e/authentication-and-purchase.spec.ts`. It covers registration, purchase creation, a second user's empty history, sign-out, re-sign-in, and persisted purchase visibility.

@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Current branch changes have not yet completed CI, emulator, or browser verification. Draft PR #2 targets `develop`; no production Firebase project or deployment is configured.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, purchase retrieval, creation, entry, and sign-out are implemented; Playwright `1.65.0` is pinned and the Chromium browser workflow plus PR-only CI job are configured. Draft PR #2 targets `develop`. GitHub Actions run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381) passed all three jobs: 56 unit/component tests, 14 Auth/Firestore emulator tests, and one Playwright Chromium end-to-end workflow, plus typecheck, scoped production audit, Firebase browser-bundle checks, and production build. No production Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -28,9 +28,9 @@
 - Browser workflow: `tests/e2e/authentication-and-purchase.spec.ts`. It covers registration, purchase creation, a second user's empty history, sign-out, re-sign-in, and persisted purchase visibility.
 - Browser runner: `@playwright/test@1.65.0`, pinned in `package.json` and `package-lock.json`; Chromium-only configuration in `playwright.config.ts`.
 - CI: `browser-workflow` job runs only on PRs targeting `develop`, installs Chromium and the isolated Firebase CLI, and executes against the `demo-household-manager` Auth/Firestore emulators. Routine push checks remain fast unit/static/build checks.
-- The new sign-out component tests, Playwright dependency installation, typecheck inclusion, browser workflow, and current CI changes are **NOT YET VERIFIED**. Do not report them as passing until Actions proves it.
-- Immediate next step: inspect PR #2's Actions runs and complete unit/static/build, Firebase emulator integration, and Playwright browser verification. Fix any failures, rerun required checks, and keep the PR draft until the full gate is green.
-- PR #2 is intentionally draft/open for CI verification. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
+- Verification PASS — GitHub Actions run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381): 56 unit/component tests across 13 files; TypeScript; production audit with the approved exception only; Firebase Auth browser-bundle verification; production build; 14 Auth/Firestore emulator tests across three files; and one Playwright Chromium workflow. The browser test successfully registered two users, created a purchase for the first, confirmed the second user's history was empty, signed out, signed back in as the first user, and confirmed persistence.
+- Immediate next step: Human PM reviews PR #2. All current checks are green; keep the PR draft until review and explicit merge authorization. Do not merge on the Human PM's behalf.
+- PR #2 remains draft/open for Human PM review. No real Firebase project, production credentials, hosting configuration, or deployment is part of this increment.
 
 ## Purpose
 

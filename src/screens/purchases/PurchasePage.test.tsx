@@ -61,7 +61,9 @@ describe("PurchasePage", () => {
     expect(screen.getByLabelText("Item name")).toBeInTheDocument();
     expect(screen.getByLabelText("Price")).toBeInTheDocument();
     expect(screen.getByLabelText("Store")).toBeInTheDocument();
-    expect(screen.getByLabelText("Purchase date")).toHaveValue("2026-11-10");
+    const today = new Date();
+    const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    expect(screen.getByLabelText("Purchase date")).toHaveValue(localDate);
     expect(screen.getByRole("status")).toHaveTextContent("Loading purchases");
   });
 

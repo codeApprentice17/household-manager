@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The authentication foundation is merged into `develop`. Authenticated users can retrieve only their own Firestore purchase records, newest purchase date first, and create purchases through the entry form. The form defaults to the user's local calendar date, validates required fields and positive prices, updates in-memory history only after persistence succeeds, and retains entered values on failure. The purchase creation increment is undergoing routine CI verification; emulator integration tests are authored for the PR gate. Browser workflow coverage remains outstanding.
+> **Current state:** The authentication foundation is merged into `develop`. On `feature/purchase-history-retrieval`, authenticated users can create purchases, retrieve their own history newest first, and sign out. The purchase form validates inputs, saves prices as integer cents, updates history only after persistence succeeds, and retains entries on failure. A Playwright Chromium workflow now covers registration, creation, user isolation, sign-out, and persisted-history restoration. All new checks remain pending execution at the PR verification boundary.
 
 ## Requirements
 
@@ -34,13 +34,15 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run test:unit` | Run unit and component tests once |
 | `npm run test:unit:watch` | Run unit and component tests in watch mode |
 | `npm run test:integration` | Start local Firebase Auth/Firestore emulators and run all emulator integration tests |
+| `npm run test:e2e` | Run Playwright browser workflow tests against an already-running local app and emulators |
+| `npm run test:e2e:integration` | Start local Firebase emulators and run the Playwright browser workflow |
 | `npm run typecheck` | Run TypeScript checks without emitting files |
 | `npm run audit:production` | Audit production dependencies; permits only the explicitly approved, version-locked Firebase gRPC exception and fails on other findings |
 | `npm run verify:firebase-browser-bundle` | Build the Auth service and Firebase initialization entry points with source maps; verify Node gRPC/Firestore modules are excluded |
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
-Routine development checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Emulator integration/security tests run locally when needed and on pull requests targeting `develop`; they do not run on every edit or ordinary push. Integration test files run serially because they share the demo Auth/Firestore emulator instances. Browser user-workflow tests will be added with the complete user workflow.
+Routine development checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Emulator integration/security tests and Playwright browser tests run locally when needed and on pull requests targeting `develop`; they do not run on every edit or ordinary push. Both test layers use the isolated `demo-household-manager` Firebase project. The browser job installs Chromium and the isolated Firebase CLI only at the PR boundary.
 
 ## Firebase emulator setup
 
@@ -57,7 +59,7 @@ For a non-emulator development environment or production build, provide `VITE_FI
 
 The Firebase JavaScript SDK `13.2.0` is pinned as a runtime dependency. `@firebase/rules-unit-testing@6.0.0` is a development dependency compatible with Firebase 13. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json` and installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
 
-The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, and the actual application form's registration-to-purchase-gate transition. Authentication tests use jsdom local storage. The sign-in form is component-tested against the service adapter; the purchase workflow remains unfinished.
+The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, the registration-to-purchase-gate transition, and Firestore ownership/schema rules. The Playwright workflow runs through the real browser UI: register an owner, create a purchase, sign out, register a second user and verify an empty history, sign out, then sign in as the owner and verify the purchase persisted.
 
 ## Current source layout
 
@@ -94,6 +96,8 @@ tests/
     auditProduction.test.ts
     testHarness.test.tsx
     verifyFirebaseBrowserBundle.test.ts
+  e2e/
+    authentication-and-purchase.spec.ts
   integration/
     authentication/
       firebaseAuthentication.test.tsx
@@ -134,9 +138,9 @@ The approved target organization is screen-first, with page folders and layout-a
 - The Firebase Authentication service implements registration, sign-in, and sign-out; focused unit tests and Auth emulator tests cover these operations.
 - The authentication state manager observes Firebase session changes and exposes loading, authenticated, and unauthenticated states. The application access gate shows loading until Firebase resolves, then selects the authentication or purchase screen. Unit/component tests and an Auth emulator integration test cover the transitions.
 - The purchase data-access service retrieves `users/{userId}/purchases` in descending `purchaseDate` order. The Firestore client connects to the local emulator in development. Unit and Firestore emulator tests cover user scoping, ordering, empty history, and authorization denial.
-- The purchase screen displays the entry form above history, including during loading and empty-history states. The form defaults to the user's local calendar date, validates item name/store/date/positive price, converts prices to integer cents, disables duplicate submissions while saving, clears only after successful persistence, and retains values with an error message after failure. Successful creation updates in-memory history without re-fetching the collection. The screen ignores stale retrieval requests if the authenticated user changes while a request is in flight.
+- The purchase screen displays the entry form above history, including during loading and empty-history states. The form defaults to the user's local calendar date, validates item name/store/date/positive price, converts prices to integer cents, disables duplicate submissions while saving, clears only after successful persistence, and retains values with an error message after failure. Successful creation updates in-memory history without re-fetching the collection. The screen ignores stale retrieval requests if the authenticated user changes while a request is in flight and exposes sign-out with failure feedback.
 - The shared authentication form supports registration/sign-in mode switching, required email/password fields, registration password minimum length, pending-state protection, and user-facing Firebase error feedback. The page connects the form to the authentication service; Firebase auth-state observation drives the access gate after successful registration/sign-in. Component tests cover the form and page; an emulator integration test covers registration through the actual application form.
-- Purchase retrieval, creation, and the entry form are implemented on the current working branch. Browser workflow tests and the PR browser-test job remain outstanding; hosting is not configured.
+- Purchase retrieval, creation, entry, and sign-out are implemented on the current working branch. The Playwright test and PR browser-test job are configured but have not yet been executed; hosting is not configured.
 - The emulator suite uses a demo project only. No production Firebase project or deployment is configured.
 - Do not add credentials, service-account keys, or other secrets to the repository.
 

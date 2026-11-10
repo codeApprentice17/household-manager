@@ -1,14 +1,14 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** Authentication foundation and the first authenticated purchase workflow are merged into `develop`. PR #2 was squash-merged as commit [`a57ab5ef3889a57d7a86216aec2643d1e31e97cd`](https://github.com/codeApprentice17/household-manager/commit/a57ab5ef3889a57d7a86216aec2643d1e31e97cd). The PR verification gate passed all three jobs in run [42918339026](https://github.com/codeApprentice17/household-manager/actions/runs/42918339026). Purchase editing and deletion remain the next approved V1 feature increment.
-**Current branch:** `develop` (merged first-slice baseline); start new work from its latest head on a fresh feature branch.  
+**Status:** Authentication and the first authenticated purchase workflow are merged into `develop`. PR #2 was squash-merged as commit [`a57ab5ef3889a57d7a86216aec2643d1e31e97cd`](https://github.com/codeApprentice17/household-manager/commit/a57ab5ef3889a57d7a86216aec2643d1e31e97cd). Documentation reconciliation PR #3 was squash-merged as commit [`49394067e6d4d4bf930ff0755207692b45d594d2`](https://github.com/codeApprentice17/household-manager/commit/49394067e6d4d4bf930ff0755207692b45d594d2). PR #3's full verification gate passed in run [42921309936](https://github.com/codeApprentice17/household-manager/actions/runs/42921309936); post-merge unit/static/build checks passed in run [42922492128](https://github.com/codeApprentice17/household-manager/actions/runs/42922492128). Purchase editing and deletion remain the next approved V1 feature increment.
+**Current branch:** `develop` (verify the latest live head before starting work); use a fresh short-lived feature branch targeting `develop`.  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
 ## 1. Baseline conformance review
 
 ### 1.1 Repository baseline observed
 
-The repository was inspected on `develop` after the approved bootstrap.
+This section records the initial repository baseline at project bootstrap and the first-slice implementation; it is historical, not a claim that these are all current-state observations. The current verified checkpoint is recorded in §8.
 
 | Area | Observed state | Conformance / action |
 |---|---|---|
@@ -22,11 +22,13 @@ The repository was inspected on `develop` after the approved bootstrap.
 | Firebase | Local Auth/Firestore emulator configuration, Firebase app/Auth initialization, and Firestore Security Rules exist; no production Firebase project, credentials, indexes, or hosting configuration. Development defaults to the demo project and local Auth emulator. | Auth and Firestore emulator suites pass; a real project remains a separate setup checkpoint before real-environment testing or deployment. |
 | Deployment | No hosting deployment or staging environment. | Not part of this implementation slice unless separately approved. |
 | Secrets/configuration | Firebase client configuration reads `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID`; development defaults to demo values and Auth emulator. | Contract documented; production/non-emulator use requires project-specific public client configuration. Never commit privileged credentials or service-account keys. |
-| Branch protection | GitHub branch listing reports `protected: false` for `develop`. | **DISABLED**; required checks and human merge authorization currently rely on procedural enforcement. |
+| Branch protection | GitHub branch protection is intentionally disabled by Human PM decision. | **INTENTIONAL**; required PR checks, review, and explicit Human PM merge authorization are enforced procedurally. This is the approved control model, not an outstanding gap. |
 
 This plan began as an initial empty-repository baseline. It is retained as a historical design and verification record; the first authenticated purchase workflow is now merged into `develop`.
 
 ### 1.2 Governance conformance
+
+**Current operating decision:** GitHub branch protection is intentionally disabled. The project follows procedural enforcement: inspect all required PR checks, review the proposed change, and obtain explicit Human PM authorization before merge. Do not treat the disabled setting as a conformance gap or recommend changing it unless the Human PM explicitly reopens that decision.
 
 The approved project decisions and current implementation approach align with the current AI Organization standards:
 
@@ -250,7 +252,7 @@ Do not create a Firebase production project, configure paid services, deploy, or
 
 1. **Sign-out TDD evidence:** recovered by controlled replay on the exact pre-implementation test-only commit. Run [42918167611](https://github.com/codeApprentice17/household-manager/actions/runs/42918167611) failed the two focused sign-out component tests for the intended missing-button reason while the other 53 tests passed. The implementation followed; the PR gate subsequently passed.
 2. **Firebase project creation:** emulator-backed development can start without a production project. A real Firebase project and hosting configuration remain a separate approval checkpoint.
-3. **Branch protection:** GitHub's branch listing reports `protected: false` for `develop`; no required checks are technically enforced. Apply PR checks and merge authorization procedurally until protection is configured.
+3. **Branch enforcement:** GitHub branch protection is intentionally disabled. Procedural PR verification, review, and explicit Human PM merge authorization are the approved enforcement controls; this is not an open corrective action.
 
 ## 7. Evidence and status
 
@@ -288,5 +290,19 @@ After reviewing the current Firebase release and dependency tree, the Human PM e
 - Root full dependency audit: **5 HIGH package findings** in the Firebase Firestore/gRPC chain. Isolated Firebase CLI tool package audit: **14 MODERATE** transitive findings; CLI remains development-only.
 - GitHub Actions PR run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381): **PASS** for all three jobs — unit/static/build, Firebase emulator integration, and Playwright browser workflow.
 - Browser user-workflow tests: **PASS** — one Playwright Chromium test passed in PR #2 run [42915234381](https://github.com/codeApprentice17/household-manager/actions/runs/42915234381).
-- Branch protection/rulesets: **UNVERIFIED** — not inspectable through the available GitHub connection.
+- Branch protection: **INTENTIONALLY DISABLED** — procedural PR verification, review, and explicit Human PM merge authorization are the approved controls.
 - Production deployment: not configured and not attempted.
+
+
+## 8. Current repository checkpoint — 2026-11-10
+
+This checkpoint supersedes older baseline statements above where they describe the repository before PR #3.
+
+- **Current `develop` head:** `49394067e6d4d4bf930ff0755207692b45d594d2` (PR #3 squash merge).
+- **Open PRs:** none at the last live repository check.
+- **Latest PR verification:** PR #3 run [42921309936](https://github.com/codeApprentice17/household-manager/actions/runs/42921309936) passed unit/static/build, Firebase emulator integration, and Playwright browser workflow jobs.
+- **Post-merge verification:** run [42922492128](https://github.com/codeApprentice17/household-manager/actions/runs/42922492128) passed the unit/static/build push workflow. Emulator integration and browser jobs are PR-only and were skipped on this push.
+- **Branch enforcement:** branch protection is intentionally disabled; procedural PR verification, review, and explicit Human PM merge authorization are the agreed controls.
+- **Known branches at last inventory:** `develop`, `main`, merged documentation branch `docs/reconcile-post-merge-state`, superseded feature branches `feature/purchase-history-retrieval` and `feature/v1-auth-purchase-basics`, and retained historical RED-evidence branch `feature/verify-signout-red`. Do not reuse or delete old branches without a separate decision.
+- **Security/deployment:** the narrowly accepted Firebase Firestore/gRPC production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, not clean. No real Firebase project, production credentials, hosting configuration, billing, or deployment is configured or authorized.
+- **Next increment:** purchase editing and deletion, already approved at the V1 requirement level; refresh the business flow and technical decomposition and obtain approval before implementation.

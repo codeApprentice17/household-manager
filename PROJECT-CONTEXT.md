@@ -152,7 +152,7 @@ Follow the current AI Organization standards, including:
 
 - Production dependencies currently pass `npm audit --omit=dev --audit-level=moderate` with zero vulnerabilities.
 - The root development dependency audit reports 5 high advisories in `@grpc/grpc-js` required transitively by the Firebase Firestore SDK. The isolated Firebase CLI package audit reports 14 moderate advisories in its transitive dependencies.
-- Firebase SDK and Firebase CLI are development-only dependencies at this stage. Do not move the Firebase SDK into runtime dependencies until the advisories are resolved or the Human PM explicitly accepts a documented, scoped exception. Do not suppress or misreport the findings.
+- Firebase SDK and Firebase CLI are development-only dependencies at this stage. The Human PM has temporarily accepted the current findings only in this development-only scope. Do not move the Firebase SDK into runtime dependencies without a fresh review and explicit approval. Do not suppress or misreport the findings.
 
 ## Branch strategy and bootstrap
 

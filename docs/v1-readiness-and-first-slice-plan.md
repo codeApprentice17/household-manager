@@ -246,6 +246,18 @@ Do not create a Firebase production project, configure paid services, deploy, or
 
 ## 7. Evidence and status
 
+### 7.1 Temporary dependency risk acceptance (2026-11-10)
+
+The Human PM explicitly approved temporary acceptance of the current development-only Firebase Firestore SDK/`@grpc/grpc-js` and isolated Firebase CLI dependency advisories so implementation can continue while upstream fixes are monitored. The production dependency audit remains clean.
+
+**Scope and conditions:**
+- Acceptance applies only to the currently locked development dependencies and their existing advisory findings.
+- Keep Firebase SDK and Firebase CLI in development-only dependency groups for now.
+- Do not suppress audit output or represent the full development dependency tree as vulnerability-free.
+- Recheck advisories and upstream versions before moving Firebase SDK into runtime dependencies and before release.
+- Any runtime promotion while advisories remain requires a fresh Human PM decision based on the specific advisory, affected code path/exposure, mitigation, and proposed exception.
+- Prefer patched upstream releases; this acceptance is temporary and revocable, not a permanent waiver.
+
 - Repository source/config/test/workflow baseline: inspected; documentation-only.
 - Governance standards: reviewed from the governance repository's current `main`.
 - Existing tests at baseline: none. Current unit/component suite: **PASS** (2 files, 5 tests); Firestore Security Rules suite: **PASS** (1 file, 5 emulator integration tests). Both validation and rules had observed RED/GREEN cycles.

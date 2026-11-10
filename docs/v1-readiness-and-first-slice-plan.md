@@ -18,7 +18,7 @@ The repository was inspected on `develop` after the approved bootstrap.
 | Package/toolchain | React 19, TypeScript, Vite 7, Vitest 4, React Testing Library, jsdom, Firebase SDK/rules testing, configs, scripts, and lockfiles are present. Firebase CLI is isolated in `tools/firebase-emulator`. | Main install remains lean; CLI is installed only for emulator integration jobs. |
 | README | Root onboarding README exists with verified setup and command descriptions plus current source map. | Expand workflow trace as features are implemented. |
 | Tests | Four purchase-validation tests, one React component-harness smoke test, and five Firestore Security Rules emulator tests pass. | Validation and rules both completed RED/GREEN; feature component, Auth integration, purchase service, and browser tests remain. |
-| CI | GitHub Actions workflow runs unit/component tests, TypeScript, production dependency audit, and build; PRs to develop additionally install the isolated CLI and run Firestore emulator security tests. | New workflow configuration awaits push/Actions verification; browser/e2e PR checks remain. |
+| CI | GitHub Actions workflow runs unit/component tests, TypeScript, production dependency audit, and build; PRs to develop additionally install the isolated CLI and run Firestore emulator security tests. | Push run [42893588286](https://github.com/codeApprentice17/household-manager/actions/runs/42893588286) **PASS**; PR-only emulator job is configured but not yet exercised. Browser/e2e PR checks remain. |
 | Firebase | Local Auth/Firestore emulator configuration and Firestore Security Rules now exist; no production Firebase project, credentials, indexes, or hosting configuration. | Emulator-backed security suite passes; application services and production project remain separate work. |
 | Deployment | No hosting deployment or staging environment. | Not part of this implementation slice unless separately approved. |
 | Secrets/configuration | No environment/configuration contract exists. | Define safe public Firebase client configuration and secret-handling rules during bootstrap; never commit credentials or service-account keys. |
@@ -249,7 +249,8 @@ Do not create a Firebase production project, configure paid services, deploy, or
 - Repository source/config/test/workflow baseline: inspected; documentation-only.
 - Governance standards: reviewed from the governance repository's current `main`.
 - Existing tests at baseline: none. Current unit/component suite: **PASS** (2 files, 5 tests); Firestore Security Rules suite: **PASS** (1 file, 5 emulator integration tests). Both validation and rules had observed RED/GREEN cycles.
-- `npm ci --no-audit --no-fund`: **PASS** after final dependency changes.
+- `npm ci --no-audit --no-fund`: **PASS** for the root application package (244 packages).
+- `npm ci --prefix tools/firebase-emulator --no-audit --no-fund`: **PASS** for the isolated Firebase CLI package (621 packages; installed only for emulator runs).
 - `npm run test:unit`: **PASS** (5 tests).
 - `npm run typecheck`: **PASS**.
 - `npm run build`: **PASS** (Vite production bundle created).

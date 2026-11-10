@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements and minimum technical design approved; implementation has not started.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, and AI-executed implementation mode approved. Baseline conformance review complete. First-slice file/module decomposition is proposed and awaiting Human PM approval; implementation has not started.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -161,6 +161,15 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 ## Current progress
 
+### Current engineering state
+
+- Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`.
+- First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
+- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. No tests exist yet; all test suites are NOT RUN until the harness is established.
+- AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
+- Proposed file/module decomposition is awaiting Human PM approval. No production code, Firebase project, CI, or deployment has been created.
+- Branch-protection/ruleset configuration is UNVERIFIED through the available GitHub connection; enforce required checks procedurally until verified.
+
 ### Approved
 
 - V1 business scope and deferred scope.
@@ -178,15 +187,16 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 - Production code and tests.
 - Firebase project creation/configuration and security rules.
 - CI workflows, branch protection, hosting configuration, or deployment.
-- Detailed test inventory and risk-to-evidence mapping.
-- Final implementation-mode decision.
+- Test harness, application source, Firebase emulator/security-rule setup, CI, and README.
+- Final approval of the proposed first-slice file/module decomposition.
 
 ### Next work
 
-1. Complete the implementation readiness review and test-impact inventory.
-2. Decide the implementation mode and human/AI responsibilities.
-3. Inspect the initialized repository and prepare the first complete vertical-slice plan.
-4. Before implementation, establish the applicable baseline conformance review and verify the project toolchain/configuration choices.
+1. Obtain Human PM approval or revision of `docs/v1-readiness-and-first-slice-plan.md` §3 (proposed file/module decomposition).
+2. Establish the minimum React/TypeScript/Vite and Vitest/Testing Library harness; run the first executable focused unit test before production behavior.
+3. Add Firebase emulator/security-rule integration test infrastructure and the full PR CI gate as part of the first slice.
+4. Implement the approved authentication → purchase create/retrieve → sign-out vertical slice test-first.
+5. Complete the README, verify the full PR suite, and only then open the feature PR to `develop`.
 
 ## Decision authority and collaboration
 

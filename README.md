@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. It is currently in the initial V1 implementation stage.
 
-> **Current state:** The React/Vite scaffold, component-test harness, Firebase Auth/Firestore emulator configuration, authentication service, and Firestore ownership/security-rule tests are established. Registration, sign-in, and sign-out service operations have unit and emulator coverage. The application root still renders no user-facing interface; authentication state/UI and purchase workflows remain to be implemented in subsequent test-first increments.
+> **Current state:** The React/Vite scaffold, Firebase initialization, authentication service, authentication state manager, application access gate, and Firestore ownership/security-rule tests are established. The app now waits for Firebase session resolution and routes between temporary authentication and purchase placeholders. Registration, sign-in, sign-out, session restoration, and access-gate transitions have unit and emulator coverage. The actual authentication form and purchase workflows remain to be implemented through test-first increments.
 
 ## Requirements
 
@@ -36,7 +36,7 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run test:integration` | Start local Firebase Auth/Firestore emulators and run all emulator integration tests |
 | `npm run typecheck` | Run TypeScript checks without emitting files |
 | `npm run audit:production` | Audit production dependencies; permits only the explicitly approved, version-locked Firebase gRPC exception and fails on other findings |
-| `npm run verify:firebase-browser-bundle` | Build the Auth service with source maps and verify Node gRPC/Firestore modules are excluded |
+| `npm run verify:firebase-browser-bundle` | Build the Auth service and Firebase initialization entry points with source maps; verify Node gRPC/Firestore modules are excluded |
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
@@ -44,11 +44,20 @@ Routine development checks are unit/component tests, TypeScript checks, the scop
 
 ## Firebase emulator setup
 
-The repository configures local Auth and Firestore emulators on ports 9099 and 8080. Tests use the demo project ID `demo-household-manager`; this prevents emulator requests from reaching a real Firebase project. No production Firebase project, credentials, or billing account is needed for these tests.
+The repository configures local Auth and Firestore emulators on ports 9099 and 8080. Tests use the demo project ID `demo-household-manager`; this prevents emulator requests from reaching a real Firebase project. In Vite development mode, Firebase initialization defaults to this demo project and connects Auth to `http://127.0.0.1:9099`. To run the app locally, start the Auth emulator in one terminal and Vite in another:
+
+```sh
+npm --prefix tools/firebase-emulator exec -- firebase emulators:start --only auth --project demo-household-manager
+npm run dev
+```
+
+No production Firebase project, credentials, or billing account is needed for emulator-backed development or tests.
+
+For a non-emulator development environment or production build, provide `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID`. Development can opt out of the Auth emulator by setting `VITE_USE_FIREBASE_EMULATOR=false`. Do not commit real `.env` files or privileged credentials. A real Firebase project is not required for the current implementation increment; it will be a separate setup checkpoint before testing against a real Firebase environment or deploying.
 
 The Firebase JavaScript SDK `13.2.0` is pinned as a runtime dependency. `@firebase/rules-unit-testing@6.0.0` is a development dependency compatible with Firebase 13. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json` and installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
 
-The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, and Firestore Security Rules. Authentication tests use jsdom local storage. These checks cover the service-to-SDK/emulator boundary, not the unfinished authentication state manager or UI.
+The integration suite exercises application authentication-service registration, sign-in, and sign-out against the demo Auth emulator, local-session restoration, and the application access gate through loading, signed-in, and signed-out states. Authentication tests use jsdom local storage. The authentication form and complete purchase workflow remain unfinished.
 
 ## Current source layout
 
@@ -56,7 +65,11 @@ The integration suite exercises application authentication-service registration,
 src/
   initialization/
     App.tsx
+    ApplicationAccessGate.tsx (+ test)
+    firebase.ts (+ test)
     main.tsx
+  state/
+    AuthenticationState.tsx (+ test)
   services/
     authenticationService.ts
     authenticationService.test.ts
@@ -71,7 +84,7 @@ tests/
     verifyFirebaseBrowserBundle.test.ts
   integration/
     authentication/
-      firebaseAuthentication.test.ts
+      firebaseAuthentication.test.tsx
     firestore-security/
       firestoreRules.test.ts
   setup.ts
@@ -105,7 +118,8 @@ The approved target organization is screen-first, with page folders and layout-a
 - Firestore Security Rules enforce authenticated ownership of purchase subcollections and validate the approved purchase document shape.
 - Firestore emulator tests cover unauthenticated access, owner CRUD, cross-user read/write denial, and invalid purchase data.
 - The Firebase Authentication service implements registration, sign-in, and sign-out; focused unit tests and Auth emulator tests cover these operations.
-- Authentication state management, startup access gating, authentication UI, Firestore data-access services, browser tests, and hosting are not implemented yet.
+- The authentication state manager observes Firebase session changes and exposes loading, authenticated, and unauthenticated states. The application access gate shows loading until Firebase resolves, then selects the authentication or purchase screen. Unit/component tests and an Auth emulator integration test cover the transitions.
+- The authentication form, Firestore data-access services, purchase UI/workflow, browser tests, and hosting are not implemented yet.
 - The emulator suite uses a demo project only. No production Firebase project or deployment is configured.
 - Do not add credentials, service-account keys, or other secrets to the repository.
 

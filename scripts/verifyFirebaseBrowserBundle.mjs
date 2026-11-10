@@ -39,7 +39,10 @@ export function evaluateFirebaseBrowserBundle(sourceMap) {
   if (forbiddenModules.length > 0) {
     return {
       passed: false,
-      message: `The Firebase Auth browser bundle contains forbidden modules: ${forbiddenModules.join(", ")}.`,
+      message:
+        "The Firebase Auth browser bundle contains forbidden modules: " +
+        forbiddenModules.join(", ") +
+        ".",
     };
   }
 
@@ -50,7 +53,7 @@ export function evaluateFirebaseBrowserBundle(sourceMap) {
   };
 }
 
-async function verifyFirebaseBrowserBundle() {
+async function verifyEntryPoint({ name, entry, fileName }) {
   const outputDirectory = mkdtempSync(join(tmpdir(), "household-manager-auth-"));
 
   try {
@@ -64,9 +67,9 @@ async function verifyFirebaseBrowserBundle() {
         sourcemap: true,
         minify: false,
         lib: {
-          entry: resolve("src/services/authenticationService.ts"),
+          entry: resolve(entry),
           formats: ["es"],
-          fileName: "authenticationService",
+          fileName,
         },
       },
     });
@@ -76,7 +79,7 @@ async function verifyFirebaseBrowserBundle() {
     );
 
     if (!sourceMapFile) {
-      throw new Error("Vite did not produce the authentication-service source map.");
+      throw new Error("Vite did not produce the " + name + " source map.");
     }
 
     const sourceMap = JSON.parse(
@@ -85,17 +88,30 @@ async function verifyFirebaseBrowserBundle() {
     const result = evaluateFirebaseBrowserBundle(sourceMap);
     const output = result.passed ? console.log : console.error;
 
-    output(`${result.passed ? "PASS" : "FAIL"}: ${result.message}`);
+    output((result.passed ? "PASS" : "FAIL") + ": " + name + ": " + result.message);
 
     if (!result.passed) {
       process.exitCode = 1;
     }
   } catch (error) {
-    console.error("FAIL: Could not verify the Firebase Auth browser bundle.", error);
+    console.error("FAIL: Could not verify the " + name + " browser bundle.", error);
     process.exitCode = 1;
   } finally {
     rmSync(outputDirectory, { recursive: true, force: true });
   }
+}
+
+async function verifyFirebaseBrowserBundle() {
+  await verifyEntryPoint({
+    name: "Authentication service",
+    entry: "src/services/authenticationService.ts",
+    fileName: "authenticationService",
+  });
+  await verifyEntryPoint({
+    name: "Firebase initialization",
+    entry: "src/initialization/firebase.ts",
+    fileName: "firebaseInitialization",
+  });
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

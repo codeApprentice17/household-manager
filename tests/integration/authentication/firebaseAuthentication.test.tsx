@@ -7,8 +7,11 @@ import {
   initializeAuth,
   type Auth,
 } from "firebase/auth";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { ApplicationAccessGate } from "../../../src/initialization/ApplicationAccessGate";
+import { AuthenticationStateProvider } from "../../../src/state/AuthenticationState";
 import {
   registerAccount,
   signIn,
@@ -60,6 +63,8 @@ beforeEach(async () => {
   await clearAuthenticationEmulator();
 });
 
+afterEach(cleanup);
+
 afterEach(async () => {
   if (app) {
     await deleteApp(app);
@@ -86,19 +91,10 @@ describe("Firebase Authentication emulator integration", () => {
   it("signs in an existing account with valid credentials", async () => {
     const authentication = createTestAuthentication("sign-in-test");
 
-    await registerAccount(
-      authentication,
-      testEmail,
-      testSecret,
-    );
-
+    await registerAccount(authentication, testEmail, testSecret);
     await signOut(authentication);
 
-    const credential = await signIn(
-      authentication,
-      testEmail,
-      testSecret,
-    );
+    const credential = await signIn(authentication, testEmail, testSecret);
 
     expect(credential.user.email).toBe(testEmail);
     expect(authentication.currentUser?.uid).toBe(credential.user.uid);
@@ -107,12 +103,7 @@ describe("Firebase Authentication emulator integration", () => {
   it("ends the authenticated session when the user signs out", async () => {
     const authentication = createTestAuthentication("sign-out-test");
 
-    await registerAccount(
-      authentication,
-      testEmail,
-      testSecret,
-    );
-
+    await registerAccount(authentication, testEmail, testSecret);
     await signOut(authentication);
 
     expect(authentication.currentUser).toBeNull();
@@ -141,5 +132,43 @@ describe("Firebase Authentication emulator integration", () => {
 
     expect(restoredAuthentication.currentUser?.uid).toBe(userId);
     expect(restoredAuthentication.currentUser?.email).toBe(testEmail);
+  });
+
+  it("drives the application access gate through loading, signed-in, and signed-out states", async () => {
+    const authentication = createTestAuthentication("access-gate-test");
+    const view = render(
+      <AuthenticationStateProvider authentication={authentication}>
+        <ApplicationAccessGate
+          authenticationScreen={<h1>Sign in or register</h1>}
+          authenticatedScreen={<h1>Purchases</h1>}
+        />
+      </AuthenticationStateProvider>,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading");
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Sign in or register" }),
+      ).toBeInTheDocument();
+    });
+
+    await registerAccount(authentication, testEmail, testSecret);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Purchases" }),
+      ).toBeInTheDocument();
+    });
+
+    await signOut(authentication);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("heading", { name: "Sign in or register" }),
+      ).toBeInTheDocument();
+    });
+
+    view.unmount();
   });
 });

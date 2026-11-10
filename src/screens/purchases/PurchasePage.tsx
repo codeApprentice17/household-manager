@@ -8,6 +8,8 @@ import {
 import type { ValidPurchase } from "../../validation/purchaseValidation";
 import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
 import { useAuthenticationState } from "../../state/AuthenticationState";
+import { authentication } from "../../initialization/firebase";
+import { signOut } from "../../services/authenticationService";
 
 type PurchaseHistoryState =
   | { status: "loading" }
@@ -34,6 +36,7 @@ export function PurchasePage() {
       ? authenticationState.user.uid
       : null;
   const [retryCount, setRetryCount] = useState(0);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   const [historyState, setHistoryState] = useState<PurchaseHistoryState>({
     status: "loading",
   });
@@ -91,6 +94,16 @@ export function PurchasePage() {
     historyState.status === "loading" ||
     ("userId" in historyState && historyState.userId !== authenticatedUserId);
 
+  async function handleSignOut() {
+    setSignOutError(null);
+
+    try {
+      await signOut(authentication);
+    } catch {
+      setSignOutError("We couldn't sign you out. Please try again.");
+    }
+  }
+
   async function handleSave(purchase: ValidPurchase) {
     const savedPurchase = await createPurchase(authenticatedUserId, purchase);
 
@@ -109,6 +122,10 @@ export function PurchasePage() {
   return (
     <main>
       <h1>Purchases</h1>
+      <button type="button" onClick={() => void handleSignOut()}>
+        Sign out
+      </button>
+      {signOutError && <p role="alert">{signOutError}</p>}
       <PurchaseEntryForm onSave={handleSave} />
 
       <section aria-labelledby="purchase-history-heading" aria-busy={isLoading}>

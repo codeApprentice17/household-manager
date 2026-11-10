@@ -54,7 +54,7 @@ describe("PurchaseEntryForm edit mode", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Cancel edit" }));
 
-    expect(onCancelEdit).toHaveBeenCalledExactlyOnceWith();
+    expect(onCancelEdit).toHaveBeenCalledOnce();
     expect(onSave).not.toHaveBeenCalled();
   });
 

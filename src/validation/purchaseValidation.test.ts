@@ -40,4 +40,32 @@ describe("validatePurchaseInput", () => {
       },
     });
   });
+
+  it("rejects dates that are not real YYYY-MM-DD calendar dates", () => {
+    expect(
+      validatePurchaseInput({
+        itemName: "Milk",
+        price: "3.49",
+        store: "Market",
+        purchaseDate: "2026-02-30",
+      }),
+    ).toEqual({
+      valid: false,
+      errors: { purchaseDate: "Enter a valid purchase date." },
+    });
+  });
+
+  it("rejects prices with fractions smaller than one cent", () => {
+    expect(
+      validatePurchaseInput({
+        itemName: "Milk",
+        price: "3.499",
+        store: "Market",
+        purchaseDate: "2026-11-10",
+      }),
+    ).toEqual({
+      valid: false,
+      errors: { price: "Enter a price greater than zero." },
+    });
+  });
 });

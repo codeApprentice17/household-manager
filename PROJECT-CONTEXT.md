@@ -5,7 +5,7 @@
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, and AI-executed implementation mode approved. Baseline conformance review complete. First-slice file/module decomposition is proposed and awaiting Human PM approval; implementation has not started.
+- **Status:** Requirements, core behavior, minimum technical design, test-impact baseline, AI-executed implementation mode, and first-slice file/module decomposition approved. Baseline conformance review complete. Test-first validation bootstrap is underway on `feature/v1-auth-purchase-basics`; application framework and Firebase integration are not yet established.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Purpose
@@ -165,10 +165,10 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 
 - Baseline conformance review completed; findings and readiness gaps are recorded in `docs/v1-readiness-and-first-slice-plan.md` on working branch `feature/v1-auth-purchase-basics`.
 - First-slice scope is registration/sign-in, authentication-state restoration, purchase creation/retrieval, and sign-out; editing/deletion remain later V1 slices.
-- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. No tests exist yet; all test suites are NOT RUN until the harness is established.
+- Detailed initial test impact mapping is recorded in the readiness/first-slice plan. The first focused validation unit test has been run RED against the placeholder, then GREEN after the minimum implementation. `npm ci`, `npm run test:unit` (4 tests), and `npm run typecheck` pass locally.
 - AI-executed implementation within approved designs is the selected collaboration mode; Human PM retains material design and release authority.
-- Proposed file/module decomposition is awaiting Human PM approval. No production code, Firebase project, CI, or deployment has been created.
-- Branch-protection/ruleset configuration is UNVERIFIED through the available GitHub connection; enforce required checks procedurally until verified.
+- First-slice file/module decomposition was approved by the Human PM. A minimal TypeScript/Vitest test harness, committed npm lockfile, initial unit/static CI workflow, and purchase validation implementation are present on the working branch. React/Vite application scaffolding, Firebase emulator/security rules, full PR CI gate, README, and deployment remain incomplete.
+- Branch-protection/ruleset configuration is UNVERIFIED; enforce required checks procedurally until verified.
 
 ### Approved
 
@@ -182,21 +182,21 @@ The Human PM explicitly approved a one-time empty-repository bootstrap exception
 - Current AI Organization PR testing standard, including integration/browser checks at the PR boundary.
 - One-time empty-repository bootstrap approach.
 
-### Not started
+### Not started / incomplete
 
-- Production code and tests.
-- Firebase project creation/configuration and security rules.
-- CI workflows, branch protection, hosting configuration, or deployment.
-- Test harness, application source, Firebase emulator/security-rule setup, CI, and README.
-- Final approval of the proposed first-slice file/module decomposition.
+- React/Vite application scaffold and component-testing setup.
+- Firebase emulator configuration, Firestore Security Rules, and authentication/purchase integration tests.
+- Full PR CI gate (current workflow runs unit tests and TypeScript checks only).
+- README, complete vertical slice, staging verification, and deployment.
+- Branch protection/ruleset verification.
 
 ### Next work
 
-1. Obtain Human PM approval or revision of `docs/v1-readiness-and-first-slice-plan.md` §3 (proposed file/module decomposition).
-2. Establish the minimum React/TypeScript/Vite and Vitest/Testing Library harness; run the first executable focused unit test before production behavior.
-3. Add Firebase emulator/security-rule integration test infrastructure and the full PR CI gate as part of the first slice.
-4. Implement the approved authentication → purchase create/retrieve → sign-out vertical slice test-first.
-5. Complete the README, verify the full PR suite, and only then open the feature PR to `develop`.
+1. Complete the React/TypeScript/Vite and React Testing Library harness, with verified build/static scripts.
+2. Add Firebase emulator/security-rule integration test infrastructure and the full PR CI gate.
+3. Continue strict TDD through authentication, purchase retrieval/creation, session restoration, and sign-out.
+4. Add the approved browser workflow test and maintain the test-impact inventory.
+5. Complete the README, verify the full PR suite, and only then prepare the feature PR to `develop`.
 
 ## Decision authority and collaboration
 

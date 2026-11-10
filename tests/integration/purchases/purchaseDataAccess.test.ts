@@ -11,6 +11,7 @@ import {
 import {
   connectFirestoreEmulator,
   doc,
+  getDoc,
   getFirestore,
   setDoc,
 } from "firebase/firestore";
@@ -18,7 +19,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
   createPurchase,
+  deletePurchase,
   listPurchases,
+  updatePurchase,
 } from "../../../src/services/purchaseDataAccess";
 
 const projectId = "demo-household-manager";
@@ -204,4 +207,94 @@ describe("purchase retrieval against the Firebase emulators", () => {
       code: "permission-denied",
     });
   });
+
+  it("updates an existing purchase for its owner and preserves its document ID", async () => {
+    const purchaseReference = doc(
+      database,
+      `users/${userAId}/purchases/purchase-to-update`,
+    );
+    await setDoc(purchaseReference, {
+      itemName: "Milk",
+      priceCents: 349,
+      store: "Market",
+      purchaseDate: "2026-11-10",
+    });
+    const updatedPurchase = {
+      itemName: "Whole milk",
+      priceCents: 399,
+      store: "Market",
+      purchaseDate: "2026-11-11",
+    };
+
+    await expect(
+      updatePurchase(userAId, "purchase-to-update", updatedPurchase, database),
+    ).resolves.toEqual({ id: "purchase-to-update", ...updatedPurchase });
+
+    const savedDocument = await getDoc(purchaseReference);
+    expect(savedDocument.exists()).toBe(true);
+    expect(savedDocument.data()).toEqual(updatedPurchase);
+  });
+
+  it("deletes an existing purchase for its owner", async () => {
+    const purchaseReference = doc(
+      database,
+      `users/${userAId}/purchases/purchase-to-delete`,
+    );
+    await setDoc(purchaseReference, {
+      itemName: "Bread",
+      priceCents: 299,
+      store: "Bakery",
+      purchaseDate: "2026-11-10",
+    });
+
+    await expect(
+      deletePurchase(userAId, "purchase-to-delete", database),
+    ).resolves.toBeUndefined();
+
+    const deletedDocument = await getDoc(purchaseReference);
+    expect(deletedDocument.exists()).toBe(false);
+    await expect(listPurchases(userAId, database)).resolves.toEqual([]);
+  });
+
+  it("denies service updates and deletions when the supplied user ID belongs to another user", async () => {
+    const otherUsersPurchase = doc(
+      database,
+      `users/${userBId}/purchases/other-users-purchase`,
+    );
+    await signOut(authentication);
+    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    await setDoc(otherUsersPurchase, {
+      itemName: "Coffee",
+      priceCents: 499,
+      store: "Cafe",
+      purchaseDate: "2026-11-10",
+    });
+
+    await signOut(authentication);
+    await signInWithEmailAndPassword(authentication, userAEmail, testPassword);
+
+    await expect(
+      updatePurchase(
+        userBId,
+        "other-users-purchase",
+        {
+          itemName: "Changed coffee",
+          priceCents: 599,
+          store: "Cafe",
+          purchaseDate: "2026-11-10",
+        },
+        database,
+      ),
+    ).rejects.toMatchObject({ code: "permission-denied" });
+    await expect(
+      deletePurchase(userBId, "other-users-purchase", database),
+    ).rejects.toMatchObject({ code: "permission-denied" });
+
+    await signOut(authentication);
+    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    const unchangedDocument = await getDoc(otherUsersPurchase);
+    expect(unchangedDocument.exists()).toBe(true);
+    expect(unchangedDocument.data()?.itemName).toBe("Coffee");
+  });
+
 });

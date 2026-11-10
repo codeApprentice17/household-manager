@@ -1,13 +1,31 @@
 import { useEffect, useState } from "react";
 
 import type { Purchase } from "../../models/Purchase";
-import { listPurchases } from "../../services/purchaseDataAccess";
+import {
+  createPurchase,
+  listPurchases,
+} from "../../services/purchaseDataAccess";
+import type { ValidPurchase } from "../../validation/purchaseValidation";
+import { PurchaseEntryForm } from "./form/PurchaseEntryForm";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 
 type PurchaseHistoryState =
   | { status: "loading" }
   | { status: "loaded"; userId: string; purchases: Purchase[] }
   | { status: "error"; userId: string };
+
+function mergePurchases(
+  current: Purchase[],
+  incoming: Purchase[],
+): Purchase[] {
+  const purchasesById = new Map(
+    [...current, ...incoming].map((purchase) => [purchase.id, purchase]),
+  );
+
+  return [...purchasesById.values()].sort((first, second) =>
+    second.purchaseDate.localeCompare(first.purchaseDate),
+  );
+}
 
 export function PurchasePage() {
   const authenticationState = useAuthenticationState();
@@ -33,12 +51,25 @@ export function PurchasePage() {
     listPurchases(userId)
       .then((purchases) => {
         if (isCurrentRequest) {
-          setHistoryState({ status: "loaded", userId, purchases });
+          setHistoryState((current) => ({
+            status: "loaded",
+            userId,
+            purchases: mergePurchases(
+              current.status === "loaded" && current.userId === userId
+                ? current.purchases
+                : [],
+              purchases,
+            ),
+          }));
         }
       })
       .catch(() => {
         if (isCurrentRequest) {
-          setHistoryState({ status: "error", userId });
+          setHistoryState((current) =>
+            current.status === "loaded" && current.userId === userId
+              ? current
+              : { status: "error", userId },
+          );
         }
       });
 
@@ -59,9 +90,26 @@ export function PurchasePage() {
     historyState.status === "loading" ||
     ("userId" in historyState && historyState.userId !== userId);
 
+  async function handleSave(purchase: ValidPurchase) {
+    const savedPurchase = await createPurchase(userId, purchase);
+
+    setHistoryState((current) => ({
+      status: "loaded",
+      userId,
+      purchases: mergePurchases(
+        current.status === "loaded" && current.userId === userId
+          ? current.purchases
+          : [],
+        [savedPurchase],
+      ),
+    }));
+  }
+
   return (
     <main>
       <h1>Purchases</h1>
+      <PurchaseEntryForm onSave={handleSave} />
+
       <section aria-labelledby="purchase-history-heading" aria-busy={isLoading}>
         <h2 id="purchase-history-heading">Purchase history</h2>
 

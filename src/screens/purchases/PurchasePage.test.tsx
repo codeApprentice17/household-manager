@@ -75,6 +75,20 @@ describe("PurchasePage", () => {
     });
   });
 
+  it("uses the authentication instance supplied by the application", async () => {
+    const customAuthentication = { name: "injected-auth" } as never;
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(signOut).mockResolvedValue();
+
+    render(<PurchasePage authentication={customAuthentication} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await waitFor(() => {
+      expect(signOut).toHaveBeenCalledExactlyOnceWith(customAuthentication);
+    });
+  });
+
   it("reports a sign-out failure without hiding the purchase screen", async () => {
     vi.mocked(listPurchases).mockResolvedValue([]);
     vi.mocked(signOut).mockRejectedValue(new Error("Auth is unavailable"));

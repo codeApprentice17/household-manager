@@ -102,8 +102,18 @@ describe("PurchasePage", () => {
     expect(createPurchase).not.toHaveBeenCalled();
   });
 
-  it("saves a valid purchase and adds it to history without re-fetching", async () => {
-    vi.mocked(listPurchases).mockResolvedValue([]);
+  it("saves a valid purchase, sorts history, and clears the form without re-fetching", async () => {
+    const olderPurchase = {
+      ...savedPurchase,
+      id: "purchase-older",
+      itemName: "Bread",
+      purchaseDate: "2026-11-07",
+    };
+    vi.mocked(listPurchases).mockResolvedValue([olderPurchase]);
+    vi.mocked(createPurchase).mockImplementation(async (_userId, purchase) => ({
+      id: "purchase-created",
+      ...purchase,
+    }));
     render(<PurchasePage />);
 
     fireEvent.change(screen.getByLabelText("Item name"), {
@@ -115,6 +125,9 @@ describe("PurchasePage", () => {
     fireEvent.change(screen.getByLabelText("Store"), {
       target: { value: "  Market  " },
     });
+    fireEvent.change(screen.getByLabelText("Purchase date"), {
+      target: { value: "2026-11-08" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save purchase" }));
 
     await waitFor(() => {
@@ -122,10 +135,11 @@ describe("PurchasePage", () => {
         itemName: "Milk",
         priceCents: 349,
         store: "Market",
-        purchaseDate: "2026-11-10",
+        purchaseDate: "2026-11-08",
       });
     });
     expect(await screen.findByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(["Milk", "Bread"]);
     expect(listPurchases).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText("Item name")).toHaveValue("");
     expect(screen.getByLabelText("Price")).toHaveValue("");

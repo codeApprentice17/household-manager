@@ -12,7 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PurchasePage } from "./PurchasePage";
 import {
   createPurchase,
+  deletePurchase,
   listPurchases,
+  updatePurchase,
 } from "../../services/purchaseDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import { signOut } from "../../services/authenticationService";
@@ -20,7 +22,9 @@ import { authentication } from "../../initialization/firebase";
 
 vi.mock("../../services/purchaseDataAccess", () => ({
   createPurchase: vi.fn(),
+  deletePurchase: vi.fn(),
   listPurchases: vi.fn(),
+  updatePurchase: vi.fn(),
 }));
 
 vi.mock("../../state/AuthenticationState", () => ({
@@ -58,6 +62,8 @@ beforeEach(() => {
   );
   vi.mocked(listPurchases).mockReset();
   vi.mocked(createPurchase).mockReset();
+  vi.mocked(deletePurchase).mockReset();
+  vi.mocked(updatePurchase).mockReset();
   vi.mocked(createPurchase).mockResolvedValue(savedPurchase);
 });
 
@@ -239,4 +245,172 @@ describe("PurchasePage", () => {
     });
     expect(await screen.findByText("No purchases yet")).toBeInTheDocument();
   });
+
+  it("loads an existing purchase into edit mode and supports cancel", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Edit purchase" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Item name")).toHaveValue("Milk");
+    expect(screen.getByLabelText("Price")).toHaveValue("3.49");
+
+    fireEvent.change(screen.getByLabelText("Item name"), {
+      target: { value: "Changed milk" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cancel edit" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Add a purchase" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Item name")).toHaveValue("");
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(updatePurchase).not.toHaveBeenCalled();
+  });
+
+  it("updates the selected purchase and re-sorts history after persistence succeeds", async () => {
+    const olderPurchase = {
+      ...savedPurchase,
+      id: "purchase-older",
+      itemName: "Bread",
+      purchaseDate: "2026-11-08",
+    };
+    const updatedPurchase = {
+      ...savedPurchase,
+      itemName: "Whole milk",
+      purchaseDate: "2026-11-12",
+    };
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase, olderPurchase]);
+    vi.mocked(updatePurchase).mockResolvedValue(updatedPurchase);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    fireEvent.change(screen.getByLabelText("Item name"), {
+      target: { value: "Whole milk" },
+    });
+    fireEvent.change(screen.getByLabelText("Purchase date"), {
+      target: { value: "2026-11-12" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(updatePurchase).toHaveBeenCalledExactlyOnceWith("user-123", "purchase-1", {
+        itemName: "Whole milk",
+        priceCents: 349,
+        store: "Market",
+        purchaseDate: "2026-11-12",
+      });
+    });
+    expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+      "Whole milk",
+      "Bread",
+    ]);
+    expect(screen.getByRole("heading", { name: "Add a purchase" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Item name")).toHaveValue("");
+    expect(listPurchases).toHaveBeenCalledTimes(1);
+  });
+
+  it("retains edit values and the saved purchase when an update fails", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(updatePurchase).mockRejectedValue(new Error("Firestore is unavailable"));
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    fireEvent.change(screen.getByLabelText("Item name"), {
+      target: { value: "Whole milk" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't save your purchase. Your entries are still here.",
+    );
+    expect(screen.getByLabelText("Item name")).toHaveValue("Whole milk");
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+  });
+
+  it("asks for confirmation before deleting a purchase and keeps it when canceled", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveTextContent("Milk");
+    expect(dialog).toHaveTextContent("permanent");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Cancel deletion" }),
+    );
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(deletePurchase).not.toHaveBeenCalled();
+  });
+
+  it("deletes the confirmed purchase from history only after persistence succeeds", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(deletePurchase).mockResolvedValue(undefined);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete purchase" }));
+
+    await waitFor(() => {
+      expect(deletePurchase).toHaveBeenCalledExactlyOnceWith(
+        "user-123",
+        "purchase-1",
+      );
+    });
+    expect(await screen.findByText("No purchases yet")).toBeInTheDocument();
+  });
+
+  it("keeps the purchase in history and reports an error when deletion fails", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(deletePurchase).mockRejectedValue(new Error("Firestore is unavailable"));
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete purchase" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't delete your purchase. Please try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+  });
+
+
+  it("moves focus into the delete dialog and lets Escape cancel it", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Delete Milk" }));
+
+    const dialog = screen.getByRole("dialog");
+    const cancelButton = screen.getByRole("button", { name: "Cancel deletion" });
+    expect(cancelButton).toHaveFocus();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(deletePurchase).not.toHaveBeenCalled();
+  });
+
 });

@@ -1,9 +1,12 @@
 import {
   addDoc,
   collection,
+  deleteDoc,
+  doc,
   getDocs,
   orderBy,
   query,
+  updateDoc,
   type Firestore,
 } from "firebase/firestore";
 
@@ -54,4 +57,38 @@ export async function createPurchase(
   const savedDocument = await addDoc(userPurchases, purchase);
 
   return { id: savedDocument.id, ...purchase };
+}
+
+
+export async function updatePurchase(
+  userId: string,
+  purchaseId: string,
+  purchase: ValidPurchase,
+  database: Firestore = firestore,
+): Promise<Purchase> {
+  const purchaseDocument = doc(
+    database,
+    "users",
+    userId,
+    "purchases",
+    purchaseId,
+  );
+  await updateDoc(purchaseDocument, purchase);
+
+  return { id: purchaseId, ...purchase };
+}
+
+export async function deletePurchase(
+  userId: string,
+  purchaseId: string,
+  database: Firestore = firestore,
+): Promise<void> {
+  const purchaseDocument = doc(
+    database,
+    "users",
+    userId,
+    "purchases",
+    purchaseId,
+  );
+  await deleteDoc(purchaseDocument);
 }

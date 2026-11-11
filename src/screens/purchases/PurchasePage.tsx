@@ -7,7 +7,9 @@ import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
 import { signOut } from "../../services/authenticationService";
 import {
   createPurchase,
+  deletePurchase,
   listPurchases,
+  updatePurchase,
 } from "../../services/purchaseDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import type { ValidPurchase } from "../../validation/purchaseValidation";
@@ -44,6 +46,10 @@ export function PurchasePage({
       : null;
   const [retryCount, setRetryCount] = useState(0);
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
+  const [pendingDeletion, setPendingDeletion] = useState<Purchase | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [historyState, setHistoryState] = useState<PurchaseHistoryState>({
     status: "loading",
   });
@@ -112,7 +118,13 @@ export function PurchasePage({
   }
 
   async function handleSave(purchase: ValidPurchase) {
-    const savedPurchase = await createPurchase(authenticatedUserId, purchase);
+    const savedPurchase = editingPurchase
+      ? await updatePurchase(
+          authenticatedUserId,
+          editingPurchase.id,
+          purchase,
+        )
+      : await createPurchase(authenticatedUserId, purchase);
 
     setHistoryState((current) => ({
       status: "loaded",
@@ -124,6 +136,41 @@ export function PurchasePage({
         [savedPurchase],
       ),
     }));
+
+    if (editingPurchase) {
+      setEditingPurchase(null);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!pendingDeletion || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deletePurchase(authenticatedUserId, pendingDeletion.id);
+      setHistoryState((current) => {
+        if (current.status !== "loaded" || current.userId !== authenticatedUserId) {
+          return current;
+        }
+
+        return {
+          ...current,
+          purchases: current.purchases.filter(
+            (purchase) => purchase.id !== pendingDeletion.id,
+          ),
+        };
+      });
+      setEditingPurchase((current) =>
+        current?.id === pendingDeletion.id ? null : current,
+      );
+      setPendingDeletion(null);
+    } catch {
+      setDeleteError("We couldn't delete your purchase. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   return (
@@ -133,7 +180,12 @@ export function PurchasePage({
         Sign out
       </button>
       {signOutError && <p role="alert">{signOutError}</p>}
-      <PurchaseEntryForm onSave={handleSave} />
+      <PurchaseEntryForm
+        key={editingPurchase?.id ?? "new-purchase"}
+        onSave={handleSave}
+        purchase={editingPurchase ?? undefined}
+        onCancelEdit={() => setEditingPurchase(null)}
+      />
 
       <section aria-labelledby="purchase-history-heading" aria-busy={isLoading}>
         <h2 id="purchase-history-heading">Purchase history</h2>
@@ -163,11 +215,68 @@ export function PurchasePage({
                   <p>Price: {(purchase.priceCents / 100).toFixed(2)}</p>
                   <p>Store: {purchase.store}</p>
                   <p>Date: {purchase.purchaseDate}</p>
+                  <button
+                    type="button"
+                    onClick={() => setEditingPurchase(purchase)}
+                    aria-label={`Edit ${purchase.itemName}`}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setPendingDeletion(purchase);
+                    }}
+                    aria-label={`Delete ${purchase.itemName}`}
+                  >
+                    Delete
+                  </button>
                 </li>
               ))}
             </ul>
           )}
       </section>
+
+      {pendingDeletion && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-purchase-title"
+          aria-describedby="delete-purchase-description"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !isDeleting) {
+              event.preventDefault();
+              setPendingDeletion(null);
+              setDeleteError(null);
+            }
+          }}
+        >
+          <h2 id="delete-purchase-title">Delete purchase?</h2>
+          <p id="delete-purchase-description">
+            Are you sure you want to permanently delete {pendingDeletion.itemName}?
+          </p>
+          {deleteError && <p role="alert">{deleteError}</p>}
+          <button
+            type="button"
+            autoFocus
+            disabled={isDeleting}
+            onClick={() => {
+              setPendingDeletion(null);
+              setDeleteError(null);
+            }}
+          >
+            Cancel deletion
+          </button>
+          <button
+            type="button"
+            disabled={isDeleting}
+            onClick={() => void handleConfirmDelete()}
+          >
+            {isDeleting ? "Deleting…" : "Delete purchase"}
+          </button>
+        </div>
+      )}
     </main>
   );
 }

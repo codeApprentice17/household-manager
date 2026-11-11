@@ -2,7 +2,7 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-11, beginning the approved GitHub Actions Firebase Hosting deployment automation on `feature/github-actions-firebase-deployment`, based on `develop` at `017a61303018b403e8126ba345106c6d719367b4`. Initial TDD RED commit adds deployment-policy tests before the workflow; no IAM resources, GitHub variables, Firebase resources, or deployments have been changed. Verify GitHub before relying on the recorded state.
+**Current checkpoint:** 2026-11-11, implementing the approved GitHub Actions Firebase Hosting deployment workflow on `feature/github-actions-firebase-deployment`, based on `develop` at `017a61303018b403e8126ba345106c6d719367b4`. TDD RED policy tests were added first; the GREEN workflow, least-privilege OIDC setup script, README, and this context update are now prepared in the implementation commit. Verify GitHub CI and the PR before relying on this state.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
@@ -32,12 +32,15 @@
 - GREEN configuration adds `firebase.json` Hosting settings for `dist/`, ignores repository/config files and dependencies, and rewrites all SPA routes to `/index.html`. `.env.example` contains only the supplied public client values needed by the current Auth/Firestore app. Local development continues to use emulators by default; with `.env.local` copied from the example, both emulators should be started using project ID `expense-tracker-7d9dd` to match the client config. README setup and source map are updated. Routine CI run [43021706254](https://github.com/codeApprentice17/household-manager/actions/runs/43021706254) passed: 73 unit/component tests, TypeScript, the accepted-exception production audit, Firebase Auth browser-bundle verification, and production build. PR #8 ([Configure Firebase Hosting for personal evaluation](https://github.com/codeApprentice17/household-manager/pull/8)) was squash-merged to `develop` as `ecdab947f0afc6b65e8c712784e5b1013d15133d` after explicit Human PM authorization. Full PR verification passed in run [43022737336](https://github.com/codeApprentice17/household-manager/actions/runs/43022737336): all three jobs succeeded, including 73 unit/component tests, 17 Firebase emulator integration/security tests, and two Playwright Chromium workflows. Post-merge routine CI [43032217379](https://github.com/codeApprentice17/household-manager/actions/runs/43032217379) is in progress. No Firebase Hosting site creation or deployment was performed.
 
 
-### Current work — GitHub Actions Firebase Hosting deployment (TDD RED)
+### Current work — GitHub Actions Firebase Hosting deployment (implementation)
 
-- Human PM approved automatic Firebase Hosting deployment after a PR is merged into `develop`, with documentation-only PRs excluded and direct commits excluded. This remains a staging/evaluation deployment; `main` is not a deployment trigger and production promotion remains separately authorized.
-- Human PM approved GitHub Actions authentication through Google Workload Identity Federation (OIDC), including one-time Google Cloud IAM configuration. Use a dedicated least-privilege service account; do not create or store a service-account JSON key. Intended deploy scope is Firebase Hosting only in project `expense-tracker-7d9dd`; no billing change or additional Firebase product is authorized.
-- Deployment must verify the exact merged PR's successful full CI run, including unit/static/build, Firebase emulator integration/security, and browser workflow jobs, before authenticating or deploying. After deploy, perform a live Hosting smoke check and record the deployed commit and URL.
-- Initial TDD RED commit adds tests for the deployment workflow contract before adding the workflow. No cloud IAM setup, GitHub repository variables, Hosting deployment, or Firebase project mutation has occurred.
+- Human PM approved automatic deployment after a PR is merged into `develop`, with documentation-only PRs ignored and direct commits excluded. `main` is not a deployment trigger; production promotion remains separately authorized.
+- Human PM approved GitHub OIDC / Google Workload Identity Federation and one-time Google Cloud IAM configuration. The deployment service account is dedicated and least-privileged; no service-account key or Firebase token is stored in GitHub.
+- The workflow triggers on closed PR events targeting `develop`, deploys only when the PR was merged, and ignores Markdown and `docs/**` changes. Before deployment it verifies a successful CI run for the exact PR head and requires all three jobs: unit/static/build, Firebase emulator integration/security, and browser workflow tests.
+- Deployment builds from the public Firebase Web app settings in `.env.example`, uses OIDC authentication, deploys only Firebase Hosting to `expense-tracker-7d9dd`, and smoke-checks the live `https://expense-tracker-7d9dd.web.app` root response for the Household Manager title. The job summary records the merged commit and URL.
+- `scripts/configure-github-oidc.sh` provides repeatable one-time Cloud Shell setup. It constrains the provider to repository `codeApprentice17/household-manager` and ref `refs/heads/develop`, creates a dedicated service account, grants Firebase Hosting Admin and Service Usage Consumer, and grants that repository principal Workload Identity User. It creates no key. If `gh` is authenticated, it writes the two required GitHub repository variables.
+- README documents the workflow and setup. Tests cover event filtering, exact PR CI evidence, OIDC-only auth, Hosting-only scope, smoke check, and least-privilege IAM configuration.
+- No Google Cloud IAM resources, GitHub repository variables, Firebase data, Firestore rules, billing, or Hosting releases have been changed yet. The deployment workflow is not active until the PR is merged and OIDC setup/variables are complete.
 
 ### Commit-level continuity requirement
 

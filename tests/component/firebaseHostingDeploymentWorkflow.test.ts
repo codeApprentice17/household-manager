@@ -50,3 +50,30 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("GITHUB_STEP_SUMMARY");
   });
 });
+
+describe("GitHub OIDC setup script", () => {
+  it("restricts federation to this repository's develop branch", () => {
+    const script = readFileSync(
+      fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
+      "utf8",
+    );
+
+    expect(script).toContain("assertion.repository == '${REPOSITORY}'");
+    expect(script).toContain("assertion.ref == 'refs/heads/develop'");
+    expect(script).toContain("roles/iam.workloadIdentityUser");
+  });
+
+  it("grants Hosting-only deployment permissions without broad project roles or keys", () => {
+    const script = readFileSync(
+      fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
+      "utf8",
+    );
+
+    expect(script).toContain("roles/firebasehosting.admin");
+    expect(script).toContain("roles/serviceusage.serviceUsageConsumer");
+    expect(script).not.toContain("roles/editor");
+    expect(script).not.toContain("service-account-key");
+    expect(script).toContain("GCP_WORKLOAD_IDENTITY_PROVIDER");
+    expect(script).toContain("GCP_SERVICE_ACCOUNT");
+  });
+});

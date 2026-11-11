@@ -3,6 +3,8 @@ set -euo pipefail
 
 PROJECT_ID="expense-tracker-7d9dd"
 REPOSITORY="codeApprentice17/household-manager"
+REPOSITORY_ID="1452843325"
+REPOSITORY_OWNER_ID="58054234"
 POOL_ID="github-actions"
 PROVIDER_ID="github"
 SERVICE_ACCOUNT_ID="github-hosting-deployer"
@@ -23,8 +25,8 @@ gcloud services enable iamcredentials.googleapis.com sts.googleapis.com firebase
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
 SERVICE_ACCOUNT_EMAIL="${SERVICE_ACCOUNT_ID}@${PROJECT_ID}.iam.gserviceaccount.com"
 PROVIDER_RESOURCE="projects/${PROJECT_NUMBER}/locations/${LOCATION}/workloadIdentityPools/${POOL_ID}/providers/${PROVIDER_ID}"
-ATTRIBUTE_MAPPING="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref"
-ATTRIBUTE_CONDITION="assertion.repository == '${REPOSITORY}' && assertion.ref == 'refs/heads/develop'"
+ATTRIBUTE_MAPPING="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref"
+ATTRIBUTE_CONDITION="attribute.repository_id == '${REPOSITORY_ID}' && attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}' && attribute.ref == 'refs/heads/develop'"
 
 if ! gcloud iam workload-identity-pools describe "$POOL_ID" --location "$LOCATION" --project "$PROJECT_ID" >/dev/null 2>&1; then
   gcloud iam workload-identity-pools create "$POOL_ID" \
@@ -62,7 +64,7 @@ fi
 gcloud iam service-accounts add-iam-policy-binding "$SERVICE_ACCOUNT_EMAIL" \
   --project "$PROJECT_ID" \
   --role "roles/iam.workloadIdentityUser" \
-  --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository/${REPOSITORY}" \
+  --member "principalSet://iam.googleapis.com/projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/${POOL_ID}/attribute.repository_id/${REPOSITORY_ID}" \
   --condition=None \
   --quiet
 

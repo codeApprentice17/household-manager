@@ -2,7 +2,7 @@
 
 Household Manager is a personal household purchase-history application. Authentication, purchase creation/history, and purchase editing/deletion are merged into `develop`.
 
-> **Current state (2026-11-11):** PR #6 was squash-merged as `31f2effb1565a9091ffbce867e01f535fac669ea`. Full PR verification run [42928342528](https://github.com/codeApprentice17/household-manager/actions/runs/42928342528) passed all three jobs: 70 unit/component tests and static/build checks; 17 Firebase emulator integration/security tests; and two Playwright Chromium browser workflows. Post-merge routine run [42928787821](https://github.com/codeApprentice17/household-manager/actions/runs/42928787821) also passed all routine checks. The approved Firebase Firestore/gRPC dependency exception remains `ACCEPTED-EXCEPTION`, not a clean audit. No real Firebase project, billing, or deployment is configured or authorized.
+> **Current state (2026-11-11):** PR #6 was squash-merged as `31f2effb1565a9091ffbce867e01f535fac669ea`; its full verification [42928342528](https://github.com/codeApprentice17/household-manager/actions/runs/42928342528) passed 70 unit/component tests and static/build checks, 17 Firebase emulator integration/security tests, and two Playwright Chromium workflows. Post-merge routine run [42928787821](https://github.com/codeApprentice17/household-manager/actions/runs/42928787821) also passed. Firebase project `expense-tracker-7d9dd` is designated for a personal evaluation deployment; its Auth, Firestore, and Web app are enabled. The repository now contains Firebase Hosting configuration for the Vite SPA. PR #8 full verification [43022209216](https://github.com/codeApprentice17/household-manager/actions/runs/43022209216) passed all three jobs: 73 unit/component tests and static/build checks, 17 emulator integration/security tests, and two Playwright Chromium workflows. No Hosting site has been inspected, created, or deployed. No billing change or deployment has been made. The approved Firebase Firestore/gRPC dependency exception remains `ACCEPTED-EXCEPTION`, not a clean audit.
 
 ## Requirements
 
@@ -53,9 +53,26 @@ npm --prefix tools/firebase-emulator exec -- firebase emulators:start --only aut
 npm run dev
 ```
 
-No production Firebase project, credentials, or billing account is needed for emulator-backed development or tests.
+No production Firebase access or billing account is needed for emulator-backed development or tests. The automated test suite continues to use the isolated `demo-household-manager` project ID.
 
-For a non-emulator development environment or production build, provide `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID`. Development can opt out of the Auth emulator by setting `VITE_USE_FIREBASE_EMULATOR=false`. Do not commit real `.env` files or privileged credentials. A real Firebase project is not required for the current implementation increment; it will be a separate setup checkpoint before testing against a real Firebase environment or deploying.
+### Firebase Web app configuration and Hosting
+
+The designated evaluation project is `expense-tracker-7d9dd`. Its public Web app settings are provided in `.env.example`. Copy that file to `.env.local` when you want the local Vite app to use the evaluation project's Firebase identifiers:
+
+```sh
+cp .env.example .env.local
+```
+
+The Firebase API key in this file is browser-client configuration, not a service-account secret. Do not add service-account keys, Admin SDK credentials, or private `.env` files to the repository.
+
+In Vite development mode, Auth and Firestore emulators remain enabled by default—even with the evaluation project ID in `.env.local`. To keep the app and emulators on the same project ID, start both emulators with:
+
+```sh
+npm --prefix tools/firebase-emulator exec -- firebase emulators:start --only auth,firestore --project expense-tracker-7d9dd
+npm run dev
+```
+
+A production Vite build does not connect to the local emulators. The repository's `firebase.json` serves the `dist/` build and rewrites application routes to `/index.html`. This is repository-side Hosting configuration only; it does not create or configure a Hosting site in Firebase and does not deploy the application. No deployment has been authorized or performed. Do not set `VITE_USE_FIREBASE_EMULATOR=false` in local development unless you deliberately intend to connect to live Firebase services.
 
 The Firebase JavaScript SDK `13.2.0` is pinned as a runtime dependency. `@firebase/rules-unit-testing@6.0.0` is a development dependency compatible with Firebase 13. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json` and installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
 
@@ -77,7 +94,9 @@ src/
       form/
         AuthenticationForm.tsx (+ test)
     purchases/
-      PurchasePage.tsx (+ test)\n      entry-form/\n        PurchaseEntryForm.tsx (+ test)
+      PurchasePage.tsx (+ test)
+      entry-form/
+        PurchaseEntryForm.tsx (+ test)
   models/
     Purchase.ts
   state/
@@ -96,6 +115,7 @@ tests/
     auditProduction.test.ts
     testHarness.test.tsx
     verifyFirebaseBrowserBundle.test.ts
+    firebaseHostingConfig.test.ts
   e2e/
     authentication-and-purchase.spec.ts
   integration/
@@ -118,6 +138,7 @@ tools/
     package.json
     package-lock.json
 
+.env.example
 firebase.json
 firestore.rules
 index.html
@@ -140,8 +161,8 @@ The approved target organization is screen-first, with page folders and layout-a
 - The purchase data-access service retrieves `users/{userId}/purchases` in descending `purchaseDate` order and supports create, update, and delete operations under the explicitly supplied user ID. Updates preserve the existing document ID and return the saved representation after Firestore confirms success. The Firestore client connects to the local emulator in development. Unit tests cover operation paths and failures; emulator tests cover owner update/delete and cross-user denial (17 integration tests passed in PR #6 run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778)).
 - The purchase screen displays the shared Add/Edit form above history, including during loading and empty-history states. Edit preloads the selected purchase, reuses the same validation, updates the same record, and re-sorts in-memory history only after successful persistence. Cancel discards edits; failed updates retain entered values. Each history item has Edit and Delete actions. Delete requires an accessible confirmation dialog with initial focus on Cancel and Escape-to-cancel; the record leaves history only after successful persistence, while failures retain it and show feedback. Duplicate delete submissions are prevented. The Add form defaults to the user's local calendar date, converts prices to integer cents, and retains values on failure. Successful create/update does not re-fetch the collection. The screen ignores stale retrieval requests if the authenticated user changes while a request is in flight and exposes sign-out with failure feedback.
 - The shared authentication form supports registration/sign-in mode switching, required email/password fields, registration password minimum length, pending-state protection, and user-facing Firebase error feedback. The page connects the form to the authentication service; Firebase auth-state observation drives the access gate after successful registration/sign-in. Component tests cover the form and page; an emulator integration test covers registration through the actual application form.
-- Purchase retrieval, creation, entry, and sign-out are merged into `develop` through PR #2. Its PR gate passed unit/static/build, Firebase emulator integration/security, and Playwright browser jobs in GitHub Actions run [42918339026](https://github.com/codeApprentice17/household-manager/actions/runs/42918339026). Purchase editing/deletion is implemented on `feature/purchase-edit-delete`; routine checks pass in run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385). Full PR verification passed in run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778); explicit Human PM merge authorization is pending. Hosting is not configured.
-- The emulator suite uses a demo project only. No production Firebase project or deployment is configured.
+- Purchase retrieval, creation, entry, sign-out, editing, and deletion are merged into `develop`; PR #6 full verification passed in run [42928342528](https://github.com/codeApprentice17/household-manager/actions/runs/42928342528), and post-merge routine checks passed in [42928787821](https://github.com/codeApprentice17/household-manager/actions/runs/42928787821).
+- Automated emulator tests use the isolated `demo-household-manager` project. The personal evaluation project `expense-tracker-7d9dd` is designated and its Web app client configuration is documented in `.env.example`. Firebase Hosting is configured in the repository for `dist/` and SPA fallback. PR #8 full verification passed 73 unit/component tests, 17 emulator integration/security tests, and two Playwright Chromium workflows in run [43022209216](https://github.com/codeApprentice17/household-manager/actions/runs/43022209216). The Firebase Hosting product/site has not yet been inspected or provisioned, and no deployment has occurred.
 - Do not add credentials, service-account keys, or other secrets to the repository.
 
 ## Dependency security note

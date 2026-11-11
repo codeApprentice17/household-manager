@@ -27,7 +27,8 @@
 - Designated Firebase project: `expense-tracker-7d9dd`. User confirms no application currently uses it; Authentication, Cloud Firestore, and a Web app are already enabled. User supplied the Web app client configuration. These values are public browser-client configuration, not service-account credentials; do not add privileged credentials or commit a private `.env` file.
 - Firebase project resources have not been changed. No billing change or deployment is authorized by the implementation approval. Evaluation must remain on the free Spark plan and use synthetic data initially.
 - Approved deployment target is a personal evaluation Hosting site using the `develop` build only, after the implementation PR passes and the user separately authorizes deployment. Do not promote to `main` for this evaluation.
-- Working branch: `feature/firebase-hosting-evaluation`. The first test-first change adds coverage that supplied Vite Firebase configuration is used when the local Auth emulator is explicitly disabled. The test has been authored; its RED execution is pending. No production implementation has been changed.
+- Working branch: `feature/firebase-hosting-evaluation`. The Firebase initialization characterization test verifies that supplied Vite Firebase configuration is used when the Auth emulator is explicitly disabled. It passed in routine CI run [43020771028](https://github.com/codeApprentice17/household-manager/actions/runs/43020771028); the existing initialization code already satisfies this requirement, so no production change is needed there. The same run passed all routine unit/static/build checks; emulator/browser jobs were correctly skipped on a feature-branch push.
+- The next test-first increment specifies Firebase Hosting's Vite `dist` output and SPA fallback rewrite. Hosting is not yet configured; the new test is intended to fail against the current `firebase.json` before configuration is added.
 
 ### Commit-level continuity requirement
 

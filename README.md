@@ -84,7 +84,7 @@ The one-time IAM setup is performed from Google Cloud Shell after the workflow P
 bash scripts/configure-github-oidc.sh
 ```
 
-The script creates or updates the GitHub Actions workload identity pool/provider, constrains the provider to this repository using immutable numeric GitHub repository/owner IDs and `refs/heads/develop`, creates a dedicated Hosting deployer service account, and grants only Firebase Hosting Admin, Service Usage Consumer, and Workload Identity User permissions needed for deployment. If the GitHub CLI is authenticated, it also creates the repository variables automatically; otherwise add the printed values at **Settings → Secrets and variables → Actions → Variables**:
+The script creates or updates the GitHub Actions workload identity pool/provider, constrains the provider to immutable numeric GitHub repository/owner IDs, the pull_request event, and the exact deployment workflow file, plus `refs/heads/develop`, creates a dedicated Hosting deployer service account, and grants only Firebase Hosting Admin, Service Usage Consumer, and Workload Identity User permissions needed for deployment. If the GitHub CLI is authenticated, it also creates the repository variables automatically; otherwise add the printed values at **Settings → Secrets and variables → Actions → Variables**:
 
 - `GCP_WORKLOAD_IDENTITY_PROVIDER`
 - `GCP_SERVICE_ACCOUNT`

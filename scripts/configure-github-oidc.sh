@@ -25,8 +25,8 @@ gcloud services enable iamcredentials.googleapis.com sts.googleapis.com firebase
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
 SERVICE_ACCOUNT_EMAIL="${SERVICE_ACCOUNT_ID}@${PROJECT_ID}.iam.gserviceaccount.com"
 PROVIDER_RESOURCE="projects/${PROJECT_NUMBER}/locations/${LOCATION}/workloadIdentityPools/${POOL_ID}/providers/${PROVIDER_ID}"
-ATTRIBUTE_MAPPING="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref"
-ATTRIBUTE_CONDITION="attribute.repository_id == '${REPOSITORY_ID}' && attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}' && attribute.ref == 'refs/heads/develop'"
+ATTRIBUTE_MAPPING="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.event_name=assertion.event_name,attribute.workflow_ref=assertion.workflow_ref"
+ATTRIBUTE_CONDITION="attribute.repository_id == '${REPOSITORY_ID}' && attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}' && attribute.ref == 'refs/heads/develop' && attribute.event_name == 'pull_request' && attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/develop'"
 
 if ! gcloud iam workload-identity-pools describe "$POOL_ID" --location "$LOCATION" --project "$PROJECT_ID" >/dev/null 2>&1; then
   gcloud iam workload-identity-pools create "$POOL_ID" \

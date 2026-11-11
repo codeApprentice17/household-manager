@@ -62,6 +62,8 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("attribute.repository_id == '${REPOSITORY_ID}'");
     expect(script).toContain("attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}'");
     expect(script).toContain("attribute.ref == 'refs/heads/develop'");
+    expect(script).toContain("attribute.event_name == 'pull_request'");
+    expect(script).toContain("attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/develop'");
     expect(script).toContain("attribute.repository_id/${REPOSITORY_ID}");
     expect(script).toContain("roles/iam.workloadIdentityUser");
   });

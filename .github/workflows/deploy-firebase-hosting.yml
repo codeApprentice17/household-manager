@@ -40,16 +40,15 @@ jobs:
               per_page: 100,
             });
 
-            const successfulRuns = runs.workflow_runs
-              .filter((run) => run.status === 'completed' && run.conclusion === 'success')
-              .sort((left, right) => new Date(right.created_at) - new Date(left.created_at));
+            const latestRun = runs.workflow_runs
+              .sort((left, right) => new Date(right.created_at) - new Date(left.created_at))[0];
 
-            if (successfulRuns.length === 0) {
-              core.setFailed(`No successful full CI run was found for merged PR head ${headSha}.`);
+            if (!latestRun || latestRun.status !== 'completed' || latestRun.conclusion !== 'success') {
+              core.setFailed(`The latest full CI run for merged PR head ${headSha} is not complete and successful.`);
               return;
             }
 
-            const run = successfulRuns[0];
+            const run = latestRun;
             const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
               owner: context.repo.owner,
               repo: context.repo.repo,

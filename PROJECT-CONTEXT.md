@@ -2,12 +2,12 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-11, Firebase evaluation project designated and web app configuration supplied; `feature/firebase-hosting-evaluation` is in the test-first configuration stage. Verify GitHub before relying on the recorded state.
+**Current checkpoint:** 2026-11-11, Firebase evaluation project designated and client configuration connected through `.env.example`; repository Hosting configuration for the Vite SPA has been added on `feature/firebase-hosting-evaluation`. Verify GitHub before relying on the recorded state.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Authentication, purchase creation/history, and purchase edit/delete are merged into `develop`. The user designated Firebase project `expense-tracker-7d9dd` for a personal evaluation deployment, confirmed no app currently uses it, and confirmed Firebase Authentication, Cloud Firestore, and a Web app are enabled. Client configuration has been supplied but is not yet connected in the repository. No Hosting configuration, Firebase resource changes, or deployment has been made.
+- **Status:** Authentication, purchase creation/history, and purchase edit/delete are merged into `develop`. The user designated Firebase project `expense-tracker-7d9dd` for a personal evaluation deployment, confirmed no app currently uses it, and confirmed Firebase Authentication, Cloud Firestore, and a Web app are enabled. Public Web app client settings are in `.env.example`; `firebase.json` configures Hosting for Vite's `dist` output and SPA fallback. No Firebase Hosting site has been inspected or provisioned, no other Firebase resources have been changed, and no deployment has occurred.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -23,12 +23,13 @@
 
 ### Current work — Firebase evaluation hosting
 
-- Human PM approved a limited implementation slice to connect the existing Firebase Web app configuration through Vite environment variables, preserve local Auth emulator defaults, configure Firebase Hosting for the Vite SPA, and update setup/continuity documentation.
+- Human PM approved a limited implementation slice to connect the existing Firebase Web app configuration through Vite environment variables, preserve local Auth/Firestore emulator defaults, configure Firebase Hosting for the Vite SPA, and update setup/continuity documentation.
 - Designated Firebase project: `expense-tracker-7d9dd`. User confirms no application currently uses it; Authentication, Cloud Firestore, and a Web app are already enabled. User supplied the Web app client configuration. These values are public browser-client configuration, not service-account credentials; do not add privileged credentials or commit a private `.env` file.
-- Firebase project resources have not been changed. No billing change or deployment is authorized by the implementation approval. Evaluation must remain on the free Spark plan and use synthetic data initially.
+- Firebase project resources have not been changed. Repository configuration is not a Hosting-site creation or deployment. No billing change or deployment is authorized by the implementation approval. Evaluation must remain on the free Spark plan and use synthetic data initially.
 - Approved deployment target is a personal evaluation Hosting site using the `develop` build only, after the implementation PR passes and the user separately authorizes deployment. Do not promote to `main` for this evaluation.
 - Working branch: `feature/firebase-hosting-evaluation`. The Firebase initialization characterization test verifies that supplied Vite Firebase configuration is used when the Auth emulator is explicitly disabled. It passed in routine CI run [43020771028](https://github.com/codeApprentice17/household-manager/actions/runs/43020771028); the existing initialization code already satisfies this requirement, so no production change is needed there. The same run passed all routine unit/static/build checks; emulator/browser jobs were correctly skipped on a feature-branch push.
-- The Firebase Hosting configuration test was run in GitHub Actions [43021060452](https://github.com/codeApprentice17/household-manager/actions/runs/43021060452) and produced the intended RED result: both new assertions failed because `firebase.json` has no Hosting `public` directory or SPA rewrite; the other 71 unit/component tests passed. This is a valid behavioral/configuration failure, not a harness or environment failure. The next GREEN change is limited to adding Hosting configuration for `dist` and the `/index.html` fallback.
+- The Firebase Hosting configuration test was run in GitHub Actions [43021060452](https://github.com/codeApprentice17/household-manager/actions/runs/43021060452) and produced the intended RED result: both new assertions failed because `firebase.json` had no Hosting `public` directory or SPA rewrite; the other 71 unit/component tests passed. This was a valid configuration failure, not a harness or environment failure.
+- GREEN configuration adds `firebase.json` Hosting settings for `dist/`, ignores repository/config files and dependencies, and rewrites all SPA routes to `/index.html`. `.env.example` contains only the supplied public client values needed by the current Auth/Firestore app. Local development continues to use emulators by default; with `.env.local` copied from the example, both emulators should be started using project ID `expense-tracker-7d9dd` to match the client config. README setup and source map are updated. Routine verification of this GREEN change is pending; Firebase Hosting site creation and deployment remain outside this implementation slice.
 
 ### Commit-level continuity requirement
 

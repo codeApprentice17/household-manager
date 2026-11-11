@@ -1,6 +1,6 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** Authentication, purchase creation, and history are merged into `develop`. PR #5 documentation synchronization was squash-merged as `a8fa057ae402eae17347de2b4b987117d1348b06`. The approved purchase edit/delete increment is implemented on `feature/purchase-edit-delete`; routine checks pass in run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385) (70 unit/component tests, TypeScript, approved production audit exception, browser-bundle verification, and build). Emulator integration and browser workflow tests for this increment remain pending PR verification.
+**Status:** Authentication, purchase creation, and history are merged into `develop`. PR #5 documentation synchronization is merged as `a8fa057ae402eae17347de2b4b987117d1348b06`. Purchase editing/deletion is implemented on `feature/purchase-edit-delete` in PR #6. Full PR verification run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) passed unit/static/build, 17 Firebase emulator integration/security tests, and two Playwright Chromium workflows. PR #6 remains open pending explicit Human PM merge authorization.
 **Current branch:** `feature/purchase-edit-delete` targeting `develop` (verify the live head before continuing).  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
@@ -198,7 +198,7 @@ This is an approved map, not an instruction to create every file or directory me
 
 ## 4. Initial test impact inventory
 
-This inventory began against an empty repository and is updated as assets are created. It now includes purchase validation, authentication and purchase component tests, Firebase initialization/state/access-gate tests, audit and browser-bundle policy tests, Auth/Firestore emulator integration, and Playwright Chromium workflows. The first browser workflow covers registration, purchase creation, cross-user history isolation, sign-out, and persisted-history restoration; the new feature workflow covers edit, cancel edit, update, delete confirmation, cancel deletion, and confirmed deletion. The feature's routine unit/static/build gate passes; emulator and browser verification remain pending the PR gate.
+This inventory began against an empty repository and is updated as assets are created. It now includes purchase validation, authentication and purchase component tests, Firebase initialization/state/access-gate tests, audit and browser-bundle policy tests, Auth/Firestore emulator integration, and Playwright Chromium workflows. The first browser workflow covers registration, purchase creation, cross-user history isolation, sign-out, and persisted-history restoration; the new feature workflow covers edit, cancel edit, update, delete confirmation, cancel deletion, and confirmed deletion. The full PR gate passed in run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778): 70 unit/component tests, 17 emulator integration/security tests, and two Playwright browser workflows.
 
 | Behavior / acceptance scope | Test or verification asset | Required action | Execution boundary |
 |---|---|---|---|
@@ -226,12 +226,12 @@ This inventory began against an empty repository and is updated as assets are cr
 | Sign back in and see own persisted record; second user cannot see first user's record | Playwright workflow + Firestore security-rule suite | PASS — browser test confirms isolation/persistence; Firestore rules suite passes | Playwright and emulator, PR |
 | Purchase update targets the selected user's existing document, preserves ID, and returns updated fields | `src/services/purchaseDataAccess.test.ts` | EXISTS — PASS (focused update test and failure propagation) | Unit, routine |
 | Purchase deletion targets the selected user's existing document and propagates failures | `src/services/purchaseDataAccess.test.ts` | EXISTS — PASS (focused delete test and failure propagation) | Unit, routine |
-| Owner can update/delete purchases; another user cannot update/delete another user's records | `tests/integration/firestore-security/firestoreRules.test.ts`; `tests/integration/purchases/purchaseDataAccess.test.ts` | Existing Rules coverage PASS; new service-level emulator tests added, PR verification pending | Firebase Emulator, PR |
+| Owner can update/delete purchases; another user cannot update/delete another user's records | `tests/integration/firestore-security/firestoreRules.test.ts`; `tests/integration/purchases/purchaseDataAccess.test.ts` | Existing Rules coverage PASS; new service-level emulator tests PASS in PR #6 run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) | Firebase Emulator, PR |
 | Edit mode loads values, reuses validation, and supports cancel | `src/screens/purchases/entry-form/PurchaseEntryForm.test.tsx` | EXISTS — PASS (edit initialization, validation, cancel) | Component, routine |
 | Successful edit updates existing history item and re-sorts; failed edit retains saved record and form values | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — PASS | Component, routine |
 | Delete requires confirmation; cancel leaves history unchanged; success removes only after persistence; failure retains item and reports error | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — PASS | Component, routine |
 | Delete confirmation keyboard access: initial focus and Escape-to-cancel | `src/screens/purchases/PurchasePage.test.tsx` | EXISTS — PASS | Component, routine |
-| Browser workflow edits, cancels, updates, cancels deletion, and confirms deletion | `tests/e2e/authentication-and-purchase.spec.ts` | ADDED — PR verification pending | Playwright + Firebase Emulator, PR |
+| Browser workflow edits, cancels, updates, cancels deletion, and confirms deletion | `tests/e2e/authentication-and-purchase.spec.ts` | PASS — second Playwright workflow in PR #6 run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) | Playwright + Firebase Emulator, PR |
 | Pinned Playwright dependency/lockfile, browser config, TypeScript inclusion, and PR browser job | `package.json`, `package-lock.json`, `playwright.config.ts`, `.github/workflows/ci.yml` | PASS — `npm ci`, typecheck, and browser CI | PR CI |
 | Root onboarding, actual commands, module map, workflow walkthrough | `README.md` | UPDATED — workflow and CI commands documented | Review on branch |
 
@@ -253,7 +253,7 @@ With the module decomposition approved:
 10. COMPLETED — added pinned Playwright `1.65.0`, its lockfile entries, browser configuration, and a PR-only browser workflow job that starts isolated Firebase emulators.
 11. COMPLETED — synchronized the README and project context handoff.
 12. COMPLETED — opened regular PR [#2](https://github.com/codeApprentice17/household-manager/pull/2) targeting `develop`; all three PR CI jobs passed and the PR was squash-merged after explicit Human PM authorization.
-13. COMPLETED — implemented purchase update/delete data access, Add/Edit form mode, screen edit/delete behavior, accessible confirmation focus and Escape handling, emulator-backed service tests, and Playwright edit/delete workflow on `feature/purchase-edit-delete`. Routine verification passed in run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385). The new emulator and browser suites await PR verification.
+13. COMPLETED — implemented purchase update/delete data access, Add/Edit form mode, screen edit/delete behavior, accessible confirmation focus and Escape handling, emulator-backed service tests, and Playwright edit/delete workflow on `feature/purchase-edit-delete`. Routine verification passed in run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385); the full PR gate subsequently passed in run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778).
 
 Do not create a Firebase production project, configure paid services, deploy, or promote to `main` as part of this sequence without the required explicit authorization.
 
@@ -302,15 +302,14 @@ After reviewing the current Firebase release and dependency tree, the Human PM e
 - Production deployment: not configured and not attempted.
 
 
-## 8. Current repository checkpoint — 2026-11-10
+## 8. Current repository checkpoint — 2026-11-11
 
-This checkpoint supersedes older baseline statements above where they describe the repository before PR #5 and the current feature branch.
+This checkpoint supersedes older baseline statements above where they describe the repository before PR #5 and PR #6.
 
 - **Current `develop` head:** `a8fa057ae402eae17347de2b4b987117d1348b06` (PR #5 squash merge).
-- **Current feature branch:** `feature/purchase-edit-delete`, targeting `develop`; verify the live head on GitHub before relying on the recorded SHA.
-- **Feature implementation:** purchase update/delete service methods, shared Add/Edit form, screen state/history behavior, accessible confirmation dialog, emulator service tests, and Playwright edit/delete workflow are present on the feature branch.
-- **Routine verification:** run [42927217385](https://github.com/codeApprentice17/household-manager/actions/runs/42927217385) passed 70 unit/component tests, TypeScript, production audit with the approved `ACCEPTED-EXCEPTION`, Firebase browser-bundle verification, and production build.
-- **PR-only verification still required:** new emulator-backed owner update/delete and cross-user service tests, plus the Playwright edit/delete workflow. These tests have not yet run for this feature increment.
+- **Current feature branch:** `feature/purchase-edit-delete`, targeting `develop`; PR [#6](https://github.com/codeApprentice17/household-manager/pull/6) is open and not merged.
+- **Full PR verification:** run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) passed all three jobs: 70 unit/component tests and static/build checks; 17 Firebase emulator integration/security tests; and two Playwright Chromium browser workflows.
+- **Feature behavior:** purchase update/delete service methods, shared Add/Edit form, screen state/history behavior, accessible confirmation dialog, emulator service tests, and Playwright edit/delete workflow passed verification.
 - **Branch enforcement:** branch protection is intentionally disabled; procedural PR verification, review, and explicit Human PM merge authorization are the approved controls.
 - **Security/deployment:** the narrowly accepted Firebase Firestore/gRPC production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, not clean. No real Firebase project, production credentials, hosting configuration, billing, or deployment is configured or authorized.
-- **Next action:** open a regular PR to `develop` after routine checks pass; inspect all three PR jobs, resolve failures, and request explicit Human PM merge authorization. Do not merge without it.
+- **Next action:** obtain explicit Human PM approval before squash-merging PR #6. After merge, verify the `develop` head and post-merge routine workflow.

@@ -2,12 +2,12 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-11, after PR #6 merged into `develop` and post-merge routine verification passed. Verify GitHub before relying on the recorded state.
+**Current checkpoint:** 2026-11-11, Firebase evaluation project designated and web app configuration supplied; `feature/firebase-hosting-evaluation` is in the test-first configuration stage. Verify GitHub before relying on the recorded state.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** Authentication, purchase creation/history, and the approved purchase edit/delete increment are merged into `develop`. PR #6 full verification and post-merge routine checks passed. No real Firebase project or deployment is configured.
+- **Status:** Authentication, purchase creation/history, and purchase edit/delete are merged into `develop`. The user designated Firebase project `expense-tracker-7d9dd` for a personal evaluation deployment, confirmed no app currently uses it, and confirmed Firebase Authentication, Cloud Firestore, and a Web app are enabled. Client configuration has been supplied but is not yet connected in the repository. No Hosting configuration, Firebase resource changes, or deployment has been made.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -20,6 +20,14 @@
 4. Continue as **PM / SWE**, follow strict TDD, and obtain explicit Human PM approval for material scope, architecture, cost, merge, or release decisions.
 5. Open a regular (non-draft) PR to `develop` when the approved slice is tentatively ready: implementation, focused tests, documentation, and `PROJECT-CONTEXT.md` are current and routine checks pass. The PR triggers full PR verification; passing checks and explicit Human PM merge authorization remain mandatory. Only `develop` can later be promoted to `main`.
 6. Do not create a real Firebase project, configure billing, or deploy without explicit approval.
+
+### Current work — Firebase evaluation hosting
+
+- Human PM approved a limited implementation slice to connect the existing Firebase Web app configuration through Vite environment variables, preserve local Auth emulator defaults, configure Firebase Hosting for the Vite SPA, and update setup/continuity documentation.
+- Designated Firebase project: `expense-tracker-7d9dd`. User confirms no application currently uses it; Authentication, Cloud Firestore, and a Web app are already enabled. User supplied the Web app client configuration. These values are public browser-client configuration, not service-account credentials; do not add privileged credentials or commit a private `.env` file.
+- Firebase project resources have not been changed. No billing change or deployment is authorized by the implementation approval. Evaluation must remain on the free Spark plan and use synthetic data initially.
+- Approved deployment target is a personal evaluation Hosting site using the `develop` build only, after the implementation PR passes and the user separately authorizes deployment. Do not promote to `main` for this evaluation.
+- Working branch: `feature/firebase-hosting-evaluation`. The first test-first change adds coverage that supplied Vite Firebase configuration is used when the local Auth emulator is explicitly disabled. The test has been authored; its RED execution is pending. No production implementation has been changed.
 
 ### Commit-level continuity requirement
 

@@ -108,3 +108,17 @@ describe("Deployment documentation and generated credentials", () => {
     expect(gitignore).toContain("gha-creds-*.json");
   });
 });
+
+describe("Fail-closed CI evidence selection", () => {
+  it("rejects deployment if the newest CI run is not completed successfully", () => {
+    const workflow = readFileSync(
+      fileURLToPath(new URL("../../.github/workflows/deploy-firebase-hosting.yml", import.meta.url)),
+      "utf8",
+    );
+
+    expect(workflow).toContain("const latestRun = runs.workflow_runs");
+    expect(workflow).toContain("latestRun.status !== 'completed'");
+    expect(workflow).toContain("latestRun.conclusion !== 'success'");
+    expect(workflow).not.toContain("successfulRuns");
+  });
+});

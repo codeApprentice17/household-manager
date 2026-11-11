@@ -2,7 +2,7 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-11, implementing the approved GitHub Actions Firebase Hosting deployment workflow on `feature/github-actions-firebase-deployment`, based on `develop` at `017a61303018b403e8126ba345106c6d719367b4`. TDD RED policy tests were added first; the GREEN workflow, least-privilege OIDC setup script, README, and this context update are now prepared in the implementation commit. Verify GitHub CI and the PR before relying on this state.
+**Current checkpoint:** 2026-11-11, correcting the TDD sequence for the fail-closed GitHub Actions CI-evidence safeguard. The regression test is being isolated in a test-only RED commit on `feature/github-actions-firebase-deployment`; implementation follows in a separate GREEN commit. No merge, Google Cloud IAM setup, or deployment has occurred.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager

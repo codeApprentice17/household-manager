@@ -2,6 +2,9 @@
 
 ## Project identity
 
+**2026-11-11 browser-runner setup correction (GREEN):** RED commit `913d1288255a7b39e6c953b998579c4385bd1896` added the Chromium-install regression test and failed as expected in routine CI run [43059515980](https://github.com/codeApprentice17/household-manager/actions/runs/43059515980): 82 tests passed, and the new assertion failed because the workflow still invoked `playwright install --with-deps`. The GREEN change replaces that command with `npx playwright install chromium`, avoiding apt-based OS package installation while retaining the complete Playwright browser workflow. No tests are skipped or weakened. Full PR checks must verify the browser job now runs successfully. No Firebase resources, IAM, or deployment behavior are changed.
+
+
 **2026-11-11 browser-runner setup correction (RED):** The Browser workflow job failed twice at `npx playwright install --with-deps chromium`, before Playwright tests started. Both attempts show DNS resolution failures for Ubuntu package mirrors while apt attempted to install optional font packages; unit/static and Firebase emulator jobs passed. Human PM approved replacing this unnecessary OS-package installation with Playwright's Chromium-only installation while retaining all browser tests. This RED commit adds a component regression test requiring `npx playwright install chromium` and forbidding `playwright install --with-deps`; the workflow has not yet been changed. Expected result: the new test fails against the current workflow. No application code, test coverage, Firebase resources, IAM, or deployment behavior is changed.
 
 

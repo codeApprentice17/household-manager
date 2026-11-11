@@ -82,3 +82,25 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("GCP_SERVICE_ACCOUNT");
   });
 });
+
+describe("Deployment documentation and generated credentials", () => {
+  it("documents the approved automatic evaluation release without contradicting its authorization", () => {
+    const readme = readFileSync(
+      fileURLToPath(new URL("../../README.md", import.meta.url)),
+      "utf8",
+    );
+
+    expect(readme).toContain("approved automatic evaluation deployment");
+    expect(readme).not.toContain("No deployment has been authorized");
+    expect(readme).toContain("documentation-only PRs are ignored");
+  });
+
+  it("ignores the temporary credentials file created by Google authentication", () => {
+    const gitignore = readFileSync(
+      fileURLToPath(new URL("../../.gitignore", import.meta.url)),
+      "utf8",
+    );
+
+    expect(gitignore).toContain("gha-creds-*.json");
+  });
+});

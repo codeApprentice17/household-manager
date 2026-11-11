@@ -72,7 +72,7 @@ npm --prefix tools/firebase-emulator exec -- firebase emulators:start --only aut
 npm run dev
 ```
 
-A production Vite build does not connect to the local emulators. The repository's `firebase.json` serves the `dist/` build and rewrites application routes to `/index.html`. This is repository-side Hosting configuration only; it does not create or configure a Hosting site in Firebase and does not deploy the application. No deployment has been authorized or performed. Do not set `VITE_USE_FIREBASE_EMULATOR=false` in local development unless you deliberately intend to connect to live Firebase services.
+A production Vite build does not connect to the local emulators. The repository's `firebase.json` serves the `dist/` build and rewrites application routes to `/index.html`. This repository-side configuration does not itself create or configure a Hosting site or deploy the application; the approved automatic evaluation deployment is described below. No Hosting release has been deployed yet. Do not set `VITE_USE_FIREBASE_EMULATOR=false` in local development unless you deliberately intend to connect to live Firebase services.
 
 ### Automatic Firebase Hosting deployment
 

@@ -20,7 +20,14 @@ gcloud auth list --filter=status:ACTIVE --format='value(account)' | grep -q . ||
 }
 
 gcloud config set project "$PROJECT_ID" >/dev/null
-gcloud services enable iamcredentials.googleapis.com sts.googleapis.com firebasehosting.googleapis.com --project "$PROJECT_ID"
+gcloud services enable \
+  iam.googleapis.com \
+  cloudresourcemanager.googleapis.com \
+  iamcredentials.googleapis.com \
+  serviceusage.googleapis.com \
+  sts.googleapis.com \
+  firebasehosting.googleapis.com \
+  --project "$PROJECT_ID"
 
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
 SERVICE_ACCOUNT_EMAIL="${SERVICE_ACCOUNT_ID}@${PROJECT_ID}.iam.gserviceaccount.com"

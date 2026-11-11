@@ -74,6 +74,10 @@ describe("GitHub OIDC setup script", () => {
       "utf8",
     );
 
+    expect(script).toContain("iam.googleapis.com");
+    expect(script).toContain("cloudresourcemanager.googleapis.com");
+    expect(script).toContain("iamcredentials.googleapis.com");
+    expect(script).toContain("sts.googleapis.com");
     expect(script).toContain("roles/firebasehosting.admin");
     expect(script).toContain("roles/serviceusage.serviceUsageConsumer");
     expect(script).not.toContain("roles/editor");

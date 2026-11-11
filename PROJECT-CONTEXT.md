@@ -2,6 +2,9 @@
 
 ## Project identity
 
+**2026-11-11 browser-runner setup correction (RED):** The Browser workflow job failed twice at `npx playwright install --with-deps chromium`, before Playwright tests started. Both attempts show DNS resolution failures for Ubuntu package mirrors while apt attempted to install optional font packages; unit/static and Firebase emulator jobs passed. Human PM approved replacing this unnecessary OS-package installation with Playwright's Chromium-only installation while retaining all browser tests. This RED commit adds a component regression test requiring `npx playwright install chromium` and forbidding `playwright install --with-deps`; the workflow has not yet been changed. Expected result: the new test fails against the current workflow. No application code, test coverage, Firebase resources, IAM, or deployment behavior is changed.
+
+
 **Current checkpoint:** 2026-11-11, the fail-closed CI-evidence safeguard now follows strict TDD. RED commit `de9253427bf6e8091a90ed66e391e5eb8095402d` added the regression test and produced the expected unit/component-test failure in GitHub Actions run [43048895967](https://github.com/codeApprentice17/household-manager/actions/runs/43048895967). This GREEN commit updates the deployment workflow to reject any newest CI run that is incomplete or unsuccessful. The PR remains unmerged; no Google Cloud IAM setup or deployment has occurred.
 
 - **Repository:** `codeApprentice17/household-manager`

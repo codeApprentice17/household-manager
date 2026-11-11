@@ -1,7 +1,7 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
-**Status:** Authentication, purchase creation, and history are merged into `develop`. PR #5 documentation synchronization is merged as `a8fa057ae402eae17347de2b4b987117d1348b06`. Purchase editing/deletion is implemented on `feature/purchase-edit-delete` in PR #6. Full PR verification run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) passed unit/static/build, 17 Firebase emulator integration/security tests, and two Playwright Chromium workflows. PR #6 remains open pending explicit Human PM merge authorization.
-**Current branch:** `feature/purchase-edit-delete` targeting `develop` (verify the live head before continuing).  
+**Status:** Authentication, purchase creation/history, and purchase editing/deletion are merged into `develop`. PR #6 was squash-merged as `31f2effb1565a9091ffbce867e01f535fac669ea`. Full PR verification run [42928342528](https://github.com/codeApprentice17/household-manager/actions/runs/42928342528) passed 70 unit/component tests and static/build checks, 17 Firebase emulator integration/security tests, and two Playwright Chromium browser workflows. Post-merge routine run [42928787821](https://github.com/codeApprentice17/household-manager/actions/runs/42928787821) also passed.
+**Current branch:** `develop` at the last verified head above (verify the live head before continuing).  
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
 ## 1. Baseline conformance review
@@ -306,10 +306,10 @@ After reviewing the current Firebase release and dependency tree, the Human PM e
 
 This checkpoint supersedes older baseline statements above where they describe the repository before PR #5 and PR #6.
 
-- **Current `develop` head:** `a8fa057ae402eae17347de2b4b987117d1348b06` (PR #5 squash merge).
-- **Current feature branch:** `feature/purchase-edit-delete`, targeting `develop`; PR [#6](https://github.com/codeApprentice17/household-manager/pull/6) is open and not merged.
-- **Full PR verification:** run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) passed all three jobs: 70 unit/component tests and static/build checks; 17 Firebase emulator integration/security tests; and two Playwright Chromium browser workflows.
-- **Feature behavior:** purchase update/delete service methods, shared Add/Edit form, screen state/history behavior, accessible confirmation dialog, emulator service tests, and Playwright edit/delete workflow passed verification.
+- **Current `develop` head:** `31f2effb1565a9091ffbce867e01f535fac669ea` (PR #6 squash merge).
+- **Merged scope:** authentication, purchase creation/history, and purchase editing/deletion.
+- **Full PR verification:** run [42928342528](https://github.com/codeApprentice17/household-manager/actions/runs/42928342528) passed all three jobs: 70 unit/component tests and static/build checks; 17 Firebase emulator integration/security tests; and two Playwright Chromium browser workflows.
+- **Post-merge routine verification:** run [42928787821](https://github.com/codeApprentice17/household-manager/actions/runs/42928787821) passed unit/component tests, TypeScript, dependency audit with the approved exception, Firebase browser-bundle verification, and production build. Emulator/browser jobs were correctly skipped on push after passing in the PR gate.
 - **Branch enforcement:** branch protection is intentionally disabled; procedural PR verification, review, and explicit Human PM merge authorization are the approved controls.
 - **Security/deployment:** the narrowly accepted Firebase Firestore/gRPC production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, not clean. No real Firebase project, production credentials, hosting configuration, billing, or deployment is configured or authorized.
-- **Next action:** obtain explicit Human PM approval before squash-merging PR #6. After merge, verify the `develop` head and post-merge routine workflow.
+- **Next action:** continue from `develop` on a fresh branch after the Human PM confirms the next project priority. No promotion to `main`, real Firebase setup, billing, or deployment is authorized.

@@ -2,12 +2,12 @@
 
 ## Project identity
 
-**Current checkpoint:** 2026-11-11, after PR #6 full verification passed for purchase editing/deletion. The PR remains open pending explicit Human PM merge authorization; verify GitHub before relying on the recorded state.
+**Current checkpoint:** 2026-11-11, after PR #6 merged into `develop` and post-merge routine verification passed. Verify GitHub before relying on the recorded state.
 
 - **Repository:** `codeApprentice17/household-manager`
 - **Product:** Household Manager
 - **Current release scope:** V1
-- **Status:** The authentication and purchase creation/history first slice is delivered on `develop`; PR #5 documentation synchronization is merged. The approved purchase edit/delete increment is implemented on `feature/purchase-edit-delete`; PR #6's full unit/static/build, emulator integration/security, and browser workflow gate passed. The PR awaits explicit Human PM squash-merge authorization. No real Firebase project or deployment is configured.
+- **Status:** Authentication, purchase creation/history, and the approved purchase edit/delete increment are merged into `develop`. PR #6 full verification and post-merge routine checks passed. No real Firebase project or deployment is configured.
 - **Governance:** Governed by `codeApprentice17/personal-ai-organization`. The current written AI Organization standards are authoritative unless the Human PM explicitly approves a documented project-specific deviation.
 
 ## Cross-chat project handoff
@@ -30,22 +30,21 @@
 - This is currently a **procedural project requirement**. No CI check has been verified that enforces the context-file update in every individual commit; do not claim automated enforcement.
 - This project-level rule operationalizes the AI Organization's persistent continuity requirement more strictly. It does not amend the organization-wide standard.
 
-### Resume checkpoint — 2026-11-11 (PR #6 full verification passed; awaiting merge authorization)
+### Resume checkpoint — 2026-11-11 (PR #6 merged; post-merge verification passed)
 
 - Repository: `codeApprentice17/household-manager`.
-- Current `develop` head: `a8fa057ae402eae17347de2b4b987117d1348b06`, the squash-merge commit for PR #5.
-- Current feature branch: `feature/purchase-edit-delete`, targeting `develop`. Its implementation head before this documentation evidence update was `ea76f322caaac659c790a7274e4108c9d3cbd705`.
-- PR #6 ([purchase editing and deletion](https://github.com/codeApprentice17/household-manager/pull/6)) is open and not merged. The full PR verification run [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778) passed all three jobs:
+- Current `develop` head: `31f2effb1565a9091ffbce867e01f535fac669ea`, the squash-merge commit for PR #6.
+- PR #6 ([purchase editing and deletion](https://github.com/codeApprentice17/household-manager/pull/6)) is merged. Full PR verification run [42928342528](https://github.com/codeApprentice17/household-manager/actions/runs/42928342528) passed all three jobs:
   - Unit/static/build: 70 unit/component tests, TypeScript, production audit with the approved `ACCEPTED-EXCEPTION`, Firebase Auth browser-bundle verification, and production build — PASS.
-  - Firebase emulator integration/security: 17 tests across three files — PASS. This includes owner update/delete and cross-user denial through the service methods; existing Security Rules coverage remains unchanged.
-  - Playwright Chromium: two browser workflows — PASS. The new workflow covers edit, cancel edit, update, delete confirmation, cancel deletion, and confirmed deletion.
-- The approved edit/delete business flows and technical decomposition are implemented: edit loads existing values, reuses validation, updates the same document ID, re-sorts history after persistence succeeds, preserves edits on failure, and supports cancel. Delete uses an accessible confirmation dialog identifying the item, removes history only after persistence succeeds, retains the record on failure, moves initial focus to Cancel, and supports Escape-to-cancel.
+  - Firebase emulator integration/security: 17 tests across three files — PASS, including owner update/delete and cross-user denial through service methods.
+  - Playwright Chromium: two browser workflows — PASS, including edit, cancel edit, update, delete confirmation, cancel deletion, and confirmed deletion.
+- Post-merge push run [42928787821](https://github.com/codeApprentice17/household-manager/actions/runs/42928787821) passed all routine jobs: 70 unit/component tests, TypeScript, production audit with the accepted exception, Firebase browser-bundle verification, and production build. Emulator/browser jobs were correctly skipped on push because they passed in the PR gate.
+- Approved feature behavior is now merged: edit loads existing values, reuses validation, updates the same document ID, re-sorts history after persistence succeeds, preserves edits on failure, and supports cancel. Delete uses an accessible confirmation dialog identifying the item, removes history only after persistence succeeds, retains the record on failure, moves initial focus to Cancel, and supports Escape-to-cancel.
 - Data access uses Firestore `doc` + `updateDoc` and `doc` + `deleteDoc`; update returns the existing ID with validated fields after successful persistence. Both operations propagate failures. No read-after-write or new dependency is introduced.
 - `firestore.rules` is unchanged; existing rules enforce owner-only update/delete and valid purchase data.
-- Strict TDD RED/GREEN evidence for service, form, screen, and dialog behavior is recorded above in the preceding checkpoint history and preserved in the branch commits.
-- This documentation evidence update changes only `PROJECT-CONTEXT.md`, README, and the readiness/test-impact plan. It will trigger a fresh routine and PR verification run; the successful full PR gate above is on the immediately preceding implementation/documentation head.
 - The production dependency exception remains active and must be reported as `ACCEPTED-EXCEPTION`, never as a clean audit.
-- No real Firebase project, production credentials, hosting configuration, billing, deployment, or promotion to `main` is authorized. PR #6 has not been merged; explicit Human PM squash-merge approval is still required.
+- No real Firebase project, production credentials, hosting configuration, billing, deployment, or promotion to `main` is authorized.
+- This documentation-only follow-up synchronizes the handoff with the completed merge; it does not change application code or feature scope.
 ## Purpose
 
 Household Manager V1 provides an authenticated user with a simple application for recording and managing household purchase history.
@@ -257,17 +256,16 @@ After a fresh dependency review, the Human PM explicitly approved promoting the 
 
 ### Remaining work and constraints
 
-- Purchase editing and deletion are implemented on `feature/purchase-edit-delete`; PR #6's full verification gate passed 70 unit/component tests, 17 emulator integration/security tests, and two Playwright browser workflows. Explicit Human PM merge authorization is the remaining project decision.
+- Purchase editing and deletion are merged into `develop` through PR #6; full PR verification and post-merge routine checks passed.
 - Real Firebase project setup, hosting configuration, staging verification, and deployment remain separate approval checkpoints.
 - GitHub branch protection remains intentionally disabled; procedural PR verification and explicit Human PM merge authorization are the approved controls.
 - The old feature branches remain on GitHub. Do not reuse or delete them without a separate decision; `feature/verify-signout-red` is retained as historical RED evidence.
 
 ### Next work
 
-1. Review [PR #6](https://github.com/codeApprentice17/household-manager/pull/6) and the full verification result [42927822778](https://github.com/codeApprentice17/household-manager/actions/runs/42927822778).
-2. Obtain explicit Human PM authorization before squash-merging PR #6 into `develop`. Do not infer approval from the passing checks or this handoff.
-3. After merge, verify the resulting `develop` head and post-merge routine workflow; do not promote to `main` without separate release authorization.
-4. Do not create a real Firebase project, configure billing, or deploy without separate explicit approval.
+1. Continue from the current `develop` head on a fresh short-lived branch targeting `develop`; do not resume merged feature branches.
+2. Identify the next V1 requirement or project priority with the Human PM before beginning a new implementation increment.
+3. Do not promote to `main`, create a real Firebase project, configure billing, or deploy without separate explicit approval.
 
 ## Decision authority and collaboration
 

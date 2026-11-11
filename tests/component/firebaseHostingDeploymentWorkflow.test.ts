@@ -33,8 +33,9 @@ describe("Firebase Hosting deployment workflow", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toMatch(/id-token:\s*write/);
-    expect(workflow).toContain("google-github-actions/auth@v2");
+    expect(workflow).toContain("google-github-actions/auth@v3");
     expect(workflow).toContain("workload_identity_provider");
+    expect(workflow).toContain("actions/checkout@v7");
     expect(workflow).toContain("service_account");
     expect(workflow).not.toMatch(/service-account-key|FIREBASE_TOKEN/);
     expect(workflow).toContain("--only hosting");

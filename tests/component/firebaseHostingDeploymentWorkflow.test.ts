@@ -92,7 +92,7 @@ describe("Deployment documentation and generated credentials", () => {
 
     expect(readme).toContain("approved automatic evaluation deployment");
     expect(readme).not.toContain("No deployment has been authorized");
-    expect(readme).toContain("documentation-only PRs are ignored");
+    expect(readme).toMatch(/documentation-only PRs are ignored/i);
   });
 
   it("ignores the temporary credentials file created by Google authentication", () => {

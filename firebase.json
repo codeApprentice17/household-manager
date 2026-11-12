@@ -15,6 +15,7 @@
     "singleProjectMode": true
   },
   "hosting": {
+    "site": "householdmanager",
     "public": "dist",
     "ignore": [
       "firebase.json",

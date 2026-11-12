@@ -29,7 +29,8 @@ describe("Firebase Hosting deployment workflow", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
-    expect(workflow).toContain("pullRequest.base.ref === 'main'");
+    expect(workflow).toContain("candidate.base.ref === 'main'");
+    expect(workflow).toContain("candidate.merge_commit_sha === context.sha");
     expect(workflow).toContain("pullRequest.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
@@ -127,7 +128,7 @@ describe("Firebase Hosting site selection", () => {
 });
 
 describe("Deployment documentation and generated credentials", () => {
-  it("documents the approved automatic evaluation release without contradicting its authorization", () => {
+  it("documents the approved automatic production release without contradicting its authorization", () => {
     const readme = readFileSync(
       fileURLToPath(new URL("../../README.md", import.meta.url)),
       "utf8",
@@ -135,7 +136,7 @@ describe("Deployment documentation and generated credentials", () => {
 
     expect(readme).toContain("approved automatic production deployment");
     expect(readme).not.toContain("No deployment has been authorized");
-    expect(readme).toMatch(/merged into `main`/i);
+    expect(readme).toMatch(/promotion PR reaches `main`/i);
     expect(readme).toMatch(/production deployment/i);
     expect(readme).toContain("https://householdmanager.web.app");
     expect(readme).toContain("Firestore Security Rules");

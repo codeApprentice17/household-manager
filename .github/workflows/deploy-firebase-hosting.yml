@@ -73,7 +73,7 @@ jobs:
             core.info(`Verified all three required PR CI jobs in run ${run.html_url} for ${headSha}.`);
 
   deploy:
-    name: Deploy evaluation Hosting
+    name: Deploy evaluation Hosting and Firestore Rules
     needs: verify-merged-pr
     if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'develop'
     runs-on: ubuntu-latest
@@ -111,12 +111,12 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
-      - name: Deploy Firebase Hosting only
+      - name: Deploy Firebase Hosting and Firestore rules
         env:
           FIREBASE_PROJECT_ID: expense-tracker-7d9dd
         run: |
           tools/firebase-emulator/node_modules/.bin/firebase deploy \
-            --only hosting \
+            --only hosting,firestore:rules \
             --project "$FIREBASE_PROJECT_ID" \
             --non-interactive
 
@@ -133,4 +133,5 @@ jobs:
             echo "- Commit: `$GITHUB_SHA`"
             echo "- URL: $site_url"
             echo "- Hosting smoke check: PASS"
+            echo "- Firestore Security Rules deployment: PASS"
           } >> "$GITHUB_STEP_SUMMARY"

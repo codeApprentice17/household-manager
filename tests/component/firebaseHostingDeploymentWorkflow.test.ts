@@ -39,7 +39,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("listJobsForWorkflowRun");
   });
 
-  it("uses OIDC and limits deployment to Firebase Hosting", () => {
+  it("uses OIDC and limits deployment to Firebase Hosting and Firestore rules", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toMatch(/id-token:\s*write/);
@@ -48,7 +48,8 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("actions/checkout@v7");
     expect(workflow).toContain("service_account");
     expect(workflow).not.toMatch(/service-account-key|FIREBASE_TOKEN/);
-    expect(workflow).toContain("--only hosting");
+    expect(workflow).toContain("--only hosting,firestore:rules");
+    expect(workflow).toContain("Deploy Firebase Hosting and Firestore rules");
     expect(workflow).toContain("expense-tracker-7d9dd");
     expect(workflow).toContain(".env.example");
   });
@@ -78,7 +79,7 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("roles/iam.workloadIdentityUser");
   });
 
-  it("grants Hosting-only deployment permissions without broad project roles or keys", () => {
+  it("grants only the Hosting and Firebase Rules deployment permissions without broad project roles or keys", () => {
     const script = readFileSync(
       fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
       "utf8",
@@ -88,7 +89,10 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("cloudresourcemanager.googleapis.com");
     expect(script).toContain("iamcredentials.googleapis.com");
     expect(script).toContain("sts.googleapis.com");
+    expect(script).toContain("firebasehosting.googleapis.com");
+    expect(script).toContain("firebaserules.googleapis.com");
     expect(script).toContain("roles/firebasehosting.admin");
+    expect(script).toContain("roles/firebaserules.admin");
     expect(script).toContain("roles/serviceusage.serviceUsageConsumer");
     expect(script).not.toContain("roles/editor");
     expect(script).not.toContain("service-account-key");
@@ -107,6 +111,9 @@ describe("Deployment documentation and generated credentials", () => {
     expect(readme).toContain("approved automatic evaluation deployment");
     expect(readme).not.toContain("No deployment has been authorized");
     expect(readme).toMatch(/documentation-only PRs are ignored/i);
+    expect(readme).toContain("Firestore Security Rules");
+    expect(readme).toContain("roles/firebaserules.admin");
+    expect(readme).toContain("firestore:rules");
   });
 
   it("ignores the temporary credentials file created by Google authentication", () => {

@@ -17,21 +17,22 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).not.toContain("playwright install --with-deps");
   });
 
-  it("runs only for merged pull requests to develop and ignores documentation-only changes", () => {
+  it("deploys production only when a commit reaches main", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toMatch(/pull_request:\s*\n\s+types:\s*\[closed\]/);
-    expect(workflow).toMatch(/branches:\s*\n\s+- develop/);
-    expect(workflow).toMatch(/paths-ignore:/);
-    expect(workflow).toMatch(/'\*\*\/\*.md'/);
-    expect(workflow).toMatch(/'docs\/\*\*'/);
-    expect(workflow).not.toMatch(/^\s+push:/m);
+    expect(workflow).toMatch(/push:\s*\n\s+branches:\s*\n\s+- main/);
+    expect(workflow).not.toMatch(/^\s+pull_request:/m);
+    expect(workflow).not.toMatch(/^\s+- develop$/m);
   });
 
-  it("requires the merged PR's complete successful CI evidence before deployment", () => {
+  it("requires a merged PR to main and complete successful CI evidence for its exact head", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toMatch(/pull_request\.merged\s*==\s*true/);
+    expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
+    expect(workflow).toContain("candidate.base.ref === 'main'");
+    expect(workflow).toContain("candidate.merge_commit_sha === context.sha");
+    expect(workflow).toContain("candidate.merged_at");
+    expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
     expect(workflow).toContain("Firebase emulator integration tests");
     expect(workflow).toContain("Browser workflow tests");
@@ -65,7 +66,7 @@ describe("Firebase Hosting deployment workflow", () => {
 });
 
 describe("GitHub OIDC setup script", () => {
-  it("restricts federation to this repository's develop branch", () => {
+  it("restricts federation to this repository's production deployment on main", () => {
     const script = readFileSync(
       fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
       "utf8",
@@ -73,9 +74,9 @@ describe("GitHub OIDC setup script", () => {
 
     expect(script).toContain("attribute.repository_id == '${REPOSITORY_ID}'");
     expect(script).toContain("attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}'");
-    expect(script).toContain("attribute.ref == 'refs/heads/develop'");
-    expect(script).toContain("attribute.event_name == 'pull_request'");
-    expect(script).toContain("attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/develop'");
+    expect(script).toContain("attribute.ref == 'refs/heads/main'");
+    expect(script).toContain("attribute.event_name == 'push'");
+    expect(script).toContain("attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/main'");
     expect(script).toContain("attribute.repository_id/${REPOSITORY_ID}");
     expect(script).toContain("roles/iam.workloadIdentityUser");
   });
@@ -102,6 +103,20 @@ describe("GitHub OIDC setup script", () => {
   });
 });
 
+describe("Pull request verification coverage", () => {
+  it("runs the full PR verification suite for promotion PRs targeting main", () => {
+    const workflow = readFileSync(
+      fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
+      "utf8",
+    );
+
+    expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
+    expect(workflow).toContain("if: github.event_name == 'pull_request'");
+    expect(workflow).toContain("Firebase emulator integration tests");
+    expect(workflow).toContain("Browser workflow tests");
+  });
+});
+
 describe("Firebase Hosting site selection", () => {
   it("binds the app to the householdmanager Hosting site", () => {
     const firebaseConfig = JSON.parse(
@@ -113,15 +128,16 @@ describe("Firebase Hosting site selection", () => {
 });
 
 describe("Deployment documentation and generated credentials", () => {
-  it("documents the approved automatic evaluation release without contradicting its authorization", () => {
+  it("documents the approved automatic production release without contradicting its authorization", () => {
     const readme = readFileSync(
       fileURLToPath(new URL("../../README.md", import.meta.url)),
       "utf8",
     );
 
-    expect(readme).toContain("approved automatic evaluation deployment");
+    expect(readme).toContain("approved automatic production deployment");
     expect(readme).not.toContain("No deployment has been authorized");
-    expect(readme).toMatch(/documentation-only PRs are ignored/i);
+    expect(readme).toMatch(/promotion PR reaches `main`/i);
+    expect(readme).toMatch(/production deployment/i);
     expect(readme).toContain("https://householdmanager.web.app");
     expect(readme).toContain("Firestore Security Rules");
     expect(readme).toContain("roles/firebaserules.admin");

@@ -1,5 +1,8 @@
 # Household Manager — Project Context
 
+
+**2026-11-11 Firestore Rules deployment automation (RED):** Human PM approved extending the existing merged-PR deployment workflow so it deploys the repository's tested Firestore Security Rules alongside Firebase Hosting. This RED commit adds component assertions requiring the combined `--only hosting,firestore:rules` scope, the Firebase Rules API enablement and `roles/firebaserules.admin` grant in the repeatable OIDC setup script, and matching README documentation. The current implementation remains Hosting-only, so these focused assertions are expected to fail. No production IAM, Firebase Rules, Firestore data, billing, or deployment behavior is changed in this RED commit. The subsequent GREEN commit must make the smallest implementation/documentation change and record fresh verification.
+
 ## Project identity
 
 **2026-11-11 browser-runner setup correction (GREEN):** RED commit `913d1288255a7b39e6c953b998579c4385bd1896` added the Chromium-install regression test and failed as expected in routine CI run [43059515980](https://github.com/codeApprentice17/household-manager/actions/runs/43059515980): 82 tests passed, and the new assertion failed because the workflow still invoked `playwright install --with-deps`. The GREEN change replaces that command with `npx playwright install chromium`, avoiding apt-based OS package installation while retaining the complete Playwright browser workflow. No tests are skipped or weakened. Full PR checks must verify the browser job now runs successfully. No Firebase resources, IAM, or deployment behavior are changed.

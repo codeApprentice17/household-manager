@@ -72,7 +72,24 @@ npm --prefix tools/firebase-emulator exec -- firebase emulators:start --only aut
 npm run dev
 ```
 
-A production Vite build does not connect to the local emulators. The repository's `firebase.json` serves the `dist/` build and rewrites application routes to `/index.html`. This is repository-side Hosting configuration only; it does not create or configure a Hosting site in Firebase and does not deploy the application. No deployment has been authorized or performed. Do not set `VITE_USE_FIREBASE_EMULATOR=false` in local development unless you deliberately intend to connect to live Firebase services.
+A production Vite build does not connect to the local emulators. The repository's `firebase.json` serves the `dist/` build and rewrites application routes to `/index.html`. This repository-side configuration does not itself create or configure a Hosting site or deploy the application; the approved automatic evaluation deployment is described below. No Hosting release has been deployed yet. Do not set `VITE_USE_FIREBASE_EMULATOR=false` in local development unless you deliberately intend to connect to live Firebase services.
+
+### Automatic Firebase Hosting deployment
+
+After the one-time Google Cloud identity setup is complete, GitHub Actions deploys the evaluation site automatically when a pull request is merged into `develop`. Documentation-only PRs are ignored, and direct commits do not trigger deployment. The workflow verifies that all three full PR CI jobs passed for the exact merged PR head before building or deploying. It uses GitHub OIDC / Google Workload Identity Federation and a dedicated service account; no long-lived service-account key or Firebase token is stored in GitHub. The deploy command is scoped to Firebase Hosting only, followed by a live site smoke check.
+
+The one-time IAM setup is performed from Google Cloud Shell after the workflow PR is reviewed. Run:
+
+```sh
+bash scripts/configure-github-oidc.sh
+```
+
+The script creates or updates the GitHub Actions workload identity pool/provider, constrains the provider to immutable numeric GitHub repository/owner IDs, the pull_request event, and the exact deployment workflow file, plus `refs/heads/develop`, creates a dedicated Hosting deployer service account, and grants only Firebase Hosting Admin, Service Usage Consumer, and Workload Identity User permissions needed for deployment. If the GitHub CLI is authenticated, it also creates the repository variables automatically; otherwise add the printed values at **Settings → Secrets and variables → Actions → Variables**:
+
+- `GCP_WORKLOAD_IDENTITY_PROVIDER`
+- `GCP_SERVICE_ACCOUNT`
+
+No Firebase billing change, Firestore deployment, or additional Firebase product is part of this setup. Do not create a service-account key. The workflow deploys only after a merged PR to `develop`; production promotion remains a separate decision.
 
 The Firebase JavaScript SDK `13.2.0` is pinned as a runtime dependency. `@firebase/rules-unit-testing@6.0.0` is a development dependency compatible with Firebase 13. The Firebase CLI is pinned separately in `tools/firebase-emulator/package-lock.json` and installed only for emulator testing. Emulator binaries are downloaded by the CLI and cached by the CI workflow.
 

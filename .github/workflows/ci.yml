@@ -127,7 +127,7 @@ jobs:
         run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
 
       - name: Install Chromium and required system dependencies
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Run browser workflow against local Firebase emulators
         run: npm run test:e2e:integration

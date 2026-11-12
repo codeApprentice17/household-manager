@@ -9,3 +9,4 @@ firebase-debug.log
 firestore-debug.log
 auth-debug.log
 ui-debug.log
+gha-creds-*.json

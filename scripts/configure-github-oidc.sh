@@ -27,6 +27,7 @@ gcloud services enable \
   serviceusage.googleapis.com \
   sts.googleapis.com \
   firebasehosting.googleapis.com \
+  firebaserules.googleapis.com \
   --project "$PROJECT_ID"
 
 PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')"
@@ -83,6 +84,12 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
 
 gcloud projects add-iam-policy-binding "$PROJECT_ID" \
   --member "serviceAccount:${SERVICE_ACCOUNT_EMAIL}" \
+  --role "roles/firebaserules.admin" \
+  --condition=None \
+  --quiet
+
+gcloud projects add-iam-policy-binding "$PROJECT_ID" \
+  --member "serviceAccount:${SERVICE_ACCOUNT_EMAIL}" \
   --role "roles/serviceusage.serviceUsageConsumer" \
   --condition=None \
   --quiet
@@ -101,4 +108,4 @@ else
   echo "GitHub CLI is not authenticated; add the two variables above under Settings > Secrets and variables > Actions > Variables."
 fi
 
-echo "No service-account key was created. No Firebase data or Firestore rules were deployed."
+echo "No service-account key was created. This setup script changes IAM only; it does not deploy Hosting, Firestore Rules, or data."

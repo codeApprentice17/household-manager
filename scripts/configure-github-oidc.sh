@@ -34,7 +34,7 @@ PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format='value(project
 SERVICE_ACCOUNT_EMAIL="${SERVICE_ACCOUNT_ID}@${PROJECT_ID}.iam.gserviceaccount.com"
 PROVIDER_RESOURCE="projects/${PROJECT_NUMBER}/locations/${LOCATION}/workloadIdentityPools/${POOL_ID}/providers/${PROVIDER_ID}"
 ATTRIBUTE_MAPPING="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.event_name=assertion.event_name,attribute.workflow_ref=assertion.workflow_ref"
-ATTRIBUTE_CONDITION="attribute.repository_id == '${REPOSITORY_ID}' && attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}' && attribute.ref == 'refs/heads/develop' && attribute.event_name == 'pull_request' && attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/develop'"
+ATTRIBUTE_CONDITION="attribute.repository_id == '${REPOSITORY_ID}' && attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}' && attribute.ref == 'refs/heads/main' && attribute.event_name == 'push' && attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/main'"
 
 if ! gcloud iam workload-identity-pools describe "$POOL_ID" --location "$LOCATION" --project "$PROJECT_ID" >/dev/null 2>&1; then
   gcloud iam workload-identity-pools create "$POOL_ID" \
@@ -96,6 +96,7 @@ gcloud projects add-iam-policy-binding "$PROJECT_ID" \
 
 echo
 echo "Google Cloud IAM configuration complete."
+echo "Workload Identity Federation is restricted to the main-branch production deployment workflow."
 echo "GitHub repository variables to configure:"
 echo "GCP_WORKLOAD_IDENTITY_PROVIDER=${PROVIDER_RESOURCE}"
 echo "GCP_SERVICE_ACCOUNT=${SERVICE_ACCOUNT_EMAIL}"

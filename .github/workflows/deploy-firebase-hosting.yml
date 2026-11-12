@@ -1,13 +1,9 @@
 name: Deploy Firebase Hosting
 
 on:
-  pull_request:
-    types: [closed]
+  push:
     branches:
-      - develop
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
+      - main
 
 permissions:
   actions: read
@@ -15,22 +11,37 @@ permissions:
   id-token: write
 
 concurrency:
-  group: household-manager-firebase-hosting-develop
+  group: household-manager-firebase-production
   cancel-in-progress: false
 
 jobs:
   verify-merged-pr:
-    name: Verify merged PR evidence
-    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'develop'
+    name: Verify production promotion evidence
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Verify all full PR CI jobs passed for this exact PR head
+      - name: Verify this main commit came from a fully verified promotion PR
         uses: actions/github-script@v7
         with:
           script: |
-            const pullRequest = context.payload.pull_request;
-            const headSha = pullRequest.head.sha;
+            const { data: pullRequests } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+            });
 
+            const pullRequest = pullRequests.find((candidate) =>
+              candidate.base.ref === 'main' &&
+              candidate.merged_at &&
+              candidate.merge_commit_sha === context.sha
+            );
+
+            if (!pullRequest) {
+              core.setFailed(`Commit ${context.sha} is not the merge commit of an associated, merged PR targeting main.`);
+              return;
+            }
+
+            const headSha = pullRequest.head.sha;
             const { data: runs } = await github.rest.actions.listWorkflowRuns({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -44,15 +55,14 @@ jobs:
               .sort((left, right) => new Date(right.created_at) - new Date(left.created_at))[0];
 
             if (!latestRun || latestRun.status !== 'completed' || latestRun.conclusion !== 'success') {
-              core.setFailed(`The latest full CI run for merged PR head ${headSha} is not complete and successful.`);
+              core.setFailed(`The latest full CI run for promotion PR head ${headSha} is not complete and successful.`);
               return;
             }
 
-            const run = latestRun;
             const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
               owner: context.repo.owner,
               repo: context.repo.repo,
-              run_id: run.id,
+              run_id: latestRun.id,
               per_page: 100,
             });
 
@@ -65,20 +75,20 @@ jobs:
             for (const name of requiredJobs) {
               const job = jobs.jobs.find((candidate) => candidate.name === name);
               if (!job || job.status !== 'completed' || job.conclusion !== 'success') {
-                core.setFailed(`Required PR verification job did not pass: ${name}`);
+                core.setFailed(`Required promotion PR verification job did not pass: ${name}`);
                 return;
               }
             }
 
-            core.info(`Verified all three required PR CI jobs in run ${run.html_url} for ${headSha}.`);
+            core.info(`Verified all three required PR CI jobs in run ${latestRun.html_url} for promotion PR head ${headSha}.`);
 
   deploy:
-    name: Deploy evaluation Hosting and Firestore Rules
+    name: Deploy production Hosting and Firestore Rules
     needs: verify-merged-pr
-    if: github.event.pull_request.merged == true && github.event.pull_request.base.ref == 'develop'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out the merged develop commit
+      - name: Check out the production commit
         uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
@@ -120,7 +130,7 @@ jobs:
             --project "$FIREBASE_PROJECT_ID" \
             --non-interactive
 
-      - name: Smoke-check the deployed site
+      - name: Smoke-check the production site
         shell: bash
         run: |
           set -euo pipefail
@@ -128,8 +138,8 @@ jobs:
           html="$(curl --fail --silent --show-error "$site_url/")"
           printf '%s' "$html" | grep -Fq '<title>Household Manager</title>'
           {
-            echo "## Firebase Hosting deployment"
-            echo "- Environment: evaluation (develop)"
+            echo "## Firebase Hosting production deployment"
+            echo "- Environment: production (main)"
             echo "- Commit: `$GITHUB_SHA`"
             echo "- URL: $site_url"
             echo "- Hosting smoke check: PASS"

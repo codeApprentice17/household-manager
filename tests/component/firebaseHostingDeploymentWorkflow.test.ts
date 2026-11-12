@@ -31,7 +31,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
     expect(workflow).toContain("candidate.base.ref === 'main'");
     expect(workflow).toContain("candidate.merge_commit_sha === context.sha");
-    expect(workflow).toContain("pullRequest.merged_at");
+    expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
     expect(workflow).toContain("Firebase emulator integration tests");

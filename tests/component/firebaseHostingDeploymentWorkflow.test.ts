@@ -57,7 +57,8 @@ describe("Firebase Hosting deployment workflow", () => {
   it("smoke-checks the deployed Household Manager site", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toContain("https://expense-tracker-7d9dd.web.app");
+    expect(workflow).toContain("https://householdmanager.web.app");
+    expect(workflow).not.toContain("https://expense-tracker-7d9dd.web.app");
     expect(workflow).toContain("<title>Household Manager</title>");
     expect(workflow).toContain("GITHUB_STEP_SUMMARY");
   });
@@ -101,6 +102,16 @@ describe("GitHub OIDC setup script", () => {
   });
 });
 
+describe("Firebase Hosting site selection", () => {
+  it("binds the app to the householdmanager Hosting site", () => {
+    const firebaseConfig = JSON.parse(
+      readFileSync(fileURLToPath(new URL("../../firebase.json", import.meta.url)), "utf8"),
+    ) as { hosting?: { site?: string } };
+
+    expect(firebaseConfig.hosting?.site).toBe("householdmanager");
+  });
+});
+
 describe("Deployment documentation and generated credentials", () => {
   it("documents the approved automatic evaluation release without contradicting its authorization", () => {
     const readme = readFileSync(
@@ -111,6 +122,7 @@ describe("Deployment documentation and generated credentials", () => {
     expect(readme).toContain("approved automatic evaluation deployment");
     expect(readme).not.toContain("No deployment has been authorized");
     expect(readme).toMatch(/documentation-only PRs are ignored/i);
+    expect(readme).toContain("https://householdmanager.web.app");
     expect(readme).toContain("Firestore Security Rules");
     expect(readme).toContain("roles/firebaserules.admin");
     expect(readme).toContain("firestore:rules");

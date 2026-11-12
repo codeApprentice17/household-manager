@@ -76,7 +76,7 @@ A production Vite build does not connect to the local emulators. The repository'
 
 ### Automatic Firebase Hosting and Firestore Rules deployment
 
-After the one-time Google Cloud identity setup is complete, GitHub Actions deploys the evaluation site and the repository's Firestore Security Rules automatically when a qualifying pull request is merged into `develop`. Documentation-only PRs are ignored, and direct commits do not trigger deployment. The workflow verifies that all three full PR CI jobs passed for the exact merged PR head before building or deploying. It uses GitHub OIDC / Google Workload Identity Federation and a dedicated service account; no long-lived service-account key or Firebase token is stored in GitHub. The deploy command is explicitly scoped to `hosting,firestore:rules`; it does not deploy Firestore data or indexes. A live Hosting smoke check follows.
+The approved automatic evaluation deployment uses GitHub Actions to publish the evaluation site and the repository's Firestore Security Rules when a qualifying pull request is merged into `develop`, after the one-time Google Cloud identity setup is complete. Documentation-only PRs are ignored, and direct commits do not trigger deployment. The workflow verifies that all three full PR CI jobs passed for the exact merged PR head before building or deploying. It uses GitHub OIDC / Google Workload Identity Federation and a dedicated service account; no long-lived service-account key or Firebase token is stored in GitHub. The deploy command is explicitly scoped to `hosting,firestore:rules`; it does not deploy Firestore data or indexes. A live Hosting smoke check follows.
 
 The one-time IAM setup is performed from Google Cloud Shell after the workflow PR is reviewed. Run:
 

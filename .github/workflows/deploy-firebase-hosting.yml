@@ -124,7 +124,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          site_url="https://expense-tracker-7d9dd.web.app"
+          site_url="https://householdmanager.web.app"
           html="$(curl --fail --silent --show-error "$site_url/")"
           printf '%s' "$html" | grep -Fq '<title>Household Manager</title>'
           {

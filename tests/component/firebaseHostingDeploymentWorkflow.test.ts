@@ -25,9 +25,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).not.toMatch(/^\s+- develop$/m);
   });
 
-  it(
-    "requires a merged develop-to-main PR and complete successful CI evidence for its exact head",
-    () => {
+  it("requires a merged PR to main and complete successful CI evidence for its exact head", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");

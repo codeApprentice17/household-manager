@@ -159,4 +159,9 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - GitHub branch protection is intentionally disabled. Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
 - The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
 - AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
-- Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
+- The project context and readiness document follow the AI Organization's durable-documentation policy: they capture approved product/system facts and verification boundaries, while PR/CI/deployment lifecycle is kept in workflow records.
+
+
+## Known governance-process deviation
+
+A regular history-synchronization commit was created with the correct two-parent ancestry and complete documentation tree, but its tree did not include a changed `PROJECT-CONTEXT.md` blob. This violated the organization's same-commit continuity requirement for merge/synchronization commits. This record makes the deviation explicit and restores an accurate context for subsequent commits; it does not retroactively make the synchronization commit compliant. No application source, tests, configuration, or workflow files were changed by that synchronization.

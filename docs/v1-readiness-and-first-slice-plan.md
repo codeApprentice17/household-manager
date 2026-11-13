@@ -1,7 +1,7 @@
 # Household Manager V1 — Readiness and First-Slice Plan
 
 **Status (2026-11-13):** V1 authentication and purchase CRUD are implemented. PR #17 full verification [43468160677](https://github.com/codeApprentice17/household-manager/actions/runs/43468160677) passed unit/static, Firebase emulator integration/security, and Playwright browser jobs. Production deployment [43469112053](https://github.com/codeApprentice17/household-manager/actions/runs/43469112053) passed its verification and deploy jobs, publishing Hosting and Firestore Rules to [https://householdmanager.web.app](https://householdmanager.web.app). Post-merge routine checks [43469862169](https://github.com/codeApprentice17/household-manager/actions/runs/43469862169) passed. The production smoke check verifies HTTP response and page title only; authenticated production purchase workflows have not been exercised and Human PM functional acceptance remains open.
-**Current production application commit:** `b558a20bc08379a6f5928350f7b4c32d471cda99` (PR #17). **Current `develop` head at this checkpoint:** `2b9ddec72327366c28731373b41db75d886d35a1`; its source tree matches `main`, but ancestry synchronization is pending and is tracked in `PROJECT-CONTEXT.md`.
+**Current production application commit:** `b558a20bc08379a6f5928350f7b4c32d471cda99` (PR #17). **Branch synchronization:** regular merge commit `076d771c04b38dd1ffbccee126eb35e9e997ba6b` merged the prior `develop` head `2b9ddec72327366c28731373b41db75d886d35a1` with the documentation-updated `main` head `cf1f3a0f3062471bee256438394cabcb0cf27c91`. `main` is now an ancestor of `develop`; verify the live `develop` head before continuing.
 
 **Authority:** Approved requirements and technical decisions in `PROJECT-CONTEXT.md`; current AI Organization standards are authoritative.
 
@@ -308,7 +308,7 @@ After reviewing the current Firebase release and dependency tree, the Human PM e
 This checkpoint supersedes earlier status statements in this document. Sections describing the initial baseline and earlier implementation stages are historical records.
 
 - **Production application commit:** `b558a20bc08379a6f5928350f7b4c32d471cda99` (PR #17).
-- **Development head at this checkpoint:** `2b9ddec72327366c28731373b41db75d886d35a1`. The `main` and `develop` source trees matched at `80b46bbbac914a6e02707eb2a887fcb9b56c9d56`; branch ancestry still required a regular `main` → `develop` synchronization.
+- **Branch synchronization:** regular merge commit `076d771c04b38dd1ffbccee126eb35e9e997ba6b` has the previous `develop` head `2b9ddec72327366c28731373b41db75d886d35a1` as first parent and documentation-updated `main` head `cf1f3a0f3062471bee256438394cabcb0cf27c91` as second parent. The live compare now confirms `main` is an ancestor of `develop` (develop ahead 63, behind 0). The only remaining tree difference is the current `PROJECT-CONTEXT.md` refresh; application source, tests, workflows, README, and readiness plan are otherwise aligned.
 - **PR verification:** run [43468160677](https://github.com/codeApprentice17/household-manager/actions/runs/43468160677) passed all three required jobs: unit/static checks, Firebase emulator integration/security tests, and Playwright browser workflows.
 - **Production deployment:** run [43469112053](https://github.com/codeApprentice17/household-manager/actions/runs/43469112053) passed both production jobs. Firebase Hosting and Firestore Security Rules were deployed to project `expense-tracker-7d9dd`; the live HTTP/page-title smoke check passed at `https://householdmanager.web.app`.
 - **Post-merge routine verification:** run [43469862169](https://github.com/codeApprentice17/household-manager/actions/runs/43469862169) passed routine unit/static/build checks; emulator and browser jobs were correctly skipped on push after passing in the PR gate.
@@ -316,5 +316,5 @@ This checkpoint supersedes earlier status statements in this document. Sections 
 - **Dependency security:** the narrowly accepted Firebase Firestore/gRPC production dependency exception remains `ACCEPTED-EXCEPTION`, not a clean audit.
 - **Cost and environment:** Firebase remains on the free Spark plan; no billing change or separate staging project is present. `develop` does not automatically deploy to staging.
 - **Branch enforcement:** branch protection remains intentionally disabled; procedural PR verification, review, and explicit Human PM merge authorization remain the approved controls.
-- **Next action:** complete branch ancestry synchronization, obtain Human PM production workflow acceptance, then select the next product priority before starting feature work.
+- **Next action:** obtain Human PM production workflow acceptance, then select the next product priority before starting feature work. Apply the pre-feature documentation-consistency checkpoint before implementation.
 

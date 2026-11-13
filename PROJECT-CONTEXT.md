@@ -166,6 +166,7 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - Follow the current AI Organization standards for progressive development, strict TDD, documentation, repository workflow, verification, and release.
 - The project has no approved deviation from the organization-wide feature-delivery and release workflow.
 - GitHub branch protection is intentionally disabled. Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
+- The production deployment workflow additionally verifies that the merged promotion PR targets `main` from this same repository's `develop` branch. Other source branches and fork PRs cannot authorize production deployment.
 - The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
 - AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
 - The project context and readiness document follow the AI Organization's durable-documentation policy: they capture approved product/system facts and verification boundaries, while PR/CI/deployment lifecycle is kept in workflow records.
@@ -192,3 +193,11 @@ A regular history-synchronization commit was created with the correct two-parent
 - **Maintenance increment:** Require the production deployment gate to accept only a promotion PR whose base is `main` and whose head is the repository's own `develop` branch. This prevents a different branch (including a fork branch named `develop`) from becoming a production source.
 - **Test impact inventory:** `tests/component/firebaseHostingDeploymentWorkflow.test.ts` — extend the production promotion evidence test to require both `candidate.head.ref === 'develop'` and `candidate.head.repo?.full_name === context.repo.full_name`. Existing merge-commit identity, CI evidence, OIDC, deployment-scope, smoke-check, and documentation assertions remain unchanged.
 - **RED checkpoint:** The new source-branch assertions are expected to fail against the current workflow because it checks only the PR base and merge-commit identity; it does not constrain the PR head branch or source repository. Run the focused workflow-contract test in CI to capture the RED result before implementing the gate.
+
+
+## Commit-specific engineering evidence
+
+- **Maintenance increment:** Require the production deployment gate to accept only a promotion PR whose base is `main` and whose head is this repository's `develop` branch. This prevents a different branch (including a fork branch named `develop`) from becoming a production source.
+- **Test impact inventory:** `tests/component/firebaseHostingDeploymentWorkflow.test.ts` — the promotion-evidence test requires both `candidate.head.ref === 'develop'` and `candidate.head.repo?.full_name === context.repo.full_name`. Existing merge-commit identity, CI evidence, OIDC, deployment-scope, smoke-check, and documentation assertions remain unchanged.
+- **RED checkpoint:** PR CI run [43488734130](https://github.com/codeApprentice17/household-manager/actions/runs/43488734130) failed as intended: the new `candidate.head.ref === 'develop'` assertion failed because the workflow did not constrain the promotion PR source branch; the other 87 tests passed.
+- **GREEN implementation:** The production workflow now selects only a merged PR with base `main`, head `develop`, and head repository equal to the current repository. If no such PR is associated with the exact main merge commit, the verification job fails before deployment. The README and project context describe the same source-branch boundary. No application behavior, OIDC permissions, deployment scope, or production resources changed.

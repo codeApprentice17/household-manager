@@ -36,12 +36,14 @@ jobs:
 
             const pullRequest = pullRequests.find((candidate) =>
               candidate.base.ref === 'main' &&
+              candidate.head.ref === 'develop' &&
+              candidate.head.repo?.full_name === context.repo.full_name &&
               candidate.merged_at &&
               candidate.merge_commit_sha === context.sha
             );
 
             if (!pullRequest) {
-              core.setFailed(`Commit ${context.sha} is not the merge commit of an associated, merged PR targeting main.`);
+              core.setFailed(`Commit ${context.sha} is not the merge commit of a merged PR from this repository's develop branch targeting main.`);
               return;
             }
 

@@ -66,7 +66,7 @@ describe("Firebase Hosting deployment workflow", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("printf '%s\\n'");
-    expect(workflow).toContain('- Commit: \`$GITHUB_SHA\`');
+    expect(workflow).toContain('- Commit: $GITHUB_SHA');
   });
 
   it("smoke-checks the deployed Household Manager site", () => {

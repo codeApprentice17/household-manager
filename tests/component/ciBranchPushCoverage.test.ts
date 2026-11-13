@@ -7,7 +7,7 @@ const workflowPath = fileURLToPath(
 );
 
 describe("CI branch push coverage", () => {
-  it("runs routine unit and static verification on pushes to every branch", () => {
+  it("runs routine verification on every branch push", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toMatch(

@@ -30,6 +30,8 @@ describe("Firebase Hosting deployment workflow", () => {
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
     expect(workflow).toContain("candidate.base.ref === 'main'");
+    expect(workflow).toContain("candidate.head.ref === 'develop'");
+    expect(workflow).toContain("candidate.head.repo?.full_name === context.repo.full_name");
     expect(workflow).toContain("candidate.merge_commit_sha === context.sha");
     expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
@@ -55,18 +57,19 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain(".env.example");
   });
 
-
   it("does not start production deployment for documentation-only pushes", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toMatch(/paths-ignore:\s*\n\s+- ['"]?\*\*\.md['"]?\s*\n\s+- ['"]?docs\/\*\*['"]?/);
+    expect(workflow).toMatch(
+      /paths-ignore:\s*\n\s+- ['"]?\*\*\.md['"]?\s*\n\s+- ['"]?docs\/\*\*['"]?/,
+    );
   });
 
   it("writes the production commit SHA literally in the GitHub step summary", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("printf '%s\\n'");
-    expect(workflow).toContain('- Commit: $GITHUB_SHA');
+    expect(workflow).toContain("- Commit: $GITHUB_SHA");
   });
 
   it("smoke-checks the deployed Household Manager site", () => {
@@ -90,7 +93,9 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}'");
     expect(script).toContain("attribute.ref == 'refs/heads/main'");
     expect(script).toContain("attribute.event_name == 'push'");
-    expect(script).toContain("attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/main'");
+    expect(script).toContain(
+      "attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/main'",
+    );
     expect(script).toContain("attribute.repository_id/${REPOSITORY_ID}");
     expect(script).toContain("roles/iam.workloadIdentityUser");
   });
@@ -143,10 +148,7 @@ describe("Firebase Hosting site selection", () => {
 
 describe("Deployment documentation and generated credentials", () => {
   it("documents the approved automatic production release without contradicting its authorization", () => {
-    const readme = readFileSync(
-      fileURLToPath(new URL("../../README.md", import.meta.url)),
-      "utf8",
-    );
+    const readme = readFileSync(fileURLToPath(new URL("../../README.md", import.meta.url)), "utf8");
 
     expect(readme).toContain("approved automatic production deployment");
     expect(readme).not.toContain("No deployment has been authorized");
@@ -171,7 +173,9 @@ describe("Deployment documentation and generated credentials", () => {
 describe("Fail-closed CI evidence selection", () => {
   it("rejects deployment if the newest CI run is not completed successfully", () => {
     const workflow = readFileSync(
-      fileURLToPath(new URL("../../.github/workflows/deploy-firebase-hosting.yml", import.meta.url)),
+      fileURLToPath(
+        new URL("../../.github/workflows/deploy-firebase-hosting.yml", import.meta.url),
+      ),
       "utf8",
     );
 

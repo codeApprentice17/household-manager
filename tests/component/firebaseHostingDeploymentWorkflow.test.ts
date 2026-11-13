@@ -57,7 +57,6 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain(".env.example");
   });
 
-
   it("does not start production deployment for documentation-only pushes", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
@@ -104,25 +103,26 @@ describe("GitHub OIDC setup script", () => {
   it(
     "grants only the Hosting and Firebase Rules deployment permissions without broad project roles or keys",
     () => {
-    const script = readFileSync(
-      fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
-      "utf8",
-    );
+      const script = readFileSync(
+        fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
+        "utf8",
+      );
 
-    expect(script).toContain("iam.googleapis.com");
-    expect(script).toContain("cloudresourcemanager.googleapis.com");
-    expect(script).toContain("iamcredentials.googleapis.com");
-    expect(script).toContain("sts.googleapis.com");
-    expect(script).toContain("firebasehosting.googleapis.com");
-    expect(script).toContain("firebaserules.googleapis.com");
-    expect(script).toContain("roles/firebasehosting.admin");
-    expect(script).toContain("roles/firebaserules.admin");
-    expect(script).toContain("roles/serviceusage.serviceUsageConsumer");
-    expect(script).not.toContain("roles/editor");
-    expect(script).not.toContain("service-account-key");
-    expect(script).toContain("GCP_WORKLOAD_IDENTITY_PROVIDER");
-    expect(script).toContain("GCP_SERVICE_ACCOUNT");
-  });
+      expect(script).toContain("iam.googleapis.com");
+      expect(script).toContain("cloudresourcemanager.googleapis.com");
+      expect(script).toContain("iamcredentials.googleapis.com");
+      expect(script).toContain("sts.googleapis.com");
+      expect(script).toContain("firebasehosting.googleapis.com");
+      expect(script).toContain("firebaserules.googleapis.com");
+      expect(script).toContain("roles/firebasehosting.admin");
+      expect(script).toContain("roles/firebaserules.admin");
+      expect(script).toContain("roles/serviceusage.serviceUsageConsumer");
+      expect(script).not.toContain("roles/editor");
+      expect(script).not.toContain("service-account-key");
+      expect(script).toContain("GCP_WORKLOAD_IDENTITY_PROVIDER");
+      expect(script).toContain("GCP_SERVICE_ACCOUNT");
+    },
+  );
 });
 
 describe("Pull request verification coverage", () => {
@@ -153,20 +153,21 @@ describe("Deployment documentation and generated credentials", () => {
   it(
     "documents the approved automatic production release without contradicting its authorization",
     () => {
-    const readme = readFileSync(
-      fileURLToPath(new URL("../../README.md", import.meta.url)),
-      "utf8",
-    );
+      const readme = readFileSync(
+        fileURLToPath(new URL("../../README.md", import.meta.url)),
+        "utf8",
+      );
 
-    expect(readme).toContain("approved automatic production deployment");
-    expect(readme).not.toContain("No deployment has been authorized");
-    expect(readme).toMatch(/promotion PR reaches `main`/i);
-    expect(readme).toMatch(/production deployment/i);
-    expect(readme).toContain("https://householdmanager.web.app");
-    expect(readme).toContain("Firestore Security Rules");
-    expect(readme).toContain("roles/firebaserules.admin");
-    expect(readme).toContain("firestore:rules");
-  });
+      expect(readme).toContain("approved automatic production deployment");
+      expect(readme).not.toContain("No deployment has been authorized");
+      expect(readme).toMatch(/promotion PR reaches `main`/i);
+      expect(readme).toMatch(/production deployment/i);
+      expect(readme).toContain("https://householdmanager.web.app");
+      expect(readme).toContain("Firestore Security Rules");
+      expect(readme).toContain("roles/firebaserules.admin");
+      expect(readme).toContain("firestore:rules");
+    },
+  );
 
   it("ignores the temporary credentials file created by Google authentication", () => {
     const gitignore = readFileSync(

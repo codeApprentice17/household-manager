@@ -8,9 +8,7 @@ describe("CI branch push coverage", () => {
   it("runs routine verification on every branch push", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toMatch(
-      /push:\s*\n\s+branches:\s*\n\s+- ['"]?\*\*['"]?/,
-    );
+    expect(workflow).toMatch(/push:\s*\n\s+branches:\s*\n\s+- ['"]?\*\*['"]?/);
     expect(workflow).toContain("name: Unit tests and static checks");
   });
 });

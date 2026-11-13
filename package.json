@@ -19,7 +19,7 @@
     "verify:firebase-browser-bundle": "node scripts/verifyFirebaseBrowserBundle.mjs",
     "test:e2e": "playwright test",
     "test:e2e:integration": "npm --prefix tools/firebase-emulator run emulators:e2e",
-    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"*.config.{ts,mts,js,mjs}\" \"scripts/**/*.{mjs,ts}\"",
+    "format:check": "node scripts/check-formatting.mjs",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"*.config.{ts,mts,js,mjs}\" \"scripts/**/*.{mjs,ts}\"",
     "lint": "eslint ."
   },

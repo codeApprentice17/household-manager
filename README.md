@@ -42,7 +42,7 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run test:e2e:integration` | Start local Firebase emulators and run the Playwright browser workflow |
 | `npm run typecheck` | Run TypeScript checks without emitting files |
 | `npm run lint` | Run ESLint across application, test, and configuration code |
-| `npm run format:check` | Check formatting of application, test, and configuration code with Prettier |
+| `npm run format:check` | Check formatting of changed application, test, and configuration code with Prettier |
 | `npm run format` | Format those code files locally with Prettier |
 | `npm run audit:production` | Audit production dependencies; permits only the explicitly approved, version-locked Firebase gRPC exception and fails on other findings |
 | `npm run verify:firebase-browser-bundle` | Build the Auth service and Firebase initialization entry points with source maps; verify Node gRPC/Firestore modules are excluded |

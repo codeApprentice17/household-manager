@@ -133,6 +133,12 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - If deletion fails, retain the record in history and communicate the error.
 - Authorization must prevent deleting another user's record.
 
+## Code quality tooling
+
+- ESLint provides static analysis for TypeScript/TSX and React Hooks; Prettier checks formatting for application, test, and configuration source files.
+- Run `npm run lint` and `npm run format:check` as part of routine verification. `npm run format` is an explicit local formatting command; formatting is not automatically applied by CI.
+- Formatting and linting dependencies are declared as exact-version development dependencies; the generated lockfile is validated with `npm ci` on GitHub Actions Node 24 runners.
+
 ## Verification and acceptance boundaries
 
 - Routine verification covers unit/component tests, TypeScript, the scoped production dependency audit, Firebase browser-bundle inspection, and the production build.

@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const workflowPath = fileURLToPath(
-  new URL("../../.github/workflows/ci.yml", import.meta.url),
-);
+const workflowPath = fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url));
 
 describe("CI branch push coverage", () => {
   it("runs routine verification on every branch push", () => {

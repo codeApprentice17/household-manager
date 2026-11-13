@@ -46,9 +46,6 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Print exact Prettier output for the new branch-coverage test (temporary)
-        run: npx prettier tests/component/ciBranchPushCoverage.test.ts
-
       - name: Check Prettier formatting
         run: npm run format:check
 

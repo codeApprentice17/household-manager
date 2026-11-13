@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
 
 permissions:
   actions: read
@@ -139,10 +142,10 @@ jobs:
           html="$(curl --fail --silent --show-error "$site_url/")"
           printf '%s' "$html" | grep -Fq '<title>Household Manager</title>'
           {
-            echo "## Firebase Hosting production deployment"
-            echo "- Environment: production (main)"
-            echo "- Commit: `$GITHUB_SHA`"
-            echo "- URL: $site_url"
-            echo "- Hosting smoke check: PASS"
-            echo "- Firestore Security Rules deployment: PASS"
+            printf '%s\n' "## Firebase Hosting production deployment"
+            printf '%s\n' "- Environment: production (main)"
+            printf '%s\n' "- Commit: $GITHUB_SHA"
+            printf '%s\n' "- URL: $site_url"
+            printf '%s\n' "- Hosting smoke check: PASS"
+            printf '%s\n' "- Firestore Security Rules deployment: PASS"
           } >> "$GITHUB_STEP_SUMMARY"

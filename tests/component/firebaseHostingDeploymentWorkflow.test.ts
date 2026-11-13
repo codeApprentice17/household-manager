@@ -61,7 +61,9 @@ describe("Firebase Hosting deployment workflow", () => {
   it("does not start production deployment for documentation-only pushes", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toMatch(/paths-ignore:\s*\n\s+- ['"]?\*\*\.md['"]?\s*\n\s+- ['"]?docs\/\*\*['"]?/);
+    expect(workflow).toMatch(
+      /paths-ignore:\s*\n\s+- ['"]?\*\*\.md['"]?\s*\n\s+- ['"]?docs\/\*\*['"]?/,
+    );
   });
 
   it("writes the production commit SHA literally in the GitHub step summary", () => {
@@ -92,12 +94,16 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("attribute.repository_owner_id == '${REPOSITORY_OWNER_ID}'");
     expect(script).toContain("attribute.ref == 'refs/heads/main'");
     expect(script).toContain("attribute.event_name == 'push'");
-    expect(script).toContain("attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/main'");
+    expect(script).toContain(
+      "attribute.workflow_ref == 'codeApprentice17/household-manager/.github/workflows/deploy-firebase-hosting.yml@refs/heads/main'",
+    );
     expect(script).toContain("attribute.repository_id/${REPOSITORY_ID}");
     expect(script).toContain("roles/iam.workloadIdentityUser");
   });
 
-  it("grants only the Hosting and Firebase Rules deployment permissions without broad project roles or keys", () => {
+  it(
+    "grants only the Hosting and Firebase Rules deployment permissions without broad project roles or keys",
+    () => {
     const script = readFileSync(
       fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
       "utf8",
@@ -144,7 +150,9 @@ describe("Firebase Hosting site selection", () => {
 });
 
 describe("Deployment documentation and generated credentials", () => {
-  it("documents the approved automatic production release without contradicting its authorization", () => {
+  it(
+    "documents the approved automatic production release without contradicting its authorization",
+    () => {
     const readme = readFileSync(
       fileURLToPath(new URL("../../README.md", import.meta.url)),
       "utf8",
@@ -173,7 +181,9 @@ describe("Deployment documentation and generated credentials", () => {
 describe("Fail-closed CI evidence selection", () => {
   it("rejects deployment if the newest CI run is not completed successfully", () => {
     const workflow = readFileSync(
-      fileURLToPath(new URL("../../.github/workflows/deploy-firebase-hosting.yml", import.meta.url)),
+      fileURLToPath(
+        new URL("../../.github/workflows/deploy-firebase-hosting.yml", import.meta.url),
+      ),
       "utf8",
     );
 

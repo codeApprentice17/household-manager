@@ -30,6 +30,8 @@ describe("Firebase Hosting deployment workflow", () => {
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
     expect(workflow).toContain("candidate.base.ref === 'main'");
+    expect(workflow).toContain("candidate.head.ref === 'develop'");
+    expect(workflow).toContain("candidate.head.repo?.full_name === context.repo.full_name");
     expect(workflow).toContain("candidate.merge_commit_sha === context.sha");
     expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");

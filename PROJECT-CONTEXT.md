@@ -185,3 +185,10 @@ A regular history-synchronization commit was created with the correct two-parent
 - **Implementation correction:** The first GREEN attempt over-escaped the `printf` newline format in the YAML block; the focused test caught this, with the other 87 tests passing. Corrected the workflow to use the intended single `\\n` format escape. The isolated Bash summary-format check passed.
 - **GREEN verification:** Routine feature-branch CI run [43474917361](https://github.com/codeApprentice17/household-manager/actions/runs/43474917361) passed unit/component tests, TypeScript, the scoped production dependency audit (`ACCEPTED-EXCEPTION`), Firebase browser-bundle inspection, and production build.
 - **Test impact disposition:** The two workflow-contract assertions were added and pass. Existing deployment security/authorization, OIDC, Hosting/Rules scope, smoke-check, and PR verification assertions were retained and pass. No emulator/browser behavior is affected by this workflow-only change; those PR gates remain mandatory and will run after PR creation.
+
+
+## Commit-specific engineering evidence
+
+- **Maintenance increment:** Require the production deployment gate to accept only a promotion PR whose base is `main` and whose head is the repository's own `develop` branch. This prevents a different branch (including a fork branch named `develop`) from becoming a production source.
+- **Test impact inventory:** `tests/component/firebaseHostingDeploymentWorkflow.test.ts` — extend the production promotion evidence test to require both `candidate.head.ref === 'develop'` and `candidate.head.repo?.full_name === context.repo.full_name`. Existing merge-commit identity, CI evidence, OIDC, deployment-scope, smoke-check, and documentation assertions remain unchanged.
+- **RED checkpoint:** The new source-branch assertions are expected to fail against the current workflow because it checks only the PR base and merge-commit identity; it does not constrain the PR head branch or source repository. Run the focused workflow-contract test in CI to capture the RED result before implementing the gate.

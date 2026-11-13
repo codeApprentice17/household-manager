@@ -55,6 +55,20 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain(".env.example");
   });
 
+
+  it("does not start production deployment for documentation-only pushes", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toMatch(/paths-ignore:\s*\n\s+- ['"]?\*\*\.md['"]?\s*\n\s+- ['"]?docs\/\*\*['"]?/);
+  });
+
+  it("writes the production commit SHA literally in the GitHub step summary", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain("printf '%s\\n'");
+    expect(workflow).toContain('- Commit: \`$GITHUB_SHA\`');
+  });
+
   it("smoke-checks the deployed Household Manager site", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 

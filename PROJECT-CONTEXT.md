@@ -165,3 +165,10 @@ These are responsibility boundaries, not a requirement for one file per responsi
 ## Known governance-process deviation
 
 A regular history-synchronization commit was created with the correct two-parent ancestry and complete documentation tree, but its tree did not include a changed `PROJECT-CONTEXT.md` blob. This violated the organization's same-commit continuity requirement for merge/synchronization commits. This record makes the deviation explicit and restores an accurate context for subsequent commits; it does not retroactively make the synchronization commit compliant. No application source, tests, configuration, or workflow files were changed by that synchronization.
+
+
+## Commit-specific engineering evidence
+
+- **Maintenance increment:** Make production deployment skip documentation-only pushes to `main`, while preserving deployment for any commit that also changes non-documentation paths; format the commit SHA in the GitHub Actions summary without shell command substitution.
+- **Test impact inventory:** `tests/component/firebaseHostingDeploymentWorkflow.test.ts` — add assertions for documentation-only path filtering and literal commit-SHA summary formatting. Existing deployment authorization, OIDC, scope, smoke-check, and PR-verification assertions remain unchanged. GitHub Actions workflow syntax/trigger validation is evaluated by GitHub when the workflow is pushed; the shell summary line will also be checked through an isolated Bash execution.
+- **RED checkpoint:** Added the two focused workflow-contract assertions before changing the workflow. The current workflow is expected to fail both assertions because it has no documentation path exclusion and writes the commit line with `echo` and unescaped backticks. The intended RED result must be confirmed by the feature-branch unit-test CI run before implementation.

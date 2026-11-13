@@ -6,16 +6,13 @@ function git(args) {
 }
 
 const base = process.env.QUALITY_BASE_SHA;
-let changed = [];
-if (base && !/^0+$/.test(base)) {
-  changed = git(["diff", "--name-only", "--diff-filter=ACMR", `${base}...HEAD`]).split("\n").filter(Boolean);
-} else {
-  changed = [
+const changed = base && !/^0+$/.test(base)
+  ? git(["diff", "--name-only", "--diff-filter=ACMR", `${base}...HEAD`]).split("\n").filter(Boolean)
+  : [
     ...git(["diff", "--name-only", "--diff-filter=ACMR", "HEAD"]).split("\n"),
     ...git(["diff", "--cached", "--name-only", "--diff-filter=ACMR"]).split("\n"),
     ...git(["ls-files", "--others", "--exclude-standard"]).split("\n"),
   ].filter(Boolean);
-}
 
 const relevant = [...new Set(changed)].filter((file) => {
   const sourceArea = /^(src|tests|scripts)\//.test(file);

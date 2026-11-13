@@ -1,0 +1,147 @@
+name: Deploy Firebase Hosting
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  actions: read
+  contents: read
+  id-token: write
+
+concurrency:
+  group: household-manager-firebase-production
+  cancel-in-progress: false
+
+jobs:
+  verify-merged-pr:
+    name: Verify production promotion evidence
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify this main commit came from a fully verified promotion PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: pullRequests } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              commit_sha: context.sha,
+            });
+
+            const pullRequest = pullRequests.find((candidate) =>
+              candidate.base.ref === 'main' &&
+              candidate.merged_at &&
+              candidate.merge_commit_sha === context.sha
+            );
+
+            if (!pullRequest) {
+              core.setFailed(`Commit ${context.sha} is not the merge commit of an associated, merged PR targeting main.`);
+              return;
+            }
+
+            const headSha = pullRequest.head.sha;
+            const { data: runs } = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: 'ci.yml',
+              event: 'pull_request',
+              head_sha: headSha,
+              per_page: 100,
+            });
+
+            const latestRun = runs.workflow_runs
+              .sort((left, right) => new Date(right.created_at) - new Date(left.created_at))[0];
+
+            if (!latestRun || latestRun.status !== 'completed' || latestRun.conclusion !== 'success') {
+              core.setFailed(`The latest full CI run for promotion PR head ${headSha} is not complete and successful.`);
+              return;
+            }
+
+            const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: latestRun.id,
+              per_page: 100,
+            });
+
+            const requiredJobs = [
+              'Unit tests and static checks',
+              'Firebase emulator integration tests',
+              'Browser workflow tests',
+            ];
+
+            for (const name of requiredJobs) {
+              const job = jobs.jobs.find((candidate) => candidate.name === name);
+              if (!job || job.status !== 'completed' || job.conclusion !== 'success') {
+                core.setFailed(`Required promotion PR verification job did not pass: ${name}`);
+                return;
+              }
+            }
+
+            core.info(`Verified all three required PR CI jobs in run ${latestRun.html_url} for promotion PR head ${headSha}.`);
+
+  deploy:
+    name: Deploy production Hosting and Firestore Rules
+    needs: verify-merged-pr
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the production commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked application dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build production application with public Firebase web configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          set -a
+          source .env.example
+          set +a
+          npm run build
+
+      - name: Install the pinned Firebase CLI
+        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
+
+      - name: Authenticate to Google Cloud using GitHub OIDC
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: expense-tracker-7d9dd
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Deploy Firebase Hosting and Firestore rules
+        env:
+          FIREBASE_PROJECT_ID: expense-tracker-7d9dd
+        run: |
+          tools/firebase-emulator/node_modules/.bin/firebase deploy \
+            --only hosting,firestore:rules \
+            --project "$FIREBASE_PROJECT_ID" \
+            --non-interactive
+
+      - name: Smoke-check the production site
+        shell: bash
+        run: |
+          set -euo pipefail
+          site_url="https://householdmanager.web.app"
+          html="$(curl --fail --silent --show-error "$site_url/")"
+          printf '%s' "$html" | grep -Fq '<title>Household Manager</title>'
+          {
+            echo "## Firebase Hosting production deployment"
+            echo "- Environment: production (main)"
+            echo "- Commit: `$GITHUB_SHA`"
+            echo "- URL: $site_url"
+            echo "- Hosting smoke check: PASS"
+            echo "- Firestore Security Rules deployment: PASS"
+          } >> "$GITHUB_STEP_SUMMARY"

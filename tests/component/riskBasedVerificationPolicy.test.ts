@@ -33,6 +33,14 @@ describe("Risk-based verification policy", () => {
     expect(workflow).toContain("latestRun.conclusion !== 'success'");
   });
 
+  it("keeps the V1 readiness plan aligned with risk-based E2E verification", () => {
+    const plan = readRepositoryFile("../../docs/v1-readiness-and-first-slice-plan.md");
+
+    expect(plan).toContain("risk-selected E2E");
+    expect(plan).not.toContain("full automated pull-request verification workflow");
+    expect(plan).toContain("not part of routine GitHub Actions CI");
+  });
+
   it("documents the critical user journeys and the real boundaries verified by E2E", () => {
     const readme = readRepositoryFile("../../README.md");
 

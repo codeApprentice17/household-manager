@@ -181,3 +181,6 @@ The next routine CI run passed the workflow and deployment contract assertions b
 
 
 The next routine CI run passed all earlier policy assertions and identified one final overly narrow documentation-limit matcher: the README correctly says E2E does not “establish” production behavior. The matcher now accepts establish/prove/verify wording. No production behavior or workflow configuration changed in this correction.
+
+
+A conformance scan found the V1 readiness plan still describes the retired full PR suite. A test-first documentation contract was added; the next RED run should expose that stale statement before the plan is corrected. The README's E2E scope wording is also being tightened to distinguish emulator evidence from production-service verification.

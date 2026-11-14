@@ -37,7 +37,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
     expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).toContain("Firebase emulator and browser verification");
     expect(workflow).toContain("listWorkflowRuns");
     expect(workflow).toContain("listJobsForWorkflowRun");
   });

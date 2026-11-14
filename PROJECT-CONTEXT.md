@@ -209,3 +209,11 @@ A regular history-synchronization commit was created with the correct two-parent
 - **Test impact disposition:** The five new workflow-contract tests are retained and must pass. Existing deployment authorization and CI coverage assertions are unchanged. Both full PR verification suites remain mandatory and execute against the PR candidate in isolated Firebase emulators.
 
 - **Formatting diagnosis:** The temporary diagnostic step printed Prettier's canonical test output and revealed that the `workflowPath` declaration needed to collapse to one line under the repository's 100-column print width. The declaration is corrected and the temporary diagnostic step is removed.
+
+
+## CI Tooling Rollback — 2026-11-14
+
+- **Human PM approval:** Remove the ESLint and Prettier additions introduced by PR #19 because their routine CI execution consumes more GitHub Actions minutes than the value they provide.
+- **Preservation boundary:** Retain unit/component tests, TypeScript checks, production dependency audit, Firebase browser-bundle verification, production build, the complete PR emulator/browser verification, CI lifecycle optimizations, and production deployment safeguards. Do not revert unrelated changes after PR #19.
+- **Implementation sequence:** Add a workflow-contract regression assertion first, observe the expected RED result, then remove the lint/format commands, configurations, scripts, and development dependencies. Regenerate the lockfile from the pre-PR #19 dependency baseline while retaining later project changes.
+- **Release boundary:** This maintenance change targets `develop` through a PR. No merge or production promotion is authorized by this approval.

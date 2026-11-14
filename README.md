@@ -49,7 +49,7 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
-Routine development checks are unit/component tests, TypeScript checks, ESLint, Prettier formatting verification, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Existing unused-variable findings are reported as warnings; CI does not rewrite source files. Emulator integration/security tests and Playwright browser tests run locally when needed and on pull requests targeting `develop` or `main`; they do not run on every edit or ordinary push. Both test layers use the isolated `demo-household-manager` Firebase project. The browser job installs Chromium and the isolated Firebase CLI only at the PR boundary.
+Routine development checks are unit/component tests, TypeScript checks, ESLint, Prettier formatting verification, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Existing unused-variable findings are reported as warnings; CI does not rewrite source files. Emulator integration/security tests and Playwright browser tests run locally when needed and on pull requests targeting `develop` or `main`; they do not run on every edit or ordinary push. Both test layers use the isolated `demo-household-manager` Firebase project. The shared PR verification job installs the isolated Firebase CLI once and restores Playwright browser binaries from a lockfile-keyed cache, installing Chromium only on a cache miss.
 
 ## Firebase emulator setup
 

@@ -60,12 +60,12 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-  emulator-integration:
-    name: Firebase emulator integration tests
+  integration-and-browser:
+    name: Firebase emulator and browser verification
     if: github.event_name == 'pull_request'
     needs: unit-and-static
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -90,55 +90,41 @@ jobs:
         with:
           path: ~/.cache/firebase/emulators
           key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('package-lock.json', 'firebase.json', 'tools/firebase-emulator/package-lock.json') }}
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
 
       - name: Install application and test dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Install emulator CLI only for integration tests
-        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
-
-      - name: Run Firebase emulator integration tests
-        run: npm run test:integration
-
-  browser-workflow:
-    name: Browser workflow tests
-    if: github.event_name == 'pull_request'
-    needs: unit-and-static
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            tools/firebase-emulator/package-lock.json
-
-      - name: Set up Java for Firebase emulators
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Cache Firebase emulator binaries
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/firebase/emulators
-          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('package-lock.json', 'firebase.json', 'tools/firebase-emulator/package-lock.json') }}
-
-      - name: Install locked application and test dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Install isolated Firebase emulator CLI
         run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
 
-      - name: Install Chromium and required system dependencies
+      - name: Install Chromium on cache miss
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install chromium
 
+      - name: Run Firebase emulator integration tests
+        id: integration-tests
+        continue-on-error: true
+        run: npm run test:integration
+
       - name: Run browser workflow against local Firebase emulators
+        id: browser-tests
+        continue-on-error: true
         run: npm run test:e2e:integration
+
+      - name: Require both verification suites to pass
+        if: always()
+        env:
+          INTEGRATION_OUTCOME: ${{ steps.integration-tests.outcome }}
+          BROWSER_OUTCOME: ${{ steps.browser-tests.outcome }}
+        run: |
+          if [[ "$INTEGRATION_OUTCOME" != "success" || "$BROWSER_OUTCOME" != "success" ]]; then
+            echo "::error::Required PR verification failed. Integration: $INTEGRATION_OUTCOME; browser: $BROWSER_OUTCOME."
+            exit 1
+          fi

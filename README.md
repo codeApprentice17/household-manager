@@ -67,6 +67,17 @@ npm run test:e2e:integration
 
 This command starts the isolated Auth and Firestore emulators and then runs Playwright. The AI engineering role runs the selected E2E checks outside routine GitHub Actions CI at the appropriate pre-deployment/pre-release milestone; users do not need to run them for every code change.
 
+### Optional targeted emulator integration checks
+
+The separate emulator integration suite includes direct Firestore Security Rules tests for unauthenticated access denial, cross-user read/write denial, and invalid purchase document shapes, alongside targeted Auth and purchase data-access checks. These tests are not part of routine CI or required on every pull request. Run them when a change affects Firestore rules, ownership enforcement, or a persistence contract that the E2E journeys do not fully establish:
+
+```sh
+npm run test:integration
+```
+
+The Security Rules tests are the main reason to retain this optional integration layer: UI-level account isolation does not replace direct negative tests against the authorization rules.
+
+
 ## Firebase emulator setup
 
 The repository configures local Auth and Firestore emulators on ports 9099 and 8080. Tests use the demo project ID `demo-household-manager`; this prevents emulator requests from reaching a real Firebase project. In Vite development mode, Firebase initialization defaults to this demo project and connects Auth to `http://127.0.0.1:9099`. To run the app locally, start the Auth emulator in one terminal and Vite in another:

@@ -167,20 +167,6 @@ These are responsibility boundaries, not a requirement for one file per responsi
 ## Testing and CI policy
 
 - Routine GitHub Actions CI runs on pushes to every branch and on pull requests targeting `develop` or `main`. It is limited to the unit/component suite and applicable fast static/build/security checks.
-- The Playwright E2E suite is a small, separately invoked critical-journey suite. AI engineering executes it outside routine GitHub Actions CI at the risk-appropriate pre-deployment/pre-release milestone using authorized browser tooling and the isolated Firebase emulators.
+- The Playwright E2E suite is a small, separately invoked critical-journey suite. It verifies account registration, purchase creation, second-account history isolation, persisted-history restoration after sign-in, purchase edit/cancel/update, and delete/cancel/confirm flows through the real browser UI against isolated Firebase Auth and Firestore emulators. AI engineering executes selected journeys outside routine GitHub Actions CI before production promotion.
 - Standalone Firebase emulator integration tests remain optional. The Firestore Security Rules suite provides targeted negative authorization and document-schema coverage not fully represented by the UI E2E journeys; run it when changes affect Firestore rules, ownership boundaries, or the relevant persistence contracts. Other integration tests are run only when they close a specific gap.
-- The README documents the actual user actions, real emulator boundaries, and limits verified by the E2E suite; keep this description synchronized whenever E2E coverage changes.
-
-
-### Verification correction
-
-The first implementation CI run exposed two test-contract/documentation mismatches: a legacy deployment-workflow test still required the removed emulator and browser jobs, and the README wording did not match the intended account-isolation/persisted-history assertions. The deployment assertions and README wording are corrected in this commit. The next routine CI run must establish whether the complete fast baseline passes.
-
-
-The next routine CI run passed the workflow and deployment contract assertions but exposed one over-specific README wording regex: the documentation says “signing back in,” not “sign back in.” The assertion now accepts both grammatical forms; no product or workflow behavior changed.
-
-
-The next routine CI run passed all earlier policy assertions and identified one final overly narrow documentation-limit matcher: the README correctly says E2E does not “establish” production behavior. The matcher now accepts establish/prove/verify wording. No production behavior or workflow configuration changed in this correction.
-
-
-A conformance scan found the V1 readiness plan still describes the retired full PR suite. A test-first documentation contract was added; the next RED run should expose that stale statement before the plan is corrected. The README's E2E scope wording is also being tightened to distinguish emulator evidence from production-service verification.
+- The README and V1 readiness plan document the actual user actions, real emulator boundaries, and limits verified by the E2E suite; keep these descriptions synchronized whenever E2E coverage changes.

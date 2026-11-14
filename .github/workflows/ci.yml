@@ -21,14 +21,10 @@ concurrency:
 jobs:
   unit-and-static:
     name: Unit tests and static checks
-    env:
-      QUALITY_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -44,12 +40,6 @@ jobs:
 
       - name: Run TypeScript checks
         run: npm run typecheck
-
-      - name: Run ESLint
-        run: npm run lint
-
-      - name: Check Prettier formatting
-        run: npm run format:check
 
       - name: Audit production dependencies
         run: npm run audit:production

@@ -9,11 +9,14 @@ const workflowPath = fileURLToPath(
 describe("Firebase Hosting deployment workflow", () => {
   it("reuses the isolated Firebase CLI npm cache during production deployment", () => {
     const workflow = readFileSync(workflowPath, "utf8");
-    const setupNode = workflow.split("      - name: Set up Node.js")[1]?.split("      - name: Install locked application dependencies")[0] ?? "";
+    const setupNode = workflow.split("      - name: Set up Node.js")[1] ?? "";
+    const setupNodeConfiguration = setupNode.split(
+      "      - name: Install locked application dependencies",
+    )[0] ?? "";
 
-    expect(setupNode).toContain("cache-dependency-path: |");
-    expect(setupNode).toContain("package-lock.json");
-    expect(setupNode).toContain("tools/firebase-emulator/package-lock.json");
+    expect(setupNodeConfiguration).toContain("cache-dependency-path: |");
+    expect(setupNodeConfiguration).toContain("package-lock.json");
+    expect(setupNodeConfiguration).toContain("tools/firebase-emulator/package-lock.json");
   });
 
   it("installs Chromium without invoking the runner's OS package manager", () => {

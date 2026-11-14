@@ -238,3 +238,6 @@ A regular history-synchronization commit was created with the correct two-parent
 
 
 - **Formatting correction:** The next GREEN run passed all 97 unit/component tests but failed the Prettier gate because two newly added long workflow-string assertions exceeded the configured print width. The assertions were wrapped to canonical Prettier layout; test intent and workflow behavior are unchanged.
+
+
+- **PR-wide formatting correction:** The first full PR run [43649776647](https://github.com/codeApprentice17/household-manager/actions/runs/43649776647) passed all 97 unit/component tests, TypeScript, and ESLint, then Prettier found a long setup-node extraction line in `tests/component/firebaseHostingDeploymentWorkflow.test.ts`. The new assertion is split into short statements to match the repository's formatting standard. This issue was not detected by the prior push run because that run's changed-file scope did not include the earlier deployment-test edit; the PR-wide formatting gate correctly caught it.

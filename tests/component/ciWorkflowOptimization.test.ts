@@ -62,5 +62,13 @@ describe("Pull request integration verification workflow efficiency", () => {
 
     expect(workflow).not.toContain("npm run lint");
     expect(workflow).not.toContain("npm run format:check");
+
+    const packageJson = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+    expect(packageJson.scripts).not.toHaveProperty("lint");
+    expect(packageJson.scripts).not.toHaveProperty("format");
+    expect(packageJson.scripts).not.toHaveProperty("format:check");
+    for (const dependency of ["@eslint/js", "eslint", "eslint-plugin-react-hooks", "globals", "prettier", "typescript-eslint"]) {
+      expect(packageJson.devDependencies).not.toHaveProperty(dependency);
+    }
   });
 });

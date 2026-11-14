@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const workflowPath = fileURLToPath(
-  new URL("../../.github/workflows/ci.yml", import.meta.url),
-);
+const workflowPath = fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url));
 
 describe("Pull request integration verification workflow efficiency", () => {
   it("runs emulator integration and browser verification in one shared runner job", () => {

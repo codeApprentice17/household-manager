@@ -48,9 +48,6 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
-      - name: Print formatted CI workflow test for formatting diagnosis
-        run: npx prettier tests/component/ciWorkflowOptimization.test.ts
-
       - name: Check Prettier formatting
         run: npm run format:check
 

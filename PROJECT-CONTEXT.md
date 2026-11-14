@@ -244,3 +244,6 @@ A regular history-synchronization commit was created with the correct two-parent
 
 
 - **Formatting follow-up:** The second PR run [43649870243](https://github.com/codeApprentice17/household-manager/actions/runs/43649870243) again passed all 97 unit/component tests but found two pre-existing long test descriptions in the now-modified deployment workflow test file that the changed-file Prettier gate correctly requires to be canonical. Both descriptions have been wrapped; their assertions and coverage are unchanged.
+
+
+- **Formatting repair refinement:** The attempted formatting edit left callback-body indentation inconsistent in the two long test descriptions. The affected OIDC and deployment-documentation test sections were rewritten with the full canonical Prettier structure; all original assertions are preserved.

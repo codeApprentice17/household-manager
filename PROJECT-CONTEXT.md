@@ -1,7 +1,7 @@
 # Household Manager — Project Context
 
 > **Purpose:** Durable record of the approved product scope, architecture, constraints, and verification boundaries.
-> **Last updated:** 2026-11-13
+> **Last updated:** 2026-11-14
 > **Documentation rule:** This file is not a live workflow tracker. Branch, pull-request, CI, deployment-progress, and review lifecycle belong in GitHub workflow records.
 
 ## Purpose and approved V1 scope
@@ -225,3 +225,10 @@ A regular history-synchronization commit was created with the correct two-parent
 
 - **Post-merge verification audit finding:** The existing CI ran the full emulator/browser suite on PRs but only unit/static checks on pushes to `develop`. The active Engineering Standard requires applicable integration/staging verification after merge. No separate staging Firebase project exists, so the approved controlled alternative is to rerun the emulator and browser suites against the merged `develop` commit, without deploying or touching production data.
 - **Additional test-first contract:** `tests/component/ciWorkflowOptimization.test.ts` now asserts that the full emulator/browser job runs for PRs and for pushes to `develop`. The current workflow is expected to fail this new assertion until the post-merge trigger is implemented.
+
+
+- **RED evidence:** Run [43649274383](https://github.com/codeApprentice17/household-manager/actions/runs/43649274383) produced the expected workflow-contract failures: 4 new assertions failed and 92 existing unit/component tests passed. Run [43649395722](https://github.com/codeApprentice17/household-manager/actions/runs/43649395722) confirmed the additional post-merge trigger assertion failed; 5 assertions failed and 92 existing tests passed. Both were intentional test-first checkpoints; the routine CI job stopped before later checks after the RED failures.
+- **GREEN implementation:** Routine unit/static CI remains enabled for every push to `feature/**`, `develop`, and `main`. The full emulator/browser job now runs for PRs targeting `develop` or `main`, and after merges to `develop`, satisfying the post-merge integration verification requirement without provisioning or deploying a staging Firebase project. The `develop`/ `main` push unit/static job seeds the Playwright browser cache only when absent; the PR and post-merge job uses the same branch-scoped cache key. Browser installation now requests only the Chromium headless shell used by the Playwright headless project. The production deployment's npm cache key now includes both the root and isolated Firebase CLI lockfiles.
+- **Coverage and authorization retained:** No push or PR trigger was removed. The full emulator integration/security suite and Playwright workflows still run independently and the final gate still fails if either fails. Production promotion continues to require the latest successful PR CI run for the exact feature head, then performs its own production build, OIDC authentication, scoped Hosting/Firestore Rules deployment, and live smoke check. No production deployment, Firebase configuration, or IAM permission changed.
+- **Known environment boundary:** Post-merge verification on `develop` runs against the isolated Firebase emulators and local Playwright app. The project still has no deployed staging Firebase environment; the workflow does not deploy a staging site.
+- **Test impact disposition:** The workflow-contract tests now assert required push/PR triggers, post-merge `develop` integration/browser execution, long-lived-branch browser cache seeding, cache-miss headless-shell installation, and production deployment caching of both lockfiles. Existing promotion evidence, OIDC, deployment scope, smoke-check, and all application test assertions remain in place.

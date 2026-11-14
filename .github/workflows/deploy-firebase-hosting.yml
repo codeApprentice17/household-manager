@@ -103,6 +103,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/firebase-emulator/package-lock.json
 
       - name: Install locked application dependencies
         run: npm ci --no-audit --no-fund

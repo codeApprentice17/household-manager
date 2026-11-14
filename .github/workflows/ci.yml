@@ -39,6 +39,18 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Seed Playwright browser cache for PR verification
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+        id: playwright-cache-seed
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium headless shell for PR verification cache
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') && steps.playwright-cache-seed.outputs.cache-hit != 'true'
+        run: npx playwright install --only-shell chromium
+
       - name: Run unit and component tests
         run: npm run test:unit
 
@@ -62,7 +74,7 @@ jobs:
 
   integration-and-browser:
     name: Firebase emulator and browser verification
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')
     needs: unit-and-static
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -106,7 +118,7 @@ jobs:
 
       - name: Install Chromium on cache miss
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install chromium
+        run: npx playwright install --only-shell chromium
 
       - name: Run Firebase emulator integration tests
         id: integration-tests

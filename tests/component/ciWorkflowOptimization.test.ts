@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const workflowPath = fileURLToPath(
+  new URL("../../.github/workflows/ci.yml", import.meta.url),
+);
+
+describe("Pull request integration verification workflow efficiency", () => {
+  it("runs emulator integration and browser verification in one shared runner job", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain("integration-and-browser:");
+    expect(workflow).not.toMatch(/^  emulator-integration:/m);
+    expect(workflow).not.toMatch(/^  browser-workflow:/m);
+    expect(workflow).toContain("if: github.event_name == 'pull_request'");
+    expect(workflow).toContain("name: Firebase emulator and browser verification");
+  });
+
+  it("preserves both independent verification commands and reports either failure", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain("npm run test:integration");
+    expect(workflow).toContain("npm run test:e2e:integration");
+    expect(workflow).toContain("id: integration-tests");
+    expect(workflow).toContain("id: browser-tests");
+    expect(workflow).toContain("continue-on-error: true");
+    expect(workflow).toContain("steps.integration-tests.outcome");
+    expect(workflow).toContain("steps.browser-tests.outcome");
+  });
+
+  it("installs application dependencies and the isolated Firebase CLI only once", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow.match(/npm ci --no-audit --no-fund/g)).toHaveLength(1);
+    expect(
+      workflow.match(/npm ci --prefix tools\/firebase-emulator --no-audit --no-fund/g),
+    ).toHaveLength(1);
+  });
+
+  it("shares Java and Firebase emulator setup between both test suites", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow.match(/Set up Java for Firebase emulators/g)).toHaveLength(1);
+    expect(workflow.match(/Cache Firebase emulator binaries/g)).toHaveLength(1);
+    expect(workflow).toContain("~/.cache/firebase/emulators");
+  });
+
+  it("caches the Playwright browser installation using the locked dependency version", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain("Cache Playwright browsers");
+    expect(workflow).toContain("~/.cache/ms-playwright");
+    expect(workflow).toContain("actions/cache@v4");
+    expect(workflow).toContain("hashFiles('package-lock.json')");
+    expect(workflow).toContain("npx playwright install chromium");
+  });
+});

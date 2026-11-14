@@ -6,6 +6,11 @@ on:
     branches:
       - develop
       - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
 
 permissions:
   contents: read
@@ -15,9 +20,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  unit-and-static:
-    name: Unit tests and static checks
+  unit-static-e2e:
+    name: Unit, static, and PR E2E verification
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -27,8 +33,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/firebase-emulator/package-lock.json
 
-      - name: Install locked dependencies
+      - name: Install locked application dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Run unit and component tests
@@ -45,3 +54,44 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Cache Playwright Chromium
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Cache Firebase emulator binaries
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('tools/firebase-emulator/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-firebase-emulators-
+
+      - name: Install pinned Firebase Emulator CLI
+        if: github.event_name == 'pull_request'
+        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
+
+      - name: Install Playwright Chromium and system dependencies
+        if: github.event_name == 'pull_request'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E journeys against Firebase emulators
+        if: github.event_name == 'pull_request'
+        run: npm run test:e2e:integration
+
+      - name: Upload E2E diagnostics on failure
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: household-manager-e2e-diagnostics
+          path: |
+            test-results/
+            firebase-debug.log
+          if-no-files-found: ignore
+          retention-days: 7

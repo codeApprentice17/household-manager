@@ -175,3 +175,6 @@ These are responsibility boundaries, not a requirement for one file per responsi
 ### Verification correction
 
 The first implementation CI run exposed two test-contract/documentation mismatches: a legacy deployment-workflow test still required the removed emulator and browser jobs, and the README wording did not match the intended account-isolation/persisted-history assertions. The deployment assertions and README wording are corrected in this commit. The next routine CI run must establish whether the complete fast baseline passes.
+
+
+The next routine CI run passed the workflow and deployment contract assertions but exposed one over-specific README wording regex: the documentation says “signing back in,” not “sign back in.” The assertion now accepts both grammatical forms; no product or workflow behavior changed.

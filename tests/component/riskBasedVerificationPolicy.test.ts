@@ -39,7 +39,7 @@ describe("Risk-based verification policy", () => {
     expect(readme).toContain("## End-to-end user journeys");
     expect(readme).toMatch(/register.{0,120}purchase/i);
     expect(readme).toMatch(/second account.{0,160}(isolat|own purchase)/i);
-    expect(readme).toMatch(/sign back in.{0,160}(persist|history)/i);
+    expect(readme).toMatch(/sign(?:ing)? back in.{0,160}(persist|history)/i);
     expect(readme).toMatch(/edit.{0,100}cancel.{0,100}delete/i);
     expect(readme).toMatch(/Firebase Auth and Firestore emulators/i);
     expect(readme).toMatch(/does not prove|does not verify/i);

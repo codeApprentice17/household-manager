@@ -69,7 +69,7 @@ describe("Pull request integration verification workflow efficiency", () => {
     expect(workflow).toContain("github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'");
     expect(workflow).toContain("steps.playwright-cache-seed.outputs.cache-hit != 'true'");
     expect(workflow).toContain("npx playwright install --only-shell chromium");
-    expect(workflow).toContain("Linux-playwright-");
+    expect(workflow).toContain("runner.os }}-playwright-");
     expect(workflow).toContain("hashFiles('package-lock.json')");
   });
 

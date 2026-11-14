@@ -36,7 +36,6 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
-    expect(workflow).toContain("Firebase emulator integration tests");
     expect(workflow).toContain("Firebase emulator and browser verification");
     expect(workflow).toContain("listWorkflowRuns");
     expect(workflow).toContain("listJobsForWorkflowRun");
@@ -131,8 +130,7 @@ describe("Pull request verification coverage", () => {
 
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
     expect(workflow).toContain("if: github.event_name == 'pull_request'");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).toContain("Firebase emulator and browser verification");
   });
 });
 

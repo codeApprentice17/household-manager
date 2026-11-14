@@ -49,7 +49,9 @@ describe("Pull request integration verification workflow efficiency", () => {
   it("runs full integration and browser verification after a change merges into develop", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
-    expect(workflow).toContain("github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')");
+    expect(workflow).toContain(
+      "github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')",
+    );
   });
 
   it("preserves routine CI on every required push and PR boundary", () => {
@@ -66,7 +68,9 @@ describe("Pull request integration verification workflow efficiency", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("Seed Playwright browser cache for PR verification");
-    expect(workflow).toContain("github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'");
+    expect(workflow).toContain(
+      "github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'",
+    );
     expect(workflow).toContain("steps.playwright-cache-seed.outputs.cache-hit != 'true'");
     expect(workflow).toContain("npx playwright install --only-shell chromium");
     expect(workflow).toContain("runner.os }}-playwright-");

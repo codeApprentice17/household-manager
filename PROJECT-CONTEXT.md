@@ -235,3 +235,6 @@ A regular history-synchronization commit was created with the correct two-parent
 
 
 - **GREEN test correction:** The first implementation run passed 96 of 97 unit/component tests. The remaining failure was an incorrect test expectation that hard-coded the runner operating-system value as `Linux`, while the workflow correctly derives it from `${{ runner.os }}`. The assertion now checks the dynamic runner expression and shared Playwright cache-key prefix; no workflow behavior changed.
+
+
+- **Formatting correction:** The next GREEN run passed all 97 unit/component tests but failed the Prettier gate because two newly added long workflow-string assertions exceeded the configured print width. The assertions were wrapped to canonical Prettier layout; test intent and workflow behavior are unchanged.

@@ -42,6 +42,6 @@ describe("Risk-based verification policy", () => {
     expect(readme).toMatch(/sign(?:ing)? back in.{0,160}(persist|history)/i);
     expect(readme).toMatch(/edit.{0,100}cancel.{0,100}delete/i);
     expect(readme).toMatch(/Firebase Auth and Firestore emulators/i);
-    expect(readme).toMatch(/does not prove|does not verify/i);
+    expect(readme).toMatch(/does not (prove|verify|establish)/i);
   });
 });

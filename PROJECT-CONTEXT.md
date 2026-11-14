@@ -178,3 +178,6 @@ The first implementation CI run exposed two test-contract/documentation mismatch
 
 
 The next routine CI run passed the workflow and deployment contract assertions but exposed one over-specific README wording regex: the documentation says “signing back in,” not “sign back in.” The assertion now accepts both grammatical forms; no product or workflow behavior changed.
+
+
+The next routine CI run passed all earlier policy assertions and identified one final overly narrow documentation-limit matcher: the README correctly says E2E does not “establish” production behavior. The matcher now accepts establish/prove/verify wording. No production behavior or workflow configuration changed in this correction.

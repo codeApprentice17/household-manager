@@ -170,3 +170,8 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - The Playwright E2E suite is a small, separately invoked critical-journey suite. AI engineering executes it outside routine GitHub Actions CI at the risk-appropriate pre-deployment/pre-release milestone using authorized browser tooling and the isolated Firebase emulators.
 - Standalone Firebase emulator integration tests remain optional. The Firestore Security Rules suite provides targeted negative authorization and document-schema coverage not fully represented by the UI E2E journeys; run it when changes affect Firestore rules, ownership boundaries, or the relevant persistence contracts. Other integration tests are run only when they close a specific gap.
 - The README documents the actual user actions, real emulator boundaries, and limits verified by the E2E suite; keep this description synchronized whenever E2E coverage changes.
+
+
+### Verification correction
+
+The first implementation CI run exposed two test-contract/documentation mismatches: a legacy deployment-workflow test still required the removed emulator and browser jobs, and the README wording did not match the intended account-isolation/persisted-history assertions. The deployment assertions and README wording are corrected in this commit. The next routine CI run must establish whether the complete fast baseline passes.

@@ -25,7 +25,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).not.toMatch(/^\s+- develop$/m);
   });
 
-  it("requires a merged PR to main and complete successful CI evidence for its exact head", () => {
+  it("requires a merged PR to main and successful routine CI evidence for its exact head", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
@@ -34,8 +34,8 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).not.toContain("Firebase emulator integration tests");
+    expect(workflow).not.toContain("Browser workflow tests");
     expect(workflow).toContain("listWorkflowRuns");
     expect(workflow).toContain("listJobsForWorkflowRun");
   });

@@ -104,16 +104,17 @@ describe("GitHub OIDC setup script", () => {
 });
 
 describe("Pull request verification coverage", () => {
-  it("runs the full PR verification suite for promotion PRs targeting main", () => {
+  it("keeps pull-request CI limited to the routine unit and static baseline", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
-    expect(workflow).toContain("if: github.event_name == 'pull_request'");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).toContain("Run unit and component tests");
+    expect(workflow).not.toContain("emulator-integration:");
+    expect(workflow).not.toContain("browser-workflow:");
+    expect(workflow).not.toContain("if: github.event_name == 'pull_request'");
   });
 });
 

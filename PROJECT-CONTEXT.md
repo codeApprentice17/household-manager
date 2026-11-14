@@ -160,3 +160,12 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
 - AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
 - Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
+
+
+## Testing and CI policy
+
+- Routine GitHub Actions CI runs on pushes to every branch and on pull requests targeting `develop` or `main`. It is limited to the unit/component suite and applicable fast static/build/security checks.
+- The Playwright E2E suite is a small, separately invoked critical-journey suite. AI engineering executes it outside routine GitHub Actions CI at the risk-appropriate pre-deployment/pre-release milestone using authorized browser tooling and the isolated Firebase emulators.
+- Standalone Firebase emulator integration tests remain optional. The Firestore Security Rules suite provides targeted negative authorization and document-schema coverage not fully represented by the UI E2E journeys; run it when changes affect Firestore rules, ownership boundaries, or the relevant persistence contracts. Other integration tests are run only when they close a specific gap.
+- The E2E README section must state the actual user actions and real system boundaries verified, plus the important limits of that coverage. Do not imply tests verify features or environments they do not exercise.
+- This change begins with test-first workflow-contract assertions. At this RED checkpoint, implementation changes have not been made and the new expectations have not yet been executed.

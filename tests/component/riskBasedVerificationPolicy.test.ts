@@ -1,0 +1,47 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const readRepositoryFile = (path: string) =>
+  readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
+
+describe("Risk-based verification policy", () => {
+  it("runs routine CI on pushes to every branch without branch-name filters", () => {
+    const workflow = readRepositoryFile("../../.github/workflows/ci.yml");
+
+    expect(workflow).toMatch(/on:\s*\n\s+push:\s*\n\s+pull_request:/);
+    expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
+  });
+
+  it("keeps routine CI free of emulator integration and browser E2E jobs", () => {
+    const workflow = readRepositoryFile("../../.github/workflows/ci.yml");
+
+    expect(workflow).toContain("unit-and-static:");
+    expect(workflow).not.toContain("emulator-integration:");
+    expect(workflow).not.toContain("browser-workflow:");
+    expect(workflow).not.toContain("npx playwright install chromium");
+    expect(workflow).not.toContain("Set up Java for Firebase emulators");
+  });
+
+  it("requires only routine CI evidence before automatic production deployment", () => {
+    const workflow = readRepositoryFile("../../.github/workflows/deploy-firebase-hosting.yml");
+
+    expect(workflow).toContain("'Unit tests and static checks'");
+    expect(workflow).not.toContain("'Firebase emulator integration tests'");
+    expect(workflow).not.toContain("'Browser workflow tests'");
+    expect(workflow).toContain("latestRun.status !== 'completed'");
+    expect(workflow).toContain("latestRun.conclusion !== 'success'");
+  });
+
+  it("documents the critical user journeys and the real boundaries verified by E2E", () => {
+    const readme = readRepositoryFile("../../README.md");
+
+    expect(readme).toContain("## End-to-end user journeys");
+    expect(readme).toMatch(/register.{0,120}purchase/i);
+    expect(readme).toMatch(/second account.{0,160}(isolat|own purchase)/i);
+    expect(readme).toMatch(/sign back in.{0,160}(persist|history)/i);
+    expect(readme).toMatch(/edit.{0,100}cancel.{0,100}delete/i);
+    expect(readme).toMatch(/Firebase Auth and Firestore emulators/i);
+    expect(readme).toMatch(/does not prove|does not verify/i);
+  });
+});

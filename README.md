@@ -46,7 +46,26 @@ The Firebase CLI is isolated from the main package so routine unit-test CI does 
 | `npm run build` | Create the production build in `dist/` |
 | `npm run preview` | Preview the production build locally |
 
-Routine development checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. Emulator integration/security tests and Playwright browser tests run locally when needed and on pull requests targeting `develop` or `main`; they do not run on every edit or ordinary push. Both test layers use the isolated `demo-household-manager` Firebase project. The browser job installs Chromium and the isolated Firebase CLI only at the PR boundary.
+Routine development and GitHub Actions CI checks are unit/component tests, TypeScript checks, the scoped production dependency audit, Firebase Auth browser-bundle verification, and the production build. CI runs this fast baseline on pushes to every branch and on pull requests targeting `develop` or `main`. It does not run the emulator integration suite or Playwright E2E suite. AI engineering selects and executes the relevant E2E journeys outside routine CI before a candidate is promoted for production deployment. Optional emulator integration tests are run only when they close a specific verification gap, especially for Firestore authorization and data-contract changes. All automated Firebase tests use the isolated `demo-household-manager` project.
+
+
+## End-to-end user journeys
+
+The Playwright suite exercises the real application UI against the local Firebase Authentication and Firestore emulators. It currently verifies these user-visible journeys:
+
+1. **Create an account and manage a purchase.** A user can register with an email address and password, reach the Purchases screen, create a purchase with its item name, price, store, and date, and see the saved purchase in history.
+2. **Keep household purchase histories separate.** After signing out and registering a second account, that user sees an empty purchase history rather than the first account's purchase. Signing out and signing back in to the first account restores its previously saved purchase.
+3. **Edit and delete a purchase safely.** A user can open an existing purchase for editing, cancel an edit without changing the saved record, save updated purchase details, open the delete confirmation, cancel deletion, and then confirm deletion to remove the purchase from history.
+
+These journeys exercise the browser application, Firebase Authentication, Firestore persistence, and the configured Firestore Security Rules in the isolated emulator environment. They verify the specific actions and outcomes listed above; they do not establish production-service behavior, email delivery/verification, password reset, shared household access, or other features outside the tested journeys. The suite is intentionally small and is not a substitute for focused unit tests or targeted Security Rules checks.
+
+Run the complete browser journey suite with:
+
+```sh
+npm run test:e2e:integration
+```
+
+This command starts the isolated Auth and Firestore emulators and then runs Playwright. The AI engineering role runs the selected E2E checks outside routine GitHub Actions CI at the appropriate pre-deployment/pre-release milestone; users do not need to run them for every code change.
 
 ## Firebase emulator setup
 
@@ -80,7 +99,7 @@ A production Vite build does not connect to the local emulators. The repository'
 
 ### Automatic Firebase Hosting and Firestore Rules deployment
 
-The approved automatic production deployment uses GitHub Actions to publish the `householdmanager` Hosting site (`https://householdmanager.web.app`) and the repository's Firestore Security Rules only after a verified promotion PR reaches `main`. Pull requests targeting both `develop` and `main` run all three required CI jobs: unit/static checks, Firebase emulator integration tests, and browser workflow tests. The production workflow runs on pushes to `main`, identifies the merged PR associated with that exact merge commit, and verifies all three successful CI jobs for the PR's exact head SHA before building or deploying. Merges into `develop` do not deploy to the live site; until a separate staging Firebase project is available, `develop` is verified by CI but has no automatic Hosting deployment. The workflow uses GitHub OIDC / Google Workload Identity Federation and the existing dedicated service account; no long-lived service-account key or Firebase token is stored in GitHub. The deploy command is explicitly scoped to `hosting,firestore:rules`; it does not deploy Firestore data or indexes. A live Hosting smoke check follows. The existing Workload Identity provider is restricted to this repository's exact production deployment workflow and production push event. The existing approved IAM roles and repository variables support deployment; no service-account key or broader IAM role is used.
+The approved automatic production deployment uses GitHub Actions to publish the `householdmanager` Hosting site (`https://householdmanager.web.app`) and the repository's Firestore Security Rules only after a promotion PR reaches `main`. Pull requests targeting both `develop` and `main` run the routine unit/static CI baseline. Before production promotion, AI engineering runs the risk-selected E2E journeys described above against the isolated Firebase emulators and records the result and any limitations in the promotion review. The production workflow runs on pushes to `main`, identifies the merged PR associated with that exact merge commit, and verifies the successful routine unit/static CI job for the PR's exact head SHA before building or deploying. E2E and optional standalone integration tests are not GitHub Actions PR jobs. Merges into `develop` do not deploy to the live site; until a separate staging Firebase project is available, `develop` is verified by CI but has no automatic Hosting deployment. The workflow uses GitHub OIDC / Google Workload Identity Federation and the existing dedicated service account; no long-lived service-account key or Firebase token is stored in GitHub. The deploy command is explicitly scoped to `hosting,firestore:rules`; it does not deploy Firestore data or indexes. A live Hosting smoke check follows. The existing Workload Identity provider is restricted to this repository's exact production deployment workflow and production push event. The existing approved IAM roles and repository variables support deployment; no service-account key or broader IAM role is used.
 
 The workload identity provider is constrained to immutable GitHub repository/owner IDs, the production push event, the production deployment workflow, and the designated production ref. The dedicated deployer service account retains Firebase Hosting Admin, Firebase Rules Admin (`roles/firebaserules.admin`), Service Usage Consumer, and Workload Identity User permissions. The workflow consumes these repository variables:
 

@@ -21,7 +21,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Verify this main commit came from a fully verified promotion PR
+      - name: Verify this main commit came from a promotion PR with successful routine CI evidence
         uses: actions/github-script@v7
         with:
           script: |
@@ -56,7 +56,7 @@ jobs:
               .sort((left, right) => new Date(right.created_at) - new Date(left.created_at))[0];
 
             if (!latestRun || latestRun.status !== 'completed' || latestRun.conclusion !== 'success') {
-              core.setFailed(`The latest full CI run for promotion PR head ${headSha} is not complete and successful.`);
+              core.setFailed(`The latest routine CI run for promotion PR head ${headSha} is not complete and successful.`);
               return;
             }
 
@@ -69,8 +69,6 @@ jobs:
 
             const requiredJobs = [
               'Unit tests and static checks',
-              'Firebase emulator integration tests',
-              'Browser workflow tests',
             ];
 
             for (const name of requiredJobs) {
@@ -81,7 +79,7 @@ jobs:
               }
             }
 
-            core.info(`Verified all three required PR CI jobs in run ${latestRun.html_url} for promotion PR head ${headSha}.`);
+            core.info(`Verified the routine unit/static CI job in run ${latestRun.html_url} for promotion PR head ${headSha}.`);
 
   deploy:
     name: Deploy production Hosting and Firestore Rules

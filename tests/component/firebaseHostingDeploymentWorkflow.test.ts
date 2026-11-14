@@ -7,13 +7,13 @@ const workflowPath = fileURLToPath(
 );
 
 describe("Firebase Hosting deployment workflow", () => {
-  it("installs Chromium without invoking the runner's OS package manager", () => {
+  it("keeps Playwright browser installation out of routine CI", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
-    expect(workflow).toContain("npx playwright install chromium");
+    expect(workflow).not.toContain("playwright install");
     expect(workflow).not.toContain("playwright install --with-deps");
   });
 

@@ -164,6 +164,10 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
 
 
+## Process quality record
+
+- **2026-11-14:** During the CI policy update, the workflow implementation was committed before the corresponding unit-test workflow contracts were updated. This reversed the strict test-first sequence. The initial PR Actions run exposed the stale assertions; the corrective sequence updated the tests first, confirmed the unit/static suite passed, and then verified the PR E2E suite successfully. No application behavior was changed. Future workflow changes must update and run the relevant test contracts before changing the workflow implementation.
+
 ## Testing and CI policy
 
 - Routine branch-push CI runs unit/component tests and applicable fast static/build/security checks. PRs targeting `develop` or `main` run unit/static checks and the maintained Playwright E2E suite in GitHub Actions, against isolated Firebase emulators. E2E runs on open, update, reopen, and ready-for-review events.

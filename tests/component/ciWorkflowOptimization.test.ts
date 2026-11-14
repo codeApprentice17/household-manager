@@ -46,7 +46,28 @@ describe("Pull request integration verification workflow efficiency", () => {
     expect(workflow).toContain("~/.cache/firebase/emulators");
   });
 
-  it("caches Playwright browsers and installs Chromium only on a cache miss", () => {
+  it("preserves routine CI on every required push and PR boundary", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain('      - "feature/**"');
+    expect(workflow).toContain("      - develop");
+    expect(workflow).toContain("      - main");
+    expect(workflow).toContain("Run unit and component tests");
+    expect(workflow).toContain("pull_request:");
+  });
+
+  it("seeds the Playwright browser cache on long-lived branch pushes for later PR runs", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain("Seed Playwright browser cache for PR verification");
+    expect(workflow).toContain("github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'");
+    expect(workflow).toContain("steps.playwright-cache-seed.outputs.cache-hit != 'true'");
+    expect(workflow).toContain("npx playwright install --only-shell chromium");
+    expect(workflow).toContain("Linux-playwright-");
+    expect(workflow).toContain("hashFiles('package-lock.json')");
+  });
+
+  it("caches Playwright browsers and installs only the headless Chromium shell on a cache miss", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("Cache Playwright browsers");
@@ -54,6 +75,6 @@ describe("Pull request integration verification workflow efficiency", () => {
     expect(workflow).toContain("actions/cache@v4");
     expect(workflow).toContain("hashFiles('package-lock.json')");
     expect(workflow).toContain("steps.playwright-cache.outputs.cache-hit != 'true'");
-    expect(workflow).toContain("npx playwright install chromium");
+    expect(workflow).toContain("npx playwright install --only-shell chromium");
   });
 });

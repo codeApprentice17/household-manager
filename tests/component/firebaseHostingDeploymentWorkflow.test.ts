@@ -7,13 +7,22 @@ const workflowPath = fileURLToPath(
 );
 
 describe("Firebase Hosting deployment workflow", () => {
+  it("reuses the isolated Firebase CLI npm cache during production deployment", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+    const setupNode = workflow.split("      - name: Set up Node.js")[1]?.split("      - name: Install locked application dependencies")[0] ?? "";
+
+    expect(setupNode).toContain("cache-dependency-path: |");
+    expect(setupNode).toContain("package-lock.json");
+    expect(setupNode).toContain("tools/firebase-emulator/package-lock.json");
+  });
+
   it("installs Chromium without invoking the runner's OS package manager", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
-    expect(workflow).toContain("npx playwright install chromium");
+    expect(workflow).toContain("npx playwright install --only-shell chromium");
     expect(workflow).not.toContain("playwright install --with-deps");
   });
 

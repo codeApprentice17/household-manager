@@ -46,6 +46,12 @@ describe("Pull request integration verification workflow efficiency", () => {
     expect(workflow).toContain("~/.cache/firebase/emulators");
   });
 
+  it("runs full integration and browser verification after a change merges into develop", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toContain("github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')");
+  });
+
   it("preserves routine CI on every required push and PR boundary", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 

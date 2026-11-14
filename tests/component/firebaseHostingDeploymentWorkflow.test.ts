@@ -7,14 +7,14 @@ const workflowPath = fileURLToPath(
 );
 
 describe("Firebase Hosting deployment workflow", () => {
-  it("keeps Playwright browser installation out of routine CI", () => {
+  it("limits Playwright browser installation to PR verification", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
-    expect(workflow).not.toContain("playwright install");
-    expect(workflow).not.toContain("playwright install --with-deps");
+    expect(workflow).toMatch(/- name: Install Playwright Chromium and system dependencies\s+if: github.event_name == 'pull_request'/);
+    expect(workflow).toContain("npx playwright install --with-deps chromium");
   });
 
   it("deploys production only when a commit reaches main", () => {

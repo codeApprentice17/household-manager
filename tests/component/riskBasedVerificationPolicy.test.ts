@@ -9,7 +9,7 @@ describe("Risk-based verification policy", () => {
   it("runs routine CI on pushes to every branch without branch-name filters", () => {
     const workflow = readRepositoryFile("../../.github/workflows/ci.yml");
 
-    expect(workflow).toMatch(/on:\s*\n\s+push:\s*\n\s+pull_request:/);
+    expect(workflow).toMatch(/on:\s*\n\s+push:\s*\n\s+workflow_dispatch:\s*\n\s+pull_request:/);
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
   });
 

@@ -247,3 +247,6 @@ A regular history-synchronization commit was created with the correct two-parent
 
 
 - **Formatting repair refinement:** The attempted formatting edit left callback-body indentation inconsistent in the two long test descriptions. The affected OIDC and deployment-documentation test sections were rewritten with the full canonical Prettier structure; all original assertions are preserved.
+
+
+- **Temporary formatting diagnosis:** The deployment workflow test still fails the PR-wide Prettier check after the first formatting corrections. A temporary CI diagnostic step prints Prettier's canonical output for that one test file. It must be removed immediately after the remaining formatting difference is identified; it is not part of the intended final workflow.

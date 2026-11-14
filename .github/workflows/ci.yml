@@ -60,6 +60,9 @@ jobs:
       - name: Run ESLint
         run: npm run lint
 
+      - name: Print canonical deployment test formatting for diagnosis
+        run: npx prettier tests/component/firebaseHostingDeploymentWorkflow.test.ts
+
       - name: Check Prettier formatting
         run: npm run format:check
 

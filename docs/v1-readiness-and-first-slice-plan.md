@@ -40,11 +40,11 @@ V1 provides an authenticated user with a simple application for recording and ma
 | Layer | Purpose | Environment / execution |
 |---|---|---|
 | Unit/component | Mandatory, extensive coverage of validation, business rules, service behavior, state transitions, and accessible UI behavior | Vitest + React Testing Library; routine local and GitHub Actions CI |
-| End-to-end (E2E) | Small, risk-selected coverage of critical user journeys and real application/system boundaries | Playwright Chromium + Firebase emulators; AI-executed outside routine CI at pre-deployment/pre-release milestones |
+| End-to-end (E2E) | Small, risk-selected E2E coverage of critical user journeys and real application/system boundaries | Playwright Chromium + Firebase emulators; AI-executed outside routine CI at pre-deployment/pre-release milestones |
 | Standalone integration/security | Optional targeted verification for a specific gap not adequately covered by unit or E2E tests; especially direct negative Security Rules and schema checks | Firebase Emulator Suite; run only when relevant boundaries change or a specific gap warrants it |
 | Static/build | TypeScript, dependency-policy audit, browser-bundle inspection, and production build | Routine local/GitHub Actions CI |
 
-Routine GitHub Actions CI runs the unit/component suite and applicable fast static/build/security checks on every branch push and on pull requests targeting `develop` or `main`. It does not run a blanket full suite, Playwright E2E tests, or standalone integration tests. AI engineering selects and executes the relevant E2E journeys outside routine CI before a candidate is promoted for production deployment. Standalone integration tests are optional and require a documented verification rationale. All automated Firebase tests use the isolated `demo-household-manager` project, never production data.
+Routine GitHub Actions CI runs the unit/component suite and applicable fast static/build/security checks on every branch push and on pull requests targeting `develop` or `main`. It does not run a blanket full suite. Playwright E2E tests and standalone integration tests are not part of routine GitHub Actions CI. AI engineering selects and executes the relevant E2E journeys outside routine CI before a candidate is promoted for production deployment. Standalone integration tests are optional and require a documented verification rationale. All automated Firebase tests use the isolated `demo-household-manager` project, never production data.
 
 Use the repository's verified npm scripts and README setup instructions rather than copying commands from historical task records.
 

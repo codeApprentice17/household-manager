@@ -57,7 +57,7 @@ The Playwright suite exercises the real application UI against the local Firebas
 2. **Keep household purchase histories separate.** After signing out and registering a second account, that account is isolated from the first account's purchase history and sees an empty list. Signing out and signing back in to the first account restores its persisted purchase history.
 3. **Edit and delete a purchase safely.** A user can open an existing purchase for editing, cancel an edit without changing the saved record, save updated purchase details, open the delete confirmation, cancel deletion, and then confirm deletion to remove the purchase from history.
 
-These journeys exercise the browser application, Firebase Authentication, Firestore persistence, and the configured Firestore Security Rules in the isolated emulator environment. They verify the specific actions and outcomes listed above; they do not establish production-service behavior, email delivery/verification, password reset, shared household access, or other features outside the tested journeys. The suite is intentionally small and is not a substitute for focused unit tests or targeted Security Rules checks.
+These journeys exercise the browser application, Firebase Authentication, Firestore persistence, and the configured Firestore Security Rules in the isolated emulator environment. They verify the specific actions and outcomes listed above; the suite does not verify production-service behavior, email delivery/verification, password reset, shared household access, or other features outside the tested journeys. The suite is intentionally small and is not a substitute for focused unit tests or targeted Security Rules checks.
 
 Run the complete browser journey suite with:
 

@@ -241,3 +241,6 @@ A regular history-synchronization commit was created with the correct two-parent
 
 
 - **PR-wide formatting correction:** The first full PR run [43649776647](https://github.com/codeApprentice17/household-manager/actions/runs/43649776647) passed all 97 unit/component tests, TypeScript, and ESLint, then Prettier found a long setup-node extraction line in `tests/component/firebaseHostingDeploymentWorkflow.test.ts`. The new assertion is split into short statements to match the repository's formatting standard. This issue was not detected by the prior push run because that run's changed-file scope did not include the earlier deployment-test edit; the PR-wide formatting gate correctly caught it.
+
+
+- **Formatting follow-up:** The second PR run [43649870243](https://github.com/codeApprentice17/household-manager/actions/runs/43649870243) again passed all 97 unit/component tests but found two pre-existing long test descriptions in the now-modified deployment workflow test file that the changed-file Prettier gate correctly requires to be canonical. Both descriptions have been wrapped; their assertions and coverage are unchanged.

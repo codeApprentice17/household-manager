@@ -111,7 +111,9 @@ describe("GitHub OIDC setup script", () => {
     expect(script).toContain("roles/iam.workloadIdentityUser");
   });
 
-  it("grants only the Hosting and Firebase Rules deployment permissions without broad project roles or keys", () => {
+  it(
+    "grants only the Hosting and Firebase Rules deployment permissions without broad project roles or keys",
+    () => {
     const script = readFileSync(
       fileURLToPath(new URL("../../scripts/configure-github-oidc.sh", import.meta.url)),
       "utf8",
@@ -157,7 +159,9 @@ describe("Firebase Hosting site selection", () => {
 });
 
 describe("Deployment documentation and generated credentials", () => {
-  it("documents the approved automatic production release without contradicting its authorization", () => {
+  it(
+    "documents the approved automatic production release without contradicting its authorization",
+    () => {
     const readme = readFileSync(fileURLToPath(new URL("../../README.md", import.meta.url)), "utf8");
 
     expect(readme).toContain("approved automatic production deployment");
@@ -168,7 +172,8 @@ describe("Deployment documentation and generated credentials", () => {
     expect(readme).toContain("Firestore Security Rules");
     expect(readme).toContain("roles/firebaserules.admin");
     expect(readme).toContain("firestore:rules");
-  });
+    },
+  );
 
   it("ignores the temporary credentials file created by Google authentication", () => {
     const gitignore = readFileSync(
@@ -177,7 +182,8 @@ describe("Deployment documentation and generated credentials", () => {
     );
 
     expect(gitignore).toContain("gha-creds-*.json");
-  });
+    },
+  );
 });
 
 describe("Fail-closed CI evidence selection", () => {

@@ -74,8 +74,7 @@ jobs:
 
             const requiredJobs = [
               'Unit tests and static checks',
-              'Firebase emulator integration tests',
-              'Browser workflow tests',
+              'Firebase emulator and browser verification',
             ];
 
             for (const name of requiredJobs) {
@@ -86,7 +85,7 @@ jobs:
               }
             }
 
-            core.info(`Verified all three required PR CI jobs in run ${latestRun.html_url} for promotion PR head ${headSha}.`);
+            core.info(`Verified both required PR CI jobs in run ${latestRun.html_url} for promotion PR head ${headSha}.`);
 
   deploy:
     name: Deploy production Hosting and Firestore Rules

@@ -33,14 +33,15 @@ describe("Pull request integration verification workflow efficiency", () => {
   it(
     "installs application dependencies and the isolated Firebase CLI only once in the PR job",
     () => {
-    const workflow = readFileSync(workflowPath, "utf8");
-    const integrationJob = workflow.split("  integration-and-browser:")[1] ?? "";
+      const workflow = readFileSync(workflowPath, "utf8");
+      const integrationJob = workflow.split("  integration-and-browser:")[1] ?? "";
 
-    expect(integrationJob.match(/run: npm ci --no-audit --no-fund/g)).toHaveLength(1);
-    expect(
-      integrationJob.match(/run: npm ci --prefix tools\/firebase-emulator --no-audit --no-fund/g),
-    ).toHaveLength(1);
-  });
+      expect(integrationJob.match(/run: npm ci --no-audit --no-fund/g)).toHaveLength(1);
+      expect(
+        integrationJob.match(/run: npm ci --prefix tools\/firebase-emulator --no-audit --no-fund/g),
+      ).toHaveLength(1);
+    },
+  );
 
   it("shares Java and Firebase emulator setup between both test suites", () => {
     const workflow = readFileSync(workflowPath, "utf8");

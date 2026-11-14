@@ -13,20 +13,23 @@ describe("Risk-based verification policy", () => {
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
   });
 
-  it("keeps routine CI free of emulator integration and browser E2E jobs", () => {
+  it("runs E2E only for PRs and caches browser/emulator downloads", () => {
     const workflow = readRepositoryFile("../../.github/workflows/ci.yml");
 
-    expect(workflow).toContain("unit-and-static:");
+    expect(workflow).toContain("unit-static-e2e:");
     expect(workflow).not.toContain("emulator-integration:");
     expect(workflow).not.toContain("browser-workflow:");
-    expect(workflow).not.toContain("npx playwright install chromium");
-    expect(workflow).not.toContain("Set up Java for Firebase emulators");
+    expect(workflow).toContain("if: github.event_name == 'pull_request'");
+    expect(workflow).toContain("npm run test:e2e:integration");
+    expect(workflow).toContain("npx playwright install --with-deps chromium");
+    expect(workflow).toContain("Cache Playwright Chromium");
+    expect(workflow).toContain("Cache Firebase emulator binaries");
   });
 
   it("requires only routine CI evidence before automatic production deployment", () => {
     const workflow = readRepositoryFile("../../.github/workflows/deploy-firebase-hosting.yml");
 
-    expect(workflow).toContain("'Unit tests and static checks'");
+    expect(workflow).toContain("'Unit, static, and PR E2E verification'");
     expect(workflow).not.toContain("'Firebase emulator integration tests'");
     expect(workflow).not.toContain("'Browser workflow tests'");
     expect(workflow).toContain("latestRun.status !== 'completed'");
@@ -36,9 +39,8 @@ describe("Risk-based verification policy", () => {
   it("keeps the V1 readiness plan aligned with risk-based E2E verification", () => {
     const plan = readRepositoryFile("../../docs/v1-readiness-and-first-slice-plan.md");
 
-    expect(plan).toContain("risk-selected E2E");
-    expect(plan).not.toContain("full automated pull-request verification workflow");
-    expect(plan).toContain("not part of routine GitHub Actions CI");
+    expect(plan).toContain("GitHub Actions on PRs targeting `develop` or `main`");
+    expect(plan).not.toContain("not part of routine GitHub Actions CI");
   });
 
   it("documents the critical user journeys and the real boundaries verified by E2E", () => {

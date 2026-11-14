@@ -7,13 +7,13 @@ const workflowPath = fileURLToPath(
 );
 
 describe("Firebase Hosting deployment workflow", () => {
-  it("installs Chromium without invoking the runner's OS package manager", () => {
+  it("keeps Playwright browser installation out of routine CI", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
-    expect(workflow).toContain("npx playwright install chromium");
+    expect(workflow).not.toContain("playwright install");
     expect(workflow).not.toContain("playwright install --with-deps");
   });
 
@@ -25,7 +25,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).not.toMatch(/^\s+- develop$/m);
   });
 
-  it("requires a merged PR to main and complete successful CI evidence for its exact head", () => {
+  it("requires a merged PR to main and successful routine CI evidence for its exact head", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
@@ -34,8 +34,8 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
     expect(workflow).toContain("Unit tests and static checks");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).not.toContain("Firebase emulator integration tests");
+    expect(workflow).not.toContain("Browser workflow tests");
     expect(workflow).toContain("listWorkflowRuns");
     expect(workflow).toContain("listJobsForWorkflowRun");
   });
@@ -104,16 +104,17 @@ describe("GitHub OIDC setup script", () => {
 });
 
 describe("Pull request verification coverage", () => {
-  it("runs the full PR verification suite for promotion PRs targeting main", () => {
+  it("keeps pull-request CI limited to the routine unit and static baseline", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
-    expect(workflow).toContain("if: github.event_name == 'pull_request'");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).toContain("Run unit and component tests");
+    expect(workflow).not.toContain("emulator-integration:");
+    expect(workflow).not.toContain("browser-workflow:");
+    expect(workflow).not.toContain("if: github.event_name == 'pull_request'");
   });
 });
 

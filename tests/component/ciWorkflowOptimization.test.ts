@@ -30,7 +30,9 @@ describe("Pull request integration verification workflow efficiency", () => {
     expect(workflow).toContain("if: always()");
   });
 
-  it("installs application dependencies and the isolated Firebase CLI only once in the PR job", () => {
+  it(
+    "installs application dependencies and the isolated Firebase CLI only once in the PR job",
+    () => {
     const workflow = readFileSync(workflowPath, "utf8");
     const integrationJob = workflow.split("  integration-and-browser:")[1] ?? "";
 

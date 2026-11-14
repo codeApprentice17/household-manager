@@ -56,4 +56,11 @@ describe("Pull request integration verification workflow efficiency", () => {
     expect(workflow).toContain("steps.playwright-cache.outputs.cache-hit != 'true'");
     expect(workflow).toContain("npx playwright install chromium");
   });
+
+  it("keeps linting and formatting tools out of routine CI", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).not.toContain("npm run lint");
+    expect(workflow).not.toContain("npm run format:check");
+  });
 });

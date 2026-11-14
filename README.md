@@ -75,7 +75,7 @@ The separate emulator integration suite includes direct Firestore Security Rules
 npm run test:integration
 ```
 
-The Security Rules tests are the main reason to retain this optional integration layer: UI-level account isolation does not replace direct negative tests against the authorization rules.
+The Security Rules tests are the main reason to retain this optional integration layer: UI-level account isolation does not replace direct negative tests against the authorization rules. When AI verification requires this suite, trigger the repository's `CI` workflow manually with `workflow_dispatch` on the branch under review. The manual run executes only this optional integration job; it is not part of normal branch-push or PR verification. The local command remains available for developer diagnosis.
 
 
 ## Firebase emulator setup

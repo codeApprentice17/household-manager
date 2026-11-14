@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+  workflow_dispatch:
   pull_request:
     branches:
       - develop
@@ -21,6 +22,7 @@ concurrency:
 
 jobs:
   unit-static-e2e:
+    if: github.event_name != 'workflow_dispatch'
     name: Unit, static, and PR E2E verification
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -93,5 +95,49 @@ jobs:
           path: |
             test-results/
             firebase-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  optional-integration:
+    if: github.event_name == 'workflow_dispatch'
+    name: Optional emulator integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/firebase-emulator/package-lock.json
+
+      - name: Install locked application dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Cache Firebase emulator binaries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('tools/firebase-emulator/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-firebase-emulators-
+
+      - name: Install pinned Firebase Emulator CLI
+        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
+
+      - name: Run optional emulator integration tests
+        run: npm run test:integration
+
+      - name: Upload emulator diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: household-manager-integration-diagnostics
+          path: firebase-debug.log
           if-no-files-found: ignore
           retention-days: 7

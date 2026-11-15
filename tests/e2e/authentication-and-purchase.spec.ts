@@ -58,7 +58,9 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName }),
+  ).toBeVisible();
   await expect(page.getByText("Price: 4.25")).toBeVisible();
   await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
 });

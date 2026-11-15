@@ -14,9 +14,9 @@ Household Manager V1 provides an authenticated user with a simple application fo
 - Sign in using registered email and password.
 - Sign out.
 - Restore the Firebase authentication session when the application is reopened.
-- Restrict purchase data access to the authenticated owner.
+- Restrict purchase data access to authenticated members of the user's household.
 
-Password reset, email verification, profile management, roles, invitations, and MFA are outside the initial V1 scope unless a later requirement is approved.
+Password reset, general profile management, MFA, multiple-household membership, and differentiated permissions are outside V1. Verified email is required to accept a household invitation.
 
 ### Purchase management
 
@@ -48,7 +48,7 @@ On 2026-11-14, the Human PM approved a focused shopping-list capability based on
 
 ### Shopping-list data model
 
-Store planned items at `users/{userId}/plannedItems/{plannedItemId}`, independently from purchase history.
+Store planned items at `users/{ownerUid}/plannedItems/{plannedItemId}`, independently from purchase history. The owner UID is the household's canonical storage namespace; Security Rules grant access to authenticated household members.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -58,11 +58,11 @@ Store planned items at `users/{userId}/plannedItems/{plannedItemId}`, independen
 | `previousStore` | String | Historical store snapshot |
 | `createdAt` | Firestore timestamp | Creation time for stable list ordering |
 
-Planned-item access must be owner-only in Firestore Security Rules. Do not add shared household access, invitations, or roles.
+Planned-item access must be restricted to authenticated household members in Firestore Security Rules. Owner and member have equal purchase/planned-item CRUD; only the owner may administer invitations.
 
 ## Deferred scope
 
-Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
+Multiple households per user, differentiated member permissions, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
 
 ## Approved presentation direction
 
@@ -250,3 +250,18 @@ These are responsibility boundaries, not a requirement for one file per responsi
 
 
 - **2026-11-15 — Increment 1 verification record correction:** The dedicated manually dispatched Firebase Emulator Suite workflow did run and passed all 21 integration tests in Actions run [#43666937892](https://github.com/codeApprentice17/household-manager/actions/runs/43666937892): 7 purchase-data-access tests, 9 Firestore Security Rules tests, and 5 authentication integration tests. The prior technical-design statement that this workflow was not run was stale and has been corrected. Increment 1 is included in `develop` at merge commit `12ca27ef4cdab167d56a330f32226cbf88bcae08`.
+
+
+## Approved scope addition — Household sharing
+
+On 2026-11-15, the Human PM approved household sharing and selected email-restricted invitation authorization (Option A). Business requirements are recorded in [Household Sharing V1 Business Requirements](docs/business-requirements/household-sharing-v1.md), with architecture and implementation increments in [Household Sharing V1 Technical Design](docs/technical-design/household-sharing-v1.md).
+
+- Each person retains an individual Firebase Authentication account and belongs to at most one household in V1.
+- A household may have multiple members. Owner and member have equal CRUD access to purchases and planned items; only the owner may create or revoke invitations.
+- The owner invites a specified email address and manually shares a generated link. Automatic email delivery is not required.
+- Acceptance requires an authenticated account with a verified email matching the intended invitee email. Invitations are single-use and expire after seven days.
+- Existing purchase and planned-item records remain in their current `users/{ownerUid}` collections. Household membership establishes the logical ownership and authorization boundary; no data copying or migration is required.
+- Household membership and invitation acceptance are enforced by Firestore Security Rules, including atomic post-state validation for invitation consumption and membership creation. Client-side controls are not an authorization boundary.
+- Household initialization must not create a new household when the account is arriving through an invitation link. Invitation context must survive sign-in/registration.
+- No Cloud Functions, email delivery service, paid Firebase product, or billing change is approved.
+- This scope addition supersedes the earlier single-user/owner-only access assumptions for purchase and planned-item records. Production release still requires explicit Human PM authorization.

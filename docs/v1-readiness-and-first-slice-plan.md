@@ -28,12 +28,25 @@ V1 provides an authenticated user with a simple application for recording and ma
 - Show “No purchases yet” when no records exist.
 - Preserve entered values after save failure; preserve the saved record after update/delete failure.
 
+### Shopping list
+
+- Add a planned item from a historical purchase, copying item name, price, and store as snapshots.
+- Keep planned items separate from purchase history and persistent across reloads.
+- Mark a planned item as purchased by opening the existing purchase form with all three values prefilled and purchase date defaulted to today.
+- Allow edits to the prefilled values.
+- Cancel leaves the planned item unchanged.
+- Save the purchase and remove the planned item atomically; on failure retain the planned item and entered values.
+- Keep the shopping list within the existing Purchases screen, between the entry form and purchase history.
+- Enforce owner-only access to planned items in Firestore Security Rules.
+- Detailed approved behavior and acceptance criteria: [Shopping List V1 Business Requirements](business-requirements/shopping-list-v1.md).
+
 ### Authorization
 
 - Store purchases under `users/{userId}/purchases/{purchaseId}`.
 - Enforce owner-only read/write/update/delete access in Firestore Security Rules.
 - Do not treat frontend filtering or hidden UI controls as an authorization boundary.
 - Test unauthenticated access denial and cross-user isolation.
+- Store planned items under `users/{userId}/plannedItems/{plannedItemId}` and apply equivalent owner-only access and schema validation.
 
 ## 2. Verification model
 
@@ -75,9 +88,8 @@ The isolated Firebase CLI package has a separate development-only acceptance for
 
 ## 5. Explicitly deferred scope
 
-The following capabilities are outside approved V1 scope unless separately approved:
+The following capabilities remain outside approved V1 scope:
 
-- Shopping lists.
 - Shared household access, invitations, roles, and multiple users sharing one household.
 - Multiple accounts per household.
 - Reusable item catalogs and store lists.
@@ -86,4 +98,4 @@ The following capabilities are outside approved V1 scope unless separately appro
 - Budgets and reporting.
 - Password reset, email verification, MFA, and profile management.
 
-Changes to these boundaries require the appropriate Human PM decision before implementation.
+Shopping-list behavior is approved for V1 and is no longer deferred. Changes to these boundaries require the appropriate Human PM decision before implementation.

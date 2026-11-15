@@ -4,7 +4,6 @@ import { ApplicationAccessGate } from "./ApplicationAccessGate";
 import { HouseholdAccessGate } from "./HouseholdAccessGate";
 import { authentication as defaultAuthentication } from "./firebase";
 import { AuthenticationPage } from "../screens/authentication/AuthenticationPage";
-import { HouseholdPanel } from "../screens/household/HouseholdPanel";
 import { PurchasePage } from "../screens/purchases/PurchasePage";
 import { AuthenticationStateProvider } from "../state/AuthenticationState";
 import { HouseholdAccessProvider } from "../state/HouseholdAccessState";

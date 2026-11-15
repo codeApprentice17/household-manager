@@ -48,6 +48,8 @@ vi.mock("../../state/HouseholdAccessState", () => ({
   useHouseholdAccess: vi.fn(),
 }));
 
+vi.mock("../household/HouseholdPanel", () => ({ HouseholdPanel: () => null }));
+
 vi.mock("../../services/authenticationService", () => ({
   signOut: vi.fn(),
 }));

@@ -144,7 +144,7 @@ export function PurchasePage({
     };
   }, [userId, storageOwnerUid, plannedItemsRetryCount]);
 
-  if (!userId) {
+  if (!userId || !household || !storageOwnerUid) {
     return (
       <main>
         <p role="status">Loading your account…</p>

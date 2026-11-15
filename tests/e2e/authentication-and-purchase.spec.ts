@@ -70,6 +70,43 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
 });
 
 
+test("searches prior purchases and adds a matching result to the shopping list", async ({ page }) => {
+  const email = createTestEmail("history-search");
+  const today = new Date();
+  const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  await register(page, email);
+
+  for (const item of [
+    { name: "E2E Search Milk", price: "3.49", store: "E2E Market" },
+    { name: "E2E Search Bread", price: "2.79", store: "E2E Bakery" },
+  ]) {
+    await page.getByLabel("Item name").fill(item.name);
+    await page.getByLabel("Price").fill(item.price);
+    await page.getByLabel("Store").fill(item.store);
+    await page.getByLabel("Purchase date").fill(localDate);
+    await page.getByRole("button", { name: "Save purchase" }).click();
+    await expect(page.getByRole("heading", { name: item.name })).toBeVisible();
+  }
+
+  const history = page.getByRole("region", { name: "Purchase history" });
+  const search = page.getByRole("searchbox", { name: "Search purchase history" });
+  await search.fill("  mILk ");
+
+  await expect(history.getByRole("heading", { name: "E2E Search Milk" })).toBeVisible();
+  await expect(history.getByRole("heading", { name: "E2E Search Bread" })).toHaveCount(0);
+  await history.getByRole("button", { name: "Add E2E Search Milk to shopping list" }).click();
+  await expect(page.getByRole("region", { name: "Shopping List" })).toContainText("E2E Search Milk");
+  await expect(history.getByRole("heading", { name: "E2E Search Milk" })).toBeVisible();
+
+  await search.fill("not a real purchase");
+  await expect(history.getByText('No purchases match "not a real purchase".')).toBeVisible();
+
+  await search.fill("");
+  await expect(history.getByRole("heading", { name: "E2E Search Milk" })).toBeVisible();
+  await expect(history.getByRole("heading", { name: "E2E Search Bread" })).toBeVisible();
+});
+
 test("edits and deletes a purchase with cancel paths", async ({ page }) => {
   const email = createTestEmail("edit-delete");
   const originalName = "E2E Edit Delete Apples";

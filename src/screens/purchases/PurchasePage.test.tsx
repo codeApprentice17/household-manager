@@ -192,6 +192,42 @@ describe("PurchasePage", () => {
     expect(screen.getByText("Date: 2026-11-10")).toBeInTheDocument();
   });
 
+  it("filters purchase history by a case-insensitive item-name substring", async () => {
+    const breadPurchase = {
+      ...savedPurchase,
+      id: "purchase-bread",
+      itemName: "Whole Grain Bread",
+      store: "Bakery",
+    };
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase, breadPurchase]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Whole Grain Bread" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search purchase history" }), {
+      target: { value: "  mILk " },
+    });
+
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Whole Grain Bread" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add Milk to shopping list" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Whole Grain Bread to shopping list" })).not.toBeInTheDocument();
+  });
+
+  it("shows a clear empty-result message when no purchase matches the search", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search purchase history" }), {
+      target: { value: "bread" },
+    });
+
+    expect(screen.getByText('No purchases match "bread".')).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Milk" })).not.toBeInTheDocument();
+  });
+
   it("validates required fields and positive price before saving", async () => {
     vi.mocked(listPurchases).mockResolvedValue([]);
 

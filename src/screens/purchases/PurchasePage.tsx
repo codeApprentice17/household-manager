@@ -56,6 +56,7 @@ export function PurchasePage({
     authenticationState.status === "authenticated"
       ? authenticationState.user.uid
       : null;
+  const [purchaseSearchQuery, setPurchaseSearchQuery] = useState("");
   const [retryCount, setRetryCount] = useState(0);
   const [plannedItemsRetryCount, setPlannedItemsRetryCount] = useState(0);
   const [plannedItemsState, setPlannedItemsState] = useState<PlannedItemsState>({ status: "loading" });
@@ -148,6 +149,17 @@ export function PurchasePage({
   const isLoading =
     historyState.status === "loading" ||
     ("userId" in historyState && historyState.userId !== authenticatedUserId);
+  const purchases =
+    historyState.status === "loaded" &&
+    historyState.userId === authenticatedUserId
+      ? historyState.purchases
+      : [];
+  const normalizedSearchQuery = purchaseSearchQuery.trim().toLocaleLowerCase();
+  const filteredPurchases = normalizedSearchQuery
+    ? purchases.filter((purchase) =>
+        purchase.itemName.toLocaleLowerCase().includes(normalizedSearchQuery),
+      )
+    : purchases;
 
   async function handleSignOut() {
     setSignOutError(null);
@@ -371,6 +383,19 @@ export function PurchasePage({
               </div>
             </div>
 
+            {!isLoading && purchases.length > 0 && (
+              <div className="purchase-history__search">
+                <label htmlFor="purchase-history-search">Search purchase history</label>
+                <input
+                  id="purchase-history-search"
+                  type="search"
+                  value={purchaseSearchQuery}
+                  onChange={(event) => setPurchaseSearchQuery(event.target.value)}
+                  placeholder="Search by item name"
+                />
+              </div>
+            )}
+
             {isLoading && (
               <p className="feedback feedback--loading" role="status">
                 Loading purchases…
@@ -398,11 +423,16 @@ export function PurchasePage({
                 <p className="empty-state">No purchases yet</p>
               )}
 
+            {!isLoading && purchases.length > 0 && filteredPurchases.length === 0 && (
+              <p className="empty-state" role="status">
+                No purchases match "{purchaseSearchQuery.trim()}".
+              </p>
+            )}
+
             {!isLoading &&
-              historyState.status === "loaded" &&
-              historyState.purchases.length > 0 && (
+              filteredPurchases.length > 0 && (
                 <ul className="purchase-list">
-                  {historyState.purchases.map((purchase) => (
+                  {filteredPurchases.map((purchase) => (
                     <li className="purchase-card" key={purchase.id}>
                       <div className="purchase-card__content">
                         <h3 className="purchase-card__name">

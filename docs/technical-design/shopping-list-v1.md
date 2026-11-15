@@ -14,6 +14,16 @@ Add a persistent planned-item capability to the existing Purchases screen. The s
 
 Historical purchase cards gain an Add to shopping list action. Planned-item cards gain a Mark as purchased action.
 
+### Purchase-history search
+
+- Add a labeled search field within the existing Purchase history region, above the history cards.
+- Search the already-loaded purchase collection in the Purchases page; do not add Firestore query behavior, indexes, schema changes, dependencies, or a separate search service.
+- Match a trimmed query as a case-insensitive substring of `itemName` only. Store, price, and date are not searchable in this increment.
+- An empty or whitespace-only query displays the complete purchase history.
+- A non-empty query filters the displayed cards immediately as the user types. If no records match, show a clear no-results message.
+- Preserve all existing actions on each matching purchase, including Add to shopping list. Adding a result continues to snapshot that selected purchase's name, price, and store through the existing operation.
+- Search affects presentation only. It must not mutate purchase history, planned items, or the underlying Firestore collection.
+
 Reuse the existing purchase model, validation, form, data-access conventions, authentication state, and Firestore ownership structure.
 
 ## 2. Persistence model
@@ -37,6 +47,7 @@ Do not change the existing purchase document schema.
 
 ## 3. Component and responsibility boundaries
 
+- **Purchase screen:** Owns the search query state and derives visible history from the already-loaded purchase collection. Search does not alter the collection state or data-access contract.
 - **Planned item model:** Defines the planned-item record shape.
 - **Planned-item data access:** Reads, creates, and deletes planned items only within the authenticated user's collection.
 - **Shopping List UI:** Displays active planned items and exposes completion actions.
@@ -211,6 +222,14 @@ This decomposition implements the approved completion flow within the existing s
 6. Implement Purchases-page orchestration and state updates.
 7. Extend the Playwright critical journey, then run the full PR verification gate.
 8. Confirm existing manual purchase creation, editing, deletion, and history behavior remain unchanged.
+
+### Purchase-history search implementation and verification
+
+1. Add failing PurchasePage component tests for case-insensitive partial item-name matching, trimming surrounding whitespace, preservation of the Add to shopping list action on matching cards, and a no-results message.
+2. Implement local search state and derive the visible purchase cards from the already-loaded history. Keep the complete purchase collection unchanged.
+3. Add a labeled, keyboard-accessible search input with responsive styling and a clear no-results state.
+4. Verify that clearing the query restores all history cards and that adding a matching historical purchase still creates the expected planned-item snapshot.
+5. Run the complete PR verification gate; no Firestore emulator or Security Rules changes are required because search is client-side presentation logic.
 
 No Firestore schema or Security Rules changes are expected for Increment 2. If implementation reveals that either must change, stop and reassess the approved design before proceeding.
 

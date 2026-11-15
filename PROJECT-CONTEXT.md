@@ -22,6 +22,7 @@ Password reset, email verification, profile management, roles, invitations, and 
 
 - Create a purchase with item name, positive price, store name, and purchase date.
 - View saved purchases, newest purchase date first.
+- Search purchase history by a case-insensitive partial match against item name; a blank query shows all purchases, and matching results retain the Add to shopping list action.
 - Edit any of the four purchase fields.
 - Delete a purchase after explicit confirmation.
 - Retain purchase history across application restarts.
@@ -43,6 +44,7 @@ On 2026-11-14, the Human PM approved a focused shopping-list capability based on
 - Canceling completion leaves the planned item unchanged.
 - Save the new purchase and delete the planned item atomically. A failed save leaves the planned item available and preserves the user's entered values.
 - Preserve the existing manual purchase-entry and purchase-history workflows.
+- Search the loaded purchase history by item name to find previously purchased items; selecting a matching result uses the existing Add to shopping list action. Search is client-side and presentation-only.
 
 ### Shopping-list data model
 
@@ -60,7 +62,7 @@ Planned-item access must be owner-only in Firestore Security Rules. Do not add s
 
 ## Deferred scope
 
-Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting remain outside the approved scope.
+Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
 
 ## Approved presentation direction
 
@@ -217,10 +219,14 @@ These are responsibility boundaries, not a requirement for one file per responsi
 
 - Follow the current AI Organization standards for progressive development, strict TDD, documentation, repository workflow, verification, and release.
 - **Documentation-only change policy:** Documentation-only updates are exempt from TDD and may be committed directly to the appropriate documentation branch/default branch when repository policy permits. They should not trigger CI; use reliable path filters where needed. Any commit that also changes code, tests, executable configuration, CI/workflow behavior, build/deployment behavior, or other executable artifacts follows the normal strict TDD and verification workflow. Material project decisions/scope/architecture changes still require an accurate same-commit `PROJECT-CONTEXT.md` update.
-- The project has no approved deviation from the organization-wide feature-delivery and release workflow.
-- GitHub branch protection is intentionally disabled. Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
-- The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
-- AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
+- **Project-specific delegated execution agreement (approved 2026-11-14):** Household Manager uses a project-level execution arrangement that supersedes the organization-wide requirement to request Human PM approval at each meaningful decomposition or implementation gate. The Human PM delegates routine project execution to the AI engineering lead. This is an intentional project-specific deviation; it does not amend the global AI Organization standard.
+- **AI execution authority:** The AI engineering lead may independently clarify and decompose approved goals, define routine technical details, update technical designs, implement features and fixes, write and maintain tests, run unit/component/integration/browser tests and other verification, investigate and resolve failures, update project documentation, manage branches, open/update/merge pull requests into `develop`, and perform other routine development work consistent with approved project scope and constraints. No separate approval is required for these routine activities.
+- **Questions and decision points:** Ask the Human PM only when a material product/business decision is genuinely ambiguous or when a decision would materially change approved scope, user-visible behavior, cost/billing, privacy/security/data handling, or another reserved decision. Ask one focused question that explains the unresolved choice and its consequence. Do not ask for approval of implementation details or testing plans that fall within delegated authority.
+- **Reserved Human PM authority:** The Human PM retains authority over business goals and requirements when unclear, material scope changes, user-visible product decisions, material architecture/security/data-handling tradeoffs, cost commitments, and business acceptance. The AI engineering lead must surface material risks and tradeoffs honestly; delegation is not permission to silently change approved product intent.
+- **Production release gate:** Explicit Human PM approval is required before any production deployment or other action that initiates a production release. The AI engineering lead must independently prepare and execute the readiness assessment, complete all available pre-release verification, explain any limitations or accepted risks, and then request release authorization. Do not deploy until that explicit authorization is received. Approval to implement, merge to `develop`, or prepare a release is not production-deployment approval.
+- **Verification ownership:** The AI engineering lead owns testing and verification. Run the appropriate available checks, investigate failures, and resolve them without asking the Human PM to run tests or approve test execution. Report evidence and distinguish PASS, FAIL, BLOCKED, and NOT RUN accurately. Escalate only when a genuine external dependency or reserved decision prevents progress.
+- **GitHub branch protection is intentionally disabled.** Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
+- **AI engineering owns routine authorized implementation and verification.** It must challenge material assumptions, preserve evidence, and never infer Human PM approval for reserved decisions or production deployment.
 - Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
 
 

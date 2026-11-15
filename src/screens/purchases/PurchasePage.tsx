@@ -120,7 +120,6 @@ export function PurchasePage({
 
   useEffect(() => {
     if (!userId || !household || !storageOwnerUid) {
-  const canonicalOwnerUid = storageOwnerUid;
       setPlannedItemsState({ status: "loading" });
       return;
     }
@@ -128,7 +127,7 @@ export function PurchasePage({
     let isCurrentRequest = true;
     setPlannedItemsState({ status: "loading" });
 
-    listPlannedItems(canonicalOwnerUid)
+    listPlannedItems(storageOwnerUid)
       .then((items) => {
         if (isCurrentRequest) {
           setPlannedItemsState({ status: "loaded", userId, items });
@@ -143,9 +142,9 @@ export function PurchasePage({
     return () => {
       isCurrentRequest = false;
     };
-  }, [userId, canonicalOwnerUid, plannedItemsRetryCount]);
+  }, [userId, storageOwnerUid, plannedItemsRetryCount]);
 
-  if (!userId || !household || !canonicalOwnerUid) {
+  if (!userId || !household || !storageOwnerUid) {
     return (
       <main>
         <p role="status">Loading your account…</p>
@@ -153,6 +152,7 @@ export function PurchasePage({
     );
   }
 
+  const canonicalOwnerUid = storageOwnerUid;
   const authenticatedUserId = userId;
   const isLoading =
     historyState.status === "loading" ||

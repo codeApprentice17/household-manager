@@ -166,6 +166,8 @@ These are responsibility boundaries, not a requirement for one file per responsi
 
 ## Process quality record
 
+- **2026-11-14:** Approved CI trigger optimization: routine push CI will run on `develop` only; PRs targeting `develop` or `main` will retain unit/static/E2E verification, and production deployment will continue to require successful PR verification evidence for the exact promotion. The repository test contracts are being updated before the workflow configuration.
+
 - **2026-11-14:** During the CI policy update, the workflow implementation was committed before the corresponding unit-test workflow contracts were updated. This reversed the strict test-first sequence. The initial PR Actions run exposed the stale assertions; the corrective sequence updated the tests first, confirmed the unit/static suite passed, and then verified the PR E2E suite successfully. No application behavior was changed. Future workflow changes must update and run the relevant test contracts before changing the workflow implementation.
 
 ## Testing and CI policy

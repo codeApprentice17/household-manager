@@ -51,6 +51,9 @@ The system shall restrict planned-item read and write access to the authenticate
 **BR-013 — Preserve existing purchase workflows**  
 The system shall preserve existing manual purchase entry, purchase-history display, purchase editing, and purchase deletion behavior.
 
+**BR-014 — Search purchase history by item name**  
+The authenticated user shall be able to search their purchase history using a partial item-name match, without regard to letter case, and select a matching historical purchase to add to the shopping list.
+
 ## 3. Business flow
 
 ### Add a planned item
@@ -84,6 +87,7 @@ The system shall preserve existing manual purchase entry, purchase-history displ
 | AC-009 | BR-011 | A failed completion leaves the planned item and entered values available; no partial transition is visible. |
 | AC-010 | BR-012 | Unauthenticated and other-user access to planned items is denied by Firestore Security Rules. |
 | AC-011 | BR-013 | Existing manual purchase entry and purchase history/edit/delete tests continue to pass. |
+| AC-012 | BR-014 | Searching for part of an item name returns matching purchases regardless of case; a blank search shows all purchases; a non-matching search displays a clear no-results message; each result retains its Add to shopping list action. |
 
 ## 5. Scope boundaries
 
@@ -98,12 +102,12 @@ Excluded:
 - Multiple named lists.
 - Recurring or scheduled items.
 - Reusable product catalogs or store catalogs.
-- Categories, notes, quantities, filters, or search.
+- Categories, notes, quantities, filters beyond item-name search, and search across store, date, or price.
 - Direct creation of arbitrary planned items not based on purchase history.
 - Automatic price/store updates when historical purchases change.
 
 ## 6. Traceability
 
 - BR-001 through BR-005 are assigned to Increment 1 and remain pending implementation and verification.
-- BR-006 through BR-013 are assigned to Increment 2 and remain pending implementation and verification; BR-012 authorization is introduced and verified with the planned-item persistence contract in Increment 1.
+- BR-006 through BR-013 are assigned to Increment 2 and remain pending implementation and verification; BR-012 authorization is introduced and verified with the planned-item persistence contract in Increment 1. BR-014 adds client-side item-name search to the existing purchase history; it introduces no persistence or authorization change.
 - Technical design and test decomposition: [Shopping List V1 Technical Design](../technical-design/shopping-list-v1.md).

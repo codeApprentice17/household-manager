@@ -71,5 +71,7 @@ describe("ShoppingList", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(
       "We couldn't load your shopping list.",
     );
+    screen.getByRole("button", { name: "Try again" }).click();
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

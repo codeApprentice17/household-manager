@@ -432,7 +432,10 @@ export function PurchasePage({
                           className="button button--text"
                           type="button"
                           disabled={isCompletingPurchase}
-                          onClick={() => setEditingPurchase(purchase)}
+                          onClick={() => {
+                            setCompletingPlannedItem(null);
+                            setEditingPurchase(purchase);
+                          }}
                           aria-label={`Edit ${purchase.itemName}`}
                         >
                           Edit

@@ -622,3 +622,33 @@ describe("planned-item completion", () => {
     expect(screen.getByRole("button", { name: "Delete Milk" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Add Milk to shopping list" })).toBeDisabled();
   });
+
+
+  it("switches from completion to purchase editing without completing the planned item", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+    vi.mocked(updatePurchase).mockResolvedValue({
+      ...savedPurchase,
+      itemName: "Whole milk",
+    });
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    expect(screen.getByRole("heading", { name: "Edit purchase" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Item name"), { target: { value: "Whole milk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(updatePurchase).toHaveBeenCalledExactlyOnceWith("user-123", "purchase-1", {
+        itemName: "Whole milk",
+        priceCents: 349,
+        store: "Market",
+        purchaseDate: "2026-11-10",
+      });
+    });
+    expect(completePlannedItemPurchase).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Mark Milk as purchased" })).toBeInTheDocument();
+  });

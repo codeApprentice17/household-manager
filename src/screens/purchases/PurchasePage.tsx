@@ -3,7 +3,9 @@ import type { Auth } from "firebase/auth";
 
 import { authentication as defaultAuthentication } from "../../initialization/firebase";
 import type { Purchase } from "../../models/Purchase";
+import type { PlannedItem } from "../../models/PlannedItem";
 import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
+import { ShoppingList } from "./shopping-list/ShoppingList";
 import { signOut } from "../../services/authenticationService";
 import {
   createPurchase,
@@ -11,8 +13,17 @@ import {
   listPurchases,
   updatePurchase,
 } from "../../services/purchaseDataAccess";
+import {
+  createPlannedItem,
+  listPlannedItems,
+} from "../../services/plannedItemDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import type { ValidPurchase } from "../../validation/purchaseValidation";
+
+type PlannedItemsState =
+  | { status: "loading" }
+  | { status: "loaded"; userId: string; items: PlannedItem[] }
+  | { status: "error"; userId: string };
 
 type PurchaseHistoryState =
   | { status: "loading" }
@@ -45,6 +56,9 @@ export function PurchasePage({
       ? authenticationState.user.uid
       : null;
   const [retryCount, setRetryCount] = useState(0);
+  const [plannedItemsRetryCount, setPlannedItemsRetryCount] = useState(0);
+  const [plannedItemsState, setPlannedItemsState] = useState<PlannedItemsState>({ status: "loading" });
+  const [addPlannedItemError, setAddPlannedItemError] = useState<string | null>(null);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState<Purchase | null>(null);
@@ -55,7 +69,33 @@ export function PurchasePage({
   });
 
   useEffect(() => {
+    useEffect(() => {
     if (!userId) {
+      setPlannedItemsState({ status: "loading" });
+      return;
+    }
+
+    let isCurrentRequest = true;
+    setPlannedItemsState({ status: "loading" });
+
+    listPlannedItems(userId)
+      .then((items) => {
+        if (isCurrentRequest) {
+          setPlannedItemsState({ status: "loaded", userId, items });
+        }
+      })
+      .catch(() => {
+        if (isCurrentRequest) {
+          setPlannedItemsState({ status: "error", userId });
+        }
+      });
+
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [userId, plannedItemsRetryCount]);
+
+  if (!userId) {
       setHistoryState({ status: "loading" });
       return;
     }
@@ -139,6 +179,36 @@ export function PurchasePage({
 
     if (editingPurchase) {
       setEditingPurchase(null);
+    }
+  }
+
+  async function handleAddToShoppingList(purchase: Purchase) {
+    setAddPlannedItemError(null);
+
+    try {
+      await createPlannedItem(authenticatedUserId, {
+        itemName: purchase.itemName,
+        previousPriceCents: purchase.priceCents,
+        previousStore: purchase.store,
+      });
+
+      try {
+        const items = await listPlannedItems(authenticatedUserId);
+        setPlannedItemsState({
+          status: "loaded",
+          userId: authenticatedUserId,
+          items,
+        });
+      } catch {
+        setPlannedItemsState({
+          status: "error",
+          userId: authenticatedUserId,
+        });
+      }
+    } catch {
+      setAddPlannedItemError(
+        "We couldn't add this item to your shopping list. Please try again.",
+      );
     }
   }
 
@@ -276,6 +346,14 @@ export function PurchasePage({
                         </p>
                       </div>
                       <div className="purchase-card__actions">
+                        <button
+                          className="button button--text"
+                          type="button"
+                          onClick={() => void handleAddToShoppingList(purchase)}
+                          aria-label={`Add ${purchase.itemName} to shopping list`}
+                        >
+                          Add to shopping list
+                        </button>
                         <button
                           className="button button--text"
                           type="button"

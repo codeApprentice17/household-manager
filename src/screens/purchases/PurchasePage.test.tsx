@@ -44,6 +44,10 @@ vi.mock("../../initialization/firebase", () => ({
   authentication: {},
 }));
 
+vi.mock("../../initialization/firestore", () => ({
+  firestore: {},
+}));
+
 const authenticatedState = {
   status: "authenticated",
   user: { uid: "user-123" },

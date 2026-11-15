@@ -174,109 +174,188 @@ export function PurchasePage({
   }
 
   return (
-    <main>
-      <h1>Purchases</h1>
-      <button type="button" onClick={() => void handleSignOut()}>
-        Sign out
-      </button>
-      {signOutError && <p role="alert">{signOutError}</p>}
-      <PurchaseEntryForm
-        key={editingPurchase?.id ?? "new-purchase"}
-        onSave={handleSave}
-        purchase={editingPurchase ?? undefined}
-        onCancelEdit={() => setEditingPurchase(null)}
-      />
-
-      <section aria-labelledby="purchase-history-heading" aria-busy={isLoading}>
-        <h2 id="purchase-history-heading">Purchase history</h2>
-
-        {isLoading && <p role="status">Loading purchases…</p>}
-
-        {!isLoading && historyState.status === "error" && (
-          <>
-            <p role="alert">We couldn't load your purchases.</p>
-            <button type="button" onClick={() => setRetryCount((count) => count + 1)}>
-              Try again
-            </button>
-          </>
-        )}
-
-        {!isLoading &&
-          historyState.status === "loaded" &&
-          historyState.purchases.length === 0 && <p>No purchases yet</p>}
-
-        {!isLoading &&
-          historyState.status === "loaded" &&
-          historyState.purchases.length > 0 && (
-            <ul>
-              {historyState.purchases.map((purchase) => (
-                <li key={purchase.id}>
-                  <h3>{purchase.itemName}</h3>
-                  <p>Price: {(purchase.priceCents / 100).toFixed(2)}</p>
-                  <p>Store: {purchase.store}</p>
-                  <p>Date: {purchase.purchaseDate}</p>
-                  <button
-                    type="button"
-                    onClick={() => setEditingPurchase(purchase)}
-                    aria-label={`Edit ${purchase.itemName}`}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeleteError(null);
-                      setPendingDeletion(purchase);
-                    }}
-                    aria-label={`Delete ${purchase.itemName}`}
-                  >
-                    Delete
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
-
-      {pendingDeletion && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="delete-purchase-title"
-          aria-describedby="delete-purchase-description"
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && !isDeleting) {
-              event.preventDefault();
-              setPendingDeletion(null);
-              setDeleteError(null);
-            }
-          }}
-        >
-          <h2 id="delete-purchase-title">Delete purchase?</h2>
-          <p id="delete-purchase-description">
-            Are you sure you want to permanently delete {pendingDeletion.itemName}?
-          </p>
-          {deleteError && <p role="alert">{deleteError}</p>}
+    <>
+      <header className="app-header">
+        <div className="app-header__inner">
+          <a className="app-brand" href="/" aria-label="Household Manager home">
+            <span className="app-brand__mark" aria-hidden="true">
+              H
+            </span>
+            <span className="app-brand__name">Household Manager</span>
+          </a>
           <button
+            className="button button--quiet"
             type="button"
-            autoFocus
-            disabled={isDeleting}
-            onClick={() => {
-              setPendingDeletion(null);
-              setDeleteError(null);
-            }}
+            onClick={() => void handleSignOut()}
           >
-            Cancel deletion
-          </button>
-          <button
-            type="button"
-            disabled={isDeleting}
-            onClick={() => void handleConfirmDelete()}
-          >
-            {isDeleting ? "Deleting…" : "Delete purchase"}
+            Sign out
           </button>
         </div>
-      )}
-    </main>
+      </header>
+
+      <main className="page-shell">
+        <div className="page-intro">
+          <p className="page-eyebrow">HOUSEHOLD FINANCES</p>
+          <h1>Purchases</h1>
+          <p className="page-description">
+            A clear view of what your household has bought.
+          </p>
+        </div>
+
+        {signOutError && (
+          <p className="feedback feedback--error" role="alert">
+            {signOutError}
+          </p>
+        )}
+
+        <div className="purchase-sections">
+          <PurchaseEntryForm
+            key={editingPurchase?.id ?? "new-purchase"}
+            onSave={handleSave}
+            purchase={editingPurchase ?? undefined}
+            onCancelEdit={() => setEditingPurchase(null)}
+          />
+
+          <section
+            aria-labelledby="purchase-history-heading"
+            aria-busy={isLoading}
+            className="surface-card purchase-history"
+          >
+            <div className="section-heading">
+              <div>
+                <p className="section-eyebrow">YOUR RECORDS</p>
+                <h2 id="purchase-history-heading">Purchase history</h2>
+              </div>
+            </div>
+
+            {isLoading && (
+              <p className="feedback feedback--loading" role="status">
+                Loading purchases…
+              </p>
+            )}
+
+            {!isLoading && historyState.status === "error" && (
+              <div className="empty-state">
+                <p className="feedback feedback--error" role="alert">
+                  We couldn't load your purchases.
+                </p>
+                <button
+                  className="button button--secondary"
+                  type="button"
+                  onClick={() => setRetryCount((count) => count + 1)}
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {!isLoading &&
+              historyState.status === "loaded" &&
+              historyState.purchases.length === 0 && (
+                <p className="empty-state">No purchases yet</p>
+              )}
+
+            {!isLoading &&
+              historyState.status === "loaded" &&
+              historyState.purchases.length > 0 && (
+                <ul className="purchase-list">
+                  {historyState.purchases.map((purchase) => (
+                    <li className="purchase-card" key={purchase.id}>
+                      <div className="purchase-card__content">
+                        <h3 className="purchase-card__name">
+                          {purchase.itemName}
+                        </h3>
+                        <p className="purchase-card__price">
+                          Price: {(purchase.priceCents / 100).toFixed(2)}
+                        </p>
+                        <p className="purchase-card__meta">
+                          Store: {purchase.store}
+                        </p>
+                        <p className="purchase-card__meta">
+                          Date: {purchase.purchaseDate}
+                        </p>
+                      </div>
+                      <div className="purchase-card__actions">
+                        <button
+                          className="button button--text"
+                          type="button"
+                          onClick={() => setEditingPurchase(purchase)}
+                          aria-label={`Edit ${purchase.itemName}`}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          className="button button--text button--danger"
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setPendingDeletion(purchase);
+                          }}
+                          aria-label={`Delete ${purchase.itemName}`}
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+          </section>
+        </div>
+
+        {pendingDeletion && (
+          <div className="dialog-backdrop">
+            <div
+              className="confirmation-dialog"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-purchase-title"
+              aria-describedby="delete-purchase-description"
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !isDeleting) {
+                  event.preventDefault();
+                  setPendingDeletion(null);
+                  setDeleteError(null);
+                }
+              }}
+            >
+              <p className="section-eyebrow">CONFIRM ACTION</p>
+              <h2 id="delete-purchase-title">Delete purchase?</h2>
+              <p id="delete-purchase-description">
+                Are you sure you want to permanently delete{" "}
+                {pendingDeletion.itemName}?
+              </p>
+              {deleteError && (
+                <p className="feedback feedback--error" role="alert">
+                  {deleteError}
+                </p>
+              )}
+              <div className="confirmation-dialog__actions">
+                <button
+                  className="button button--secondary"
+                  type="button"
+                  autoFocus
+                  disabled={isDeleting}
+                  onClick={() => {
+                    setPendingDeletion(null);
+                    setDeleteError(null);
+                  }}
+                >
+                  Cancel deletion
+                </button>
+                <button
+                  className="button button--danger-solid"
+                  type="button"
+                  disabled={isDeleting}
+                  onClick={() => void handleConfirmDelete()}
+                >
+                  {isDeleting ? "Deleting…" : "Delete purchase"}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </>
   );
 }

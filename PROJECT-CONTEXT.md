@@ -38,6 +38,8 @@ On 2026-11-14, the Human PM approved a visual refresh for the existing applicati
 
 The first approved increment establishes shared visual foundations and refreshes the Purchases screen. The purchase-entry form remains above purchase history. The Authentication screen will receive its matching visual treatment in a later increment. The refresh is presentation-only: preserve existing authentication, purchase CRUD, validation, loading, empty, error, and confirmation behavior; do not add features, data fields, dependencies, or backend changes.
 
+The Purchases screen presentation is implemented with the shared `src/styles.css` layer. It provides an application banner, named purchase-entry and purchase-history regions, warm neutral surfaces, forest-green accents, consistent control/focus styling, and responsive layout. Authentication behavior and its visual treatment remain unchanged in this increment.
+
 ## Approved technology and operating environment
 
 | Concern | Decision |
@@ -171,6 +173,8 @@ These are responsibility boundaries, not a requirement for one file per responsi
 
 
 ## Process quality record
+
+- **Implementation — 2026-11-14:** Added the shared stylesheet and refreshed the Purchases screen presentation without changing purchase or authentication operations. The semantic banner and named content regions now implement the approved test contract. Post-implementation verification had not yet run when this commit was prepared; no GREEN claim is made here.
 
 - **RED — 2026-11-14:** The presentation landmark test in PR #31, CI run [#43661094403](https://github.com/codeApprentice17/household-manager/actions/runs/43661094403), failed at the expected assertion: `screen.getByRole("banner")` found no application banner in the current Purchases screen. The test harness and fixture executed successfully; the failure identifies the intended missing semantic header rather than a setup or unrelated failure. Unit CI stopped at this expected RED, so later checks in that run were skipped.
 

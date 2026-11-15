@@ -93,11 +93,11 @@ export function PurchaseEntryForm({
   }
 
   return (
-    <section aria-labelledby="purchase-entry-heading">
+    <section aria-labelledby="purchase-entry-heading" className="surface-card purchase-entry">
       <h2 id="purchase-entry-heading">
         {isEditing ? "Edit purchase" : "Add a purchase"}
       </h2>
-      <form onSubmit={handleSubmit} noValidate>
+      <form className="purchase-entry__form" onSubmit={handleSubmit} noValidate>
         <div>
           <label htmlFor="purchase-item-name">Item name</label>
           <input
@@ -159,7 +159,7 @@ export function PurchaseEntryForm({
 
         {saveError && <p role="alert">{saveError}</p>}
 
-        <button disabled={isSaving} type="submit">
+        <button className="button button--primary" disabled={isSaving} type="submit">
           {isSaving
             ? isEditing
               ? "Saving changes…"
@@ -169,7 +169,7 @@ export function PurchaseEntryForm({
               : "Save purchase"}
         </button>
         {isEditing && onCancelEdit && (
-          <button disabled={isSaving} onClick={onCancelEdit} type="button">
+          <button className="button button--secondary" disabled={isSaving} onClick={onCancelEdit} type="button">
             Cancel edit
           </button>
         )}

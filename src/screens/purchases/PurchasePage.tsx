@@ -285,6 +285,27 @@ export function PurchasePage({
             onCancelEdit={() => setEditingPurchase(null)}
           />
 
+          <ShoppingList
+            items={
+              plannedItemsState.status === "loaded" &&
+              plannedItemsState.userId === authenticatedUserId
+                ? plannedItemsState.items
+                : []
+            }
+            status={
+              plannedItemsState.status === "loaded" &&
+              plannedItemsState.userId !== authenticatedUserId
+                ? "loading"
+                : plannedItemsState.status
+            }
+            onRetry={() => setPlannedItemsRetryCount((count) => count + 1)}
+          />
+          {addPlannedItemError && (
+            <p className="feedback feedback--error" role="alert">
+              {addPlannedItemError}
+            </p>
+          )}
+
           <section
             aria-labelledby="purchase-history-heading"
             aria-busy={isLoading}

@@ -216,6 +216,7 @@ These are responsibility boundaries, not a requirement for one file per responsi
 ## Governance and decision authority
 
 - Follow the current AI Organization standards for progressive development, strict TDD, documentation, repository workflow, verification, and release.
+- **Documentation-only change policy:** Documentation-only updates are exempt from TDD and may be committed directly to the appropriate documentation branch/default branch when repository policy permits. They should not trigger CI; use reliable path filters where needed. Any commit that also changes code, tests, executable configuration, CI/workflow behavior, build/deployment behavior, or other executable artifacts follows the normal strict TDD and verification workflow. Material project decisions/scope/architecture changes still require an accurate same-commit `PROJECT-CONTEXT.md` update.
 - The project has no approved deviation from the organization-wide feature-delivery and release workflow.
 - GitHub branch protection is intentionally disabled. Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
 - The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.

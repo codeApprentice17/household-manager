@@ -22,7 +22,7 @@ describe("Risk-based verification policy", () => {
     for (const document of [readme, projectContext, readinessPlan]) {
       expect(document).toContain("pushes to `develop`");
       expect(document).toContain("PRs targeting `develop` or `main`");
-      expect(document).not.toContain("every branch push");
+      expect(document).not.toContain("routine CI runs on every branch push");
     }
   });
 

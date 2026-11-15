@@ -141,7 +141,7 @@ TDD decomposition:
 5. Add or extend the Playwright critical journey for completion, cancellation, and successful purchase transition.
 6. Run the full relevant unit/component suite, typecheck, scoped dependency audit, browser-bundle check, production build, and PR E2E verification.
 
-## 6.1 Increment 1 — proposed file/function decomposition (pending Human PM approval)
+## 6.1 Increment 1 — approved file/function decomposition
 
 This is the next implementation-level decomposition. It maps the approved Increment 1 behaviors to the existing screen-first repository structure; it does not introduce a new architectural layer.
 
@@ -174,7 +174,7 @@ This is the next implementation-level decomposition. It maps the approved Increm
 6. Add the Playwright critical journey and run the full PR verification gate.
 7. Run typecheck, unit/component suite, scoped production dependency audit, browser-bundle verification, and production build; inspect all diffs and confirm existing purchase workflows remain unchanged.
 
-### Explicit recommendation requiring confirmation
+### Approved display and duplication behavior
 
 Display planned items newest-added first (`createdAt desc`), consistent with the existing purchase-history newest-first presentation. No deduplication or automatic removal is introduced in Increment 1. The completion transition and all form-prefill behavior remain Increment 2 work.
 
@@ -186,6 +186,14 @@ Display planned items newest-added first (`createdAt desc`), consistent with the
 - Run targeted standalone emulator Security Rules tests when the planned-item rules/schema contract changes, using the existing authorized execution path.
 - Report PASS, FAIL, BLOCKED, and NOT RUN accurately. A build or unit suite alone does not establish the Firestore authorization boundary.
 - Do not merge or deploy without the applicable approval and release authorization.
+
+### Increment 1 implementation and verification record — 2026-11-15
+
+- Implementation is present on `feature/shopping-list-increment-1` and under draft PR #33.
+- The PR verification workflow passed: unit/component tests, TypeScript checks, production dependency audit (with the repository's existing accepted exception), Firebase browser-bundle check, production build, and all three Playwright E2E journeys.
+- The new Playwright journey verifies adding a historical purchase, persistence after reload, and isolation from a second authenticated account.
+- The dedicated Firestore Security Rules emulator test file has been extended, but the repository's optional manually dispatched emulator integration workflow was **not run** in this environment. The PR E2E journey exercises the owner/cross-account boundary, but malformed-schema and explicit rule-operation cases still need the targeted rules workflow before merge.
+- Increment 2 remains unimplemented.
 
 ## 8. Known deferrals
 

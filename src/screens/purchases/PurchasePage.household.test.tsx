@@ -130,20 +130,21 @@ describe("PurchasePage household storage namespace", () => {
   });
 
   it("writes a shopping-list item to the same canonical household namespace", async () => {
+    vi.mocked(listPurchases)
+      .mockRejectedValueOnce(new Error("Temporary read failure"))
+      .mockResolvedValueOnce([
+        {
+          id: "purchase-1",
+          itemName: "Milk",
+          priceCents: 349,
+          store: "Market",
+          purchaseDate: "2026-11-14",
+        },
+      ]);
+
     renderHouseholdPurchasePage();
 
-    await screen.findByText("No purchases yet");
-    vi.mocked(listPurchases).mockResolvedValue([
-      {
-        id: "purchase-1",
-        itemName: "Milk",
-        priceCents: 349,
-        store: "Market",
-        purchaseDate: "2026-11-14",
-      },
-    ]);
-
-    // Trigger the purchase-history retry after the mocked data source is updated.
+    await screen.findByRole("alert");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { name: "Milk" });
     fireEvent.click(screen.getByRole("button", { name: "Add Milk to shopping list" }));

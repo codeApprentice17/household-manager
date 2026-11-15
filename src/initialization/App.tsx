@@ -21,7 +21,13 @@ export function App({
         authenticationScreen={
           <AuthenticationPage authentication={authentication} />
         }
-        authenticatedScreen={\n          <HouseholdAccessProvider>\n            <HouseholdAccessGate>\n              <PurchasePage authentication={authentication} />\n            </HouseholdAccessGate>\n          </HouseholdAccessProvider>\n        }
+        authenticatedScreen={
+          <HouseholdAccessProvider>
+            <HouseholdAccessGate>
+              <PurchasePage authentication={authentication} />
+            </HouseholdAccessGate>
+          </HouseholdAccessProvider>
+        }
       />
     </AuthenticationStateProvider>
   );

@@ -35,7 +35,6 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
 
   await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
   await expect(page.getByText("Price: 4.25")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
   await expect(page.getByText("Store: E2E Market")).toBeVisible();
   await expect(page.getByText(`Date: ${localDate}`)).toBeVisible();
 
@@ -61,6 +60,7 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
 
   await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
   await expect(page.getByText("Price: 4.25")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
 });
 
 

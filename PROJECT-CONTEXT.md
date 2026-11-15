@@ -6,7 +6,7 @@
 
 ## Purpose and approved V1 scope
 
-Household Manager V1 provides an authenticated user with a simple application for recording and managing their own household purchase history.
+Household Manager V1 provides individually authenticated household members with a simple application for recording and managing shared household purchase history and a shopping list.
 
 ### Authentication
 
@@ -14,9 +14,12 @@ Household Manager V1 provides an authenticated user with a simple application fo
 - Sign in using registered email and password.
 - Sign out.
 - Restore the Firebase authentication session when the application is reopened.
-- Restrict purchase data access to the authenticated owner.
+- Restrict purchase and planned-item data access to authenticated members of the user's household.
+- Initialize a private household for an authenticated user who does not already belong to one.
+- Allow a user to belong to at most one household in V1.
+- Require a verified email address when accepting a household invitation.
 
-Password reset, email verification, profile management, roles, invitations, and MFA are outside the initial V1 scope unless a later requirement is approved.
+Password reset, profile management, and MFA remain outside the approved V1 scope.
 
 ### Purchase management
 
@@ -58,11 +61,30 @@ Store planned items at `users/{userId}/plannedItems/{plannedItemId}`, independen
 | `previousStore` | String | Historical store snapshot |
 | `createdAt` | Firestore timestamp | Creation time for stable list ordering |
 
-Planned-item access must be owner-only in Firestore Security Rules. Do not add shared household access, invitations, or roles.
+Planned-item access must be restricted by Firestore Security Rules to active members of the household associated with the canonical storage owner UID. Household members have equal CRUD access to purchase and planned-item records; owner role is reserved for invitation administration.
+
+## Approved V1 scope addition — Household sharing
+
+On 2026-11-15, the Human PM approved household sharing. The approved business requirements are recorded in [Household Sharing V1 Business Requirements](docs/business-requirements/household-sharing-v1.md), and the approved technical design and implementation increments are recorded in [Household Sharing V1 Technical Design](docs/technical-design/household-sharing-v1.md).
+
+### Household-sharing behavior
+
+- Each person uses an individual Firebase Authentication account.
+- A user belongs to at most one household in V1; a household may contain multiple members.
+- The first authenticated user creates the household and becomes its owner. Existing purchase and planned-item records remain in their current storage paths and are not copied or migrated.
+- The owner invites another person by specifying an email address and manually sharing a generated invitation link; automatic email delivery is not required.
+- Invitation acceptance requires authentication, a verified email, and a case-insensitive match with the intended invitee email.
+- Invitations are single-use and expire after seven days. Acceptance atomically creates membership and the user's household association while consuming the invitation.
+- Owner and member have equal CRUD access to household purchases and planned items. Owner-only authority is limited to invitation administration.
+- Firestore Security Rules, not client-side UI state, enforce household membership and data access.
+
+### Household-sharing data compatibility
+
+The household owner's existing `users/{ownerUid}/purchases` and `users/{ownerUid}/plannedItems` collections remain the canonical storage namespace. Each member resolves that namespace through `users/{userId}/household/current`; membership is independently validated by Firestore Security Rules. No existing purchase or planned-item records are moved, copied, or deleted.
 
 ## Deferred scope
 
-Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
+Multiple households per user, differentiated member permissions, household transfer or succession, automatic invitation email delivery, household deletion workflows, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
 
 ## Approved presentation direction
 

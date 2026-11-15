@@ -448,3 +448,51 @@ describe("PurchasePage", () => {
   });
 
 });
+  it("loads planned items for the authenticated user and displays their snapshot values", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+
+    render(<PurchasePage />);
+
+    expect(listPlannedItems).toHaveBeenCalledExactlyOnceWith("user-123");
+    expect(await screen.findByText("Previous price: 3.49")).toBeInTheDocument();
+    expect(screen.getByText("Previous store: Market")).toBeInTheDocument();
+  });
+
+  it("adds a historical purchase as a planned-item snapshot without changing purchase history", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(createPlannedItem).mockResolvedValue(undefined);
+    vi.mocked(listPlannedItems).mockResolvedValue([]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Add Milk to shopping list" }));
+
+    await waitFor(() => {
+      expect(createPlannedItem).toHaveBeenCalledExactlyOnceWith("user-123", {
+        itemName: "Milk",
+        previousPriceCents: 349,
+        previousStore: "Market",
+      });
+    });
+    expect(await screen.findByText("Previous price: 3.49")).toBeInTheDocument();
+    expect(screen.getByText("Price: 3.49")).toBeInTheDocument();
+  });
+
+  it("reports a planned-item creation failure without changing purchase history", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(createPlannedItem).mockRejectedValue(new Error("Firestore unavailable"));
+    vi.mocked(listPlannedItems).mockResolvedValue([]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Add Milk to shopping list" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't add this item to your shopping list. Please try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+  });
+

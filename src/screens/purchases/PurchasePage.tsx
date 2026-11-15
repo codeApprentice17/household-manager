@@ -19,6 +19,8 @@ import {
   listPlannedItems,
 } from "../../services/plannedItemDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
+import { useHouseholdAccess } from "../../state/HouseholdAccessState";
+import { HouseholdPanel } from "../household/HouseholdPanel";
 import type { ValidPurchase } from "../../validation/purchaseValidation";
 
 type PlannedItemsState =
@@ -52,6 +54,11 @@ export function PurchasePage({
   authentication = defaultAuthentication,
 }: PurchasePageProps = {}) {
   const authenticationState = useAuthenticationState();
+  const householdAccess = useHouseholdAccess();
+  const household = householdAccess.state.status === "ready"
+    ? householdAccess.state.household
+    : null;
+  const storageOwnerUid = household?.ownerUid ?? null;
   const userId =
     authenticationState.status === "authenticated"
       ? authenticationState.user.uid
@@ -73,7 +80,7 @@ export function PurchasePage({
   });
 
   useEffect(() => {
-    if (!userId) {
+    if (!userId || !storageOwnerUid) {
       setHistoryState({ status: "loading" });
       return;
     }
@@ -81,7 +88,7 @@ export function PurchasePage({
     let isCurrentRequest = true;
     setHistoryState({ status: "loading" });
 
-    listPurchases(userId)
+    listPurchases(storageOwnerUid)
       .then((purchases) => {
         if (isCurrentRequest) {
           setHistoryState((current) => ({
@@ -109,10 +116,10 @@ export function PurchasePage({
     return () => {
       isCurrentRequest = false;
     };
-  }, [userId, retryCount]);
+  }, [userId, storageOwnerUid, retryCount]);
 
   useEffect(() => {
-    if (!userId) {
+    if (!userId || !household || !storageOwnerUid) {
       setPlannedItemsState({ status: "loading" });
       return;
     }
@@ -120,7 +127,7 @@ export function PurchasePage({
     let isCurrentRequest = true;
     setPlannedItemsState({ status: "loading" });
 
-    listPlannedItems(userId)
+    listPlannedItems(storageOwnerUid)
       .then((items) => {
         if (isCurrentRequest) {
           setPlannedItemsState({ status: "loaded", userId, items });
@@ -135,7 +142,7 @@ export function PurchasePage({
     return () => {
       isCurrentRequest = false;
     };
-  }, [userId, plannedItemsRetryCount]);
+  }, [userId, storageOwnerUid, plannedItemsRetryCount]);
 
   if (!userId) {
     return (
@@ -178,7 +185,7 @@ export function PurchasePage({
       setIsCompletingPurchase(true);
       try {
         savedPurchase = await completePlannedItemPurchase(
-          authenticatedUserId,
+          storageOwnerUid,
           completingPlannedItem.id,
           purchase,
         );
@@ -187,12 +194,12 @@ export function PurchasePage({
       }
     } else if (editingPurchase) {
       savedPurchase = await updatePurchase(
-        authenticatedUserId,
+        storageOwnerUid,
         editingPurchase.id,
         purchase,
       );
     } else {
-      savedPurchase = await createPurchase(authenticatedUserId, purchase);
+      savedPurchase = await createPurchase(storageOwnerUid, purchase);
     }
 
     setHistoryState((current) => ({
@@ -229,14 +236,14 @@ export function PurchasePage({
     setAddPlannedItemError(null);
 
     try {
-      await createPlannedItem(authenticatedUserId, {
+      await createPlannedItem(storageOwnerUid, {
         itemName: purchase.itemName,
         previousPriceCents: purchase.priceCents,
         previousStore: purchase.store,
       });
 
       try {
-        const items = await listPlannedItems(authenticatedUserId);
+        const items = await listPlannedItems(storageOwnerUid);
         setPlannedItemsState({
           status: "loaded",
           userId: authenticatedUserId,
@@ -262,7 +269,7 @@ export function PurchasePage({
     setDeleteError(null);
 
     try {
-      await deletePurchase(authenticatedUserId, pendingDeletion.id);
+      await deletePurchase(storageOwnerUid, pendingDeletion.id);
       setHistoryState((current) => {
         if (current.status !== "loaded" || current.userId !== authenticatedUserId) {
           return current;
@@ -320,6 +327,8 @@ export function PurchasePage({
             {signOutError}
           </p>
         )}
+
+        <HouseholdPanel household={household} />
 
         <div className="purchase-sections">
           <PurchaseEntryForm

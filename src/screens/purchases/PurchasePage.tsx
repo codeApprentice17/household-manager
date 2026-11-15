@@ -120,6 +120,7 @@ export function PurchasePage({
 
   useEffect(() => {
     if (!userId || !household || !storageOwnerUid) {
+  const canonicalOwnerUid = storageOwnerUid;
       setPlannedItemsState({ status: "loading" });
       return;
     }
@@ -127,7 +128,7 @@ export function PurchasePage({
     let isCurrentRequest = true;
     setPlannedItemsState({ status: "loading" });
 
-    listPlannedItems(storageOwnerUid)
+    listPlannedItems(canonicalOwnerUid)
       .then((items) => {
         if (isCurrentRequest) {
           setPlannedItemsState({ status: "loaded", userId, items });
@@ -142,9 +143,9 @@ export function PurchasePage({
     return () => {
       isCurrentRequest = false;
     };
-  }, [userId, storageOwnerUid, plannedItemsRetryCount]);
+  }, [userId, canonicalOwnerUid, plannedItemsRetryCount]);
 
-  if (!userId || !household || !storageOwnerUid) {
+  if (!userId || !household || !canonicalOwnerUid) {
     return (
       <main>
         <p role="status">Loading your account…</p>
@@ -185,7 +186,7 @@ export function PurchasePage({
       setIsCompletingPurchase(true);
       try {
         savedPurchase = await completePlannedItemPurchase(
-          storageOwnerUid,
+          canonicalOwnerUid,
           completingPlannedItem.id,
           purchase,
         );
@@ -194,12 +195,12 @@ export function PurchasePage({
       }
     } else if (editingPurchase) {
       savedPurchase = await updatePurchase(
-        storageOwnerUid,
+        canonicalOwnerUid,
         editingPurchase.id,
         purchase,
       );
     } else {
-      savedPurchase = await createPurchase(storageOwnerUid, purchase);
+      savedPurchase = await createPurchase(canonicalOwnerUid, purchase);
     }
 
     setHistoryState((current) => ({
@@ -236,14 +237,14 @@ export function PurchasePage({
     setAddPlannedItemError(null);
 
     try {
-      await createPlannedItem(storageOwnerUid, {
+      await createPlannedItem(canonicalOwnerUid, {
         itemName: purchase.itemName,
         previousPriceCents: purchase.priceCents,
         previousStore: purchase.store,
       });
 
       try {
-        const items = await listPlannedItems(storageOwnerUid);
+        const items = await listPlannedItems(canonicalOwnerUid);
         setPlannedItemsState({
           status: "loaded",
           userId: authenticatedUserId,
@@ -269,7 +270,7 @@ export function PurchasePage({
     setDeleteError(null);
 
     try {
-      await deletePurchase(storageOwnerUid, pendingDeletion.id);
+      await deletePurchase(canonicalOwnerUid, pendingDeletion.id);
       setHistoryState((current) => {
         if (current.status !== "loaded" || current.userId !== authenticatedUserId) {
           return current;

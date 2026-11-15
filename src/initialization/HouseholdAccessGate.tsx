@@ -21,11 +21,13 @@ export function HouseholdAccessGate({ children }: HouseholdAccessGateProps) {
   }
 
   if (state.status === "error") {
+    const currentUser = state.user;
+
     async function handleSendVerification() {
       setIsSendingVerification(true);
       setVerificationMessage(null);
       try {
-        await sendEmailVerification(state.user);
+        await sendEmailVerification(currentUser);
         setVerificationMessage(
           "Verification email sent. Open the link in that email, then return here and select I've verified my email.",
         );

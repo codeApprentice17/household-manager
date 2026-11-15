@@ -193,8 +193,7 @@ vitest.config.ts
 vitest.integration.config.ts
 ```
 
-
-The shared presentation layer lives in `src/styles.css`. It defines the application-wide color, typography, control, focus, and responsive foundations; screen-specific markup and behavior remain in their screen folders. The Purchases screen currently uses the refreshed visual treatment. Authentication behavior is unchanged and its matching visual treatment is a separate increment.
+The shared presentation layer lives in `src/styles.css`. It defines the application-wide color, typography, control, focus, and responsive foundations; screen-specific markup and behavior remain in their screen folders. The Purchases screen currently uses the refreshed visual treatment. Authentication behavior is unchanged; its screen-specific visual treatment is a separate increment.
 
 The approved target organization is screen-first, with page folders and layout-area grouping, plus separate initialization, services, data access, state, models, and validation as responsibilities arise. The target structure is recorded in [the V1 readiness and first-slice plan](docs/v1-readiness-and-first-slice-plan.md); create modules only when their responsibilities are needed.
 

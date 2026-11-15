@@ -16,9 +16,11 @@ import {
   deletePurchase,
   listPurchases,
   updatePurchase,
+} from "../../services/purchaseDataAccess";
+import {
   createPlannedItem,
   listPlannedItems,
-} from "../../services/purchaseDataAccess";
+} from "../../services/plannedItemDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import { signOut } from "../../services/authenticationService";
 import { authentication } from "../../initialization/firebase";
@@ -28,6 +30,9 @@ vi.mock("../../services/purchaseDataAccess", () => ({
   deletePurchase: vi.fn(),
   listPurchases: vi.fn(),
   updatePurchase: vi.fn(),
+}));
+
+vi.mock("../../services/plannedItemDataAccess", () => ({
   createPlannedItem: vi.fn(),
   listPlannedItems: vi.fn(),
 }));

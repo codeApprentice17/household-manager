@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { StrictMode } from "react";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import type { User } from "firebase/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,7 +23,12 @@ vi.mock("../services/householdAccess", () => ({
   HouseholdInvitationEmailNotVerifiedError: class HouseholdInvitationEmailNotVerifiedError extends Error {},
 }));
 
-const owner = { uid: "owner-123", email: "owner@example.com" } as User;
+const getIdToken = vi.fn().mockResolvedValue("test-id-token");
+const owner = {
+  uid: "owner-123",
+  email: "owner@example.com",
+  getIdToken,
+} as unknown as User;
 const household: HouseholdContext = {
   householdId: "household-123",
   ownerUid: "owner-123",
@@ -71,6 +77,21 @@ describe("HouseholdAccessProvider", () => {
 
     expect(await screen.findByTestId("state")).toHaveTextContent("ready");
     expect(screen.getByTestId("household")).toHaveTextContent("owner-123");
+    expect(getIdToken).toHaveBeenCalledExactlyOnceWith(true);
+    expect(resolveHousehold).toHaveBeenCalledExactlyOnceWith(owner);
+  });
+
+  it("reuses in-flight household initialization when StrictMode replays the effect", async () => {
+    render(
+      <StrictMode>
+        <HouseholdAccessProvider>
+          <Consumer />
+        </HouseholdAccessProvider>
+      </StrictMode>,
+    );
+
+    expect(await screen.findByTestId("state")).toHaveTextContent("ready");
+    expect(getIdToken).toHaveBeenCalledExactlyOnceWith(true);
     expect(resolveHousehold).toHaveBeenCalledExactlyOnceWith(owner);
   });
 
@@ -142,7 +163,11 @@ describe("HouseholdAccessProvider", () => {
 
     vi.mocked(useAuthenticationState).mockReturnValue({
       status: "authenticated",
-      user: { uid: "owner-456", email: "other@example.com" } as User,
+      user: {
+        uid: "owner-456",
+        email: "other@example.com",
+        getIdToken: vi.fn().mockResolvedValue("other-id-token"),
+      } as unknown as User,
     });
     rerender(
       <HouseholdAccessProvider>

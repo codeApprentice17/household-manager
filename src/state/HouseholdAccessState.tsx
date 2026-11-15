@@ -3,6 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -45,10 +46,17 @@ export function HouseholdAccessProvider({
     status: "loading",
   });
   const [retryCount, setRetryCount] = useState(0);
+  const householdRequestRef = useRef<{
+    userId: string;
+    promise: Promise<HouseholdContext>;
+  } | null>(null);
 
   useEffect(() => {
     if (authenticationState.status !== "authenticated") {
       setState({ status: "loading" });
+      if (authenticationState.status === "unauthenticated") {
+        householdRequestRef.current = null;
+      }
       return;
     }
 
@@ -56,14 +64,31 @@ export function HouseholdAccessProvider({
     let isCurrentRequest = true;
     setState({ status: "loading" });
 
+    const existingRequest = householdRequestRef.current;
+    const householdPromise =
+      existingRequest?.userId === user.uid
+        ? existingRequest.promise
+        : user.getIdToken(true).then(() => resolveHousehold(user));
+
+    if (existingRequest?.userId !== user.uid) {
+      householdRequestRef.current = {
+        userId: user.uid,
+        promise: householdPromise,
+      };
+    }
+
     async function loadHousehold() {
       try {
-        const household = await resolveHousehold(user);
+        const household = await householdPromise;
 
         if (isCurrentRequest) {
           setState({ status: "ready", userId: user.uid, household });
         }
       } catch (error) {
+        if (householdRequestRef.current?.promise === householdPromise) {
+          householdRequestRef.current = null;
+        }
+
         if (isCurrentRequest) {
           setState({
             status: "error",

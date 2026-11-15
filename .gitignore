@@ -9,4 +9,6 @@ firebase-debug.log
 firestore-debug.log
 auth-debug.log
 ui-debug.log
+test-results/
+playwright-report/
 gha-creds-*.json

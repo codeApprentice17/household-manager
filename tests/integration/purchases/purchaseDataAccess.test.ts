@@ -23,6 +23,7 @@ import {
   listPurchases,
   updatePurchase,
 } from "../../../src/services/purchaseDataAccess";
+import { resolveHousehold } from "../../../src/services/householdAccess";
 
 const projectId = "demo-household-manager";
 const authEmulatorUrl = "http://127.0.0.1:9099";
@@ -94,14 +95,28 @@ beforeAll(async () => {
   await signOut(authentication);
 });
 
-beforeEach(async () => {
-  await clearFirestoreEmulator();
-
+async function signInAndInitializeHousehold(email: string): Promise<void> {
   if (authentication.currentUser) {
     await signOut(authentication);
   }
 
-  await signInWithEmailAndPassword(authentication, userAEmail, testPassword);
+  const credential = await signInWithEmailAndPassword(
+    authentication,
+    email,
+    testPassword,
+  );
+  await resolveHousehold(
+    {
+      uid: credential.user.uid,
+      email: credential.user.email,
+    },
+    database,
+  );
+}
+
+beforeEach(async () => {
+  await clearFirestoreEmulator();
+  await signInAndInitializeHousehold(userAEmail);
 });
 
 afterAll(async () => {
@@ -132,8 +147,7 @@ describe("purchase retrieval against the Firebase emulators", () => {
       },
     );
 
-    await signOut(authentication);
-    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    await signInAndInitializeHousehold(userBEmail);
     await setDoc(
       doc(database, `users/${userBId}/purchases/other-user`),
       {
@@ -144,8 +158,7 @@ describe("purchase retrieval against the Firebase emulators", () => {
       },
     );
 
-    await signOut(authentication);
-    await signInWithEmailAndPassword(authentication, userAEmail, testPassword);
+    await signInAndInitializeHousehold(userAEmail);
 
     await expect(listPurchases(userAId, database)).resolves.toEqual([
       {
@@ -179,8 +192,7 @@ describe("purchase retrieval against the Firebase emulators", () => {
     });
     await expect(listPurchases(userAId, database)).resolves.toHaveLength(1);
 
-    await signOut(authentication);
-    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    await signInAndInitializeHousehold(userBEmail);
 
     await expect(createPurchase(userAId, purchase, database)).rejects.toMatchObject({
       code: "permission-denied",
@@ -261,8 +273,7 @@ describe("purchase retrieval against the Firebase emulators", () => {
       database,
       `users/${userBId}/purchases/other-users-purchase`,
     );
-    await signOut(authentication);
-    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    await signInAndInitializeHousehold(userBEmail);
     await setDoc(otherUsersPurchase, {
       itemName: "Coffee",
       priceCents: 499,
@@ -290,8 +301,7 @@ describe("purchase retrieval against the Firebase emulators", () => {
       deletePurchase(userBId, "other-users-purchase", database),
     ).rejects.toMatchObject({ code: "permission-denied" });
 
-    await signOut(authentication);
-    await signInWithEmailAndPassword(authentication, userBEmail, testPassword);
+    await signInAndInitializeHousehold(userBEmail);
     const unchangedDocument = await getDoc(otherUsersPurchase);
     expect(unchangedDocument.exists()).toBe(true);
     expect(unchangedDocument.data()?.itemName).toBe("Coffee");

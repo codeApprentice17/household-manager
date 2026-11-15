@@ -17,6 +17,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { App } from "../../../src/initialization/App";
+import { authentication as defaultAuthentication } from "../../../src/initialization/firebase";
 import {
   registerAccount,
   signIn,
@@ -65,6 +66,7 @@ async function clearAuthenticationEmulator(): Promise<void> {
 
 beforeEach(async () => {
   localStorage.clear();
+  await signOut(defaultAuthentication);
   await clearAuthenticationEmulator();
 });
 
@@ -140,8 +142,8 @@ describe("Firebase Authentication emulator integration", () => {
   });
 
   it("registers through the application form and updates the access gate", async () => {
-    const authentication = createTestAuthentication("access-gate-test");
-    const view = render(<App authentication={authentication} />);
+    const authentication = defaultAuthentication;
+    const view = render(<App />);
 
     expect(screen.getByRole("status")).toHaveTextContent("Loading");
 
@@ -164,7 +166,7 @@ describe("Firebase Authentication emulator integration", () => {
       expect(
         screen.getByRole("heading", { name: "Purchases" }),
       ).toBeInTheDocument();
-    });
+    }, { timeout: 10000 });
     expect(authentication.currentUser?.email).toBe(testEmail);
 
     await signOut(authentication);

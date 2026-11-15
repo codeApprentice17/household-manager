@@ -42,8 +42,34 @@ beforeAll(async () => {
   });
 });
 
+async function seedOwnerHousehold(): Promise<void> {
+  await testEnvironment!.withSecurityRulesDisabled(async (context) => {
+    const database = context.firestore();
+    const createdAt = Timestamp.now();
+
+    await setDoc(doc(database, "households/household-user-a"), {
+      ownerUid: "user-a",
+      createdAt,
+    });
+    await setDoc(
+      doc(database, "households/household-user-a/members/user-a"),
+      {
+        role: "owner",
+        email: "user-a@example.com",
+        createdAt,
+      },
+    );
+    await setDoc(doc(database, "users/user-a/household/current"), {
+      householdId: "household-user-a",
+      ownerUid: "user-a",
+      createdAt,
+    });
+  });
+}
+
 beforeEach(async () => {
   await testEnvironment?.clearFirestore();
+  await seedOwnerHousehold();
 });
 
 afterAll(async () => {

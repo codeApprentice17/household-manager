@@ -32,7 +32,11 @@ vi.mock("../screens/purchases/PurchasePage", () => ({
 }));
 
 const authentication = {} as Auth;
-const user = { uid: "owner-123", email: "owner@example.com" } as User;
+const user = {
+  uid: "owner-123",
+  email: "owner@example.com",
+  getIdToken: vi.fn().mockResolvedValue("test-id-token"),
+} as unknown as User;
 let emitAuthenticationState: ((user: User | null) => void) | undefined;
 
 afterEach(cleanup);

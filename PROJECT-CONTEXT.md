@@ -39,7 +39,7 @@ On 2026-11-14, the Human PM approved a focused shopping-list capability based on
 ### Shopping-list behavior
 
 - Keep the shopping list within the existing Purchases screen, between the purchase-entry form and purchase history.
-- Allow the authenticated user to add a planned item from a historical purchase.
+- Allow any authenticated household member to add a planned item from a historical purchase.
 - Copy the historical purchase's item name, price, and store into a new planned item; these are snapshots and do not change if the original purchase is later edited or deleted.
 - Display active planned items separately from purchase history and retain them across reloads.
 - Allow the user to mark a planned item as purchased. Open the existing purchase form with item name, price, and store prefilled, and purchase date defaulted to today.
@@ -82,6 +82,17 @@ On 2026-11-15, the Human PM approved household sharing. The approved business re
 
 The household owner's existing `users/{ownerUid}/purchases` and `users/{ownerUid}/plannedItems` collections remain the canonical storage namespace. Each member resolves that namespace through `users/{userId}/household/current`; membership is independently validated by Firestore Security Rules. No existing purchase or planned-item records are moved, copied, or deleted.
 
+### Implementation progress — 2026-11-15
+
+- Increment 1 (household identity and backward-compatible access) is implemented on `feature/household-sharing-tdd`; it is not yet merged into `develop` or deployed.
+- The implementation creates a private household, owner membership, and user association for a first-time account; validates existing associations; and routes purchase/planned-item access through the canonical household owner UID.
+- Firestore Security Rules now enforce active membership for purchase and planned-item CRUD, prevent unauthenticated/non-member access, restrict household identity changes, and preserve the existing data paths.
+- Household initialization refreshes the authenticated user's ID token and shares one in-flight request per UID. This prevents React StrictMode's development effect replay from starting duplicate household-creation transactions.
+- Invitation creation, revocation, acceptance, and the household management UI are not implemented yet. A second account cannot join through the application until increment 2 is complete.
+- Local verification on 2026-11-15: 139 unit/component tests passed; 31 Firebase Auth/Firestore emulator integration tests passed; 5 Playwright browser tests passed; TypeScript, Firebase browser-bundle inspection, and production build passed.
+- The production dependency audit remains `ACCEPTED-EXCEPTION` for the previously approved Firebase/gRPC advisories; it is not a clean audit. The production build still reports the existing large JavaScript chunk warning.
+- The Playwright dependency and E2E scripts were already declared in `package.json` and the lockfile. The connected Mac's local `node_modules` did not contain the package; installing the declared dependencies restored typecheck and browser-test execution.
+
 ## Deferred scope
 
 Multiple households per user, differentiated member permissions, household transfer or succession, automatic invitation email delivery, household deletion workflows, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
@@ -117,7 +128,7 @@ The Purchases screen presentation is implemented with the shared `src/styles.css
 
 ## Approved data model and authorization
 
-Firestore ownership path:
+Canonical household storage path:
 
 `users/{userId}/purchases/{purchaseId}`
 
@@ -131,14 +142,14 @@ Purchase document:
 | `store` | String | Required free-text store name |
 | `purchaseDate` | Date-only string (`YYYY-MM-DD`) | Required purchase date |
 
-Query purchase records by `purchaseDate` descending. Relative ordering for records with the same purchase date is unspecified. Enforce ownership in Firestore Security Rules; frontend filtering is not an authorization boundary.
+Query purchase records by `purchaseDate` descending. Relative ordering for records with the same purchase date is unspecified. Enforce active household membership in Firestore Security Rules; frontend filtering is not an authorization boundary.
 
 ## Approved architecture responsibilities
 
 ### Shopping-list capabilities
 
 1. Shopping-list presentation — displays active planned items and completion actions within the Purchases screen.
-2. Planned-item application/data access — creates, retrieves, and deletes the authenticated user's planned items.
+2. Planned-item application/data access — creates, retrieves, and deletes planned items in the resolved household's canonical storage namespace.
 3. Purchase completion operation — persists a purchase and removes its planned item in one Firestore atomic batch.
 4. Planned-item record — represents the historical name, price, store snapshots, and creation timestamp.
 
@@ -165,24 +176,24 @@ These are responsibility boundaries, not a requirement for one file per responsi
 
 ### Authentication
 
-- Registration creates a Firebase account, automatically signs the user in, and proceeds to the purchase screen.
-- Sign-in authenticates the user, establishes the session, and loads only that user's purchases.
-- Sign-out ends the Firebase session, clears active purchase data from application memory, and returns to sign-in.
-- On startup, the application waits for Firebase to resolve the current authentication state. It shows a loading state while unresolved, loads the user's purchases if authenticated, and shows sign-in otherwise.
+- Registration creates a Firebase account, automatically signs the user in, resolves or initializes household access, and then proceeds to the purchase screen.
+- Sign-in authenticates the user, establishes the session, resolves household membership, and loads the household's shared purchases and planned items.
+- Sign-out ends the Firebase session, clears household and purchase data from application memory, and returns to sign-in.
+- On startup, the application waits for Firebase to resolve the current authentication state. It shows a loading state while unresolved, resolves or initializes household access for an authenticated user, then loads the household's shared purchases and planned items; unauthenticated users see sign-in.
 
 ### Purchase retrieval and display
 
-- Retrieve only `users/{authenticatedUserId}/purchases`.
+- Retrieve only `users/{householdOwnerUid}/purchases`, where `householdOwnerUid` is resolved from the authenticated user's validated household association.
 - Order by purchase date descending.
 - Display records accurately.
 - When history is empty, show “No purchases yet” and keep the entry form visible.
-- Security Rules independently enforce ownership.
+- Security Rules independently enforce active household membership.
 
 ### Purchase creation
 
 - Validate required item name, positive price, required store, and required purchase date.
 - Purchase date defaults to today and is editable.
-- Associate the saved record with the authenticated user's ownership path.
+- Associate the saved record with the household's canonical owner UID path.
 - After confirmed successful persistence, add the saved purchase to in-memory history without re-fetching the full collection.
 - Clear the form only after successful save. Retain entered values on failure.
 
@@ -206,7 +217,7 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - Completion creates the new purchase and deletes the planned item in one Firestore atomic batch. The new purchase document reference is generated before the batch is committed.
 - Only after successful batch commit does the UI remove the planned item and show the purchase in history.
 - On failure, the planned item remains and entered form values are retained.
-- Firestore Security Rules enforce owner-only access to planned items independently of frontend filtering.
+- Firestore Security Rules enforce active household membership for planned-item access independently of frontend filtering.
 
 ### Purchase deletion
 
@@ -225,7 +236,7 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - Standalone emulator integration tests are optional. The Firestore Security Rules suite is retained for targeted unauthenticated/cross-user authorization and document-schema verification when rules, ownership boundaries, or relevant persistence contracts change. When AI verification needs this suite, run it through the manually dispatched GitHub Actions `CI` workflow; local execution may support diagnosis but does not replace Actions evidence. Other integration tests are used only to close a specific gap.
 - The production Hosting smoke check verifies an HTTP response and the application page title. It does not establish that authenticated registration or purchase CRUD works against production.
 - Technical verification, Human PM business acceptance, and production/release authorization are separate outcomes. The Human PM retains business acceptance and release authority.
-- Firestore Security Rules independently enforce owner-only data access for purchases and planned items; passing UI tests alone is not sufficient evidence of authorization.
+- Firestore Security Rules independently enforce active household membership for purchases and planned items; passing UI tests alone is not sufficient evidence of authorization.
 
 ## Security and dependency risk
 

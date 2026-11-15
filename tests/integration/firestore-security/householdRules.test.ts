@@ -15,6 +15,7 @@ import {
   getDocs,
   setDoc,
   setLogLevel,
+  serverTimestamp,
   Timestamp,
   updateDoc,
   writeBatch,
@@ -173,6 +174,35 @@ describe("Firestore household purchase access rules", () => {
     );
   });
 
+  it("denies access when a membership document has an unrecognized role", async () => {
+    await seedHousehold();
+
+    await testEnvironment!.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        doc(context.firestore(), "households/household-1/members/member-b"),
+        {
+          role: "administrator",
+          email: "member@example.com",
+          createdAt: Timestamp.now(),
+        },
+      );
+    });
+
+    const memberDatabase = testEnvironment!
+      .authenticatedContext("member-b")
+      .firestore();
+
+    await assertFails(
+      getDoc(doc(memberDatabase, "users/owner-a/purchases/purchase-1")),
+    );
+    await assertFails(
+      setDoc(
+        doc(memberDatabase, "users/owner-a/purchases/purchase-2"),
+        validPurchase,
+      ),
+    );
+  });
+
   it("does not let a household member use their personal UID to access the owner's canonical data", async () => {
     await seedHousehold();
 
@@ -272,17 +302,17 @@ describe("Firestore household initialization rules", () => {
 
     batch.set(household, {
       ownerUid: "new-owner",
-      createdAt: Timestamp.now(),
+      createdAt: serverTimestamp(),
     });
     batch.set(membership, {
       role: "owner",
       email: "new-owner@example.com",
-      createdAt: Timestamp.now(),
+      createdAt: serverTimestamp(),
     });
     batch.set(association, {
       householdId: "new-household",
       ownerUid: "new-owner",
-      createdAt: Timestamp.now(),
+      createdAt: serverTimestamp(),
     });
 
     await assertSucceeds(batch.commit());
@@ -327,14 +357,14 @@ describe("Firestore household initialization rules", () => {
     const batch = writeBatch(database);
     batch.set(doc(database, "households/legacy-household"), {
       ownerUid,
-      createdAt: Timestamp.now(),
+      createdAt: serverTimestamp(),
     });
     batch.set(
       doc(database, "households/legacy-household/members/existing-owner"),
       {
         role: "owner",
         email: "existing-owner@example.com",
-        createdAt: Timestamp.now(),
+        createdAt: serverTimestamp(),
       },
     );
     batch.set(
@@ -342,7 +372,7 @@ describe("Firestore household initialization rules", () => {
       {
         householdId: "legacy-household",
         ownerUid,
-        createdAt: Timestamp.now(),
+        createdAt: serverTimestamp(),
       },
     );
 

@@ -55,7 +55,8 @@ vi.mock("../../initialization/firestore", () => ({
 const authenticatedUser = {
   uid: "member-456",
   email: "member@example.com",
-} as User;
+  getIdToken: vi.fn().mockResolvedValue("test-id-token"),
+} as unknown as User;
 
 const household = {
   householdId: "household-123",

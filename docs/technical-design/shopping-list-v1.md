@@ -178,6 +178,42 @@ This is the next implementation-level decomposition. It maps the approved Increm
 
 Display planned items newest-added first (`createdAt desc`), consistent with the existing purchase-history newest-first presentation. No deduplication or automatic removal is introduced in Increment 1. The completion transition and all form-prefill behavior remain Increment 2 work.
 
+## 6.2 Increment 2 — approved file/function decomposition
+
+This decomposition implements the approved completion flow within the existing screen-first structure. It adds no new architectural layer, dependency, data model, or Security Rules contract.
+
+| Existing responsibility / file | Function or behavior | Verification first |
+|---|---|---|
+| `src/screens/purchases/shopping-list/ShoppingList.tsx` | Accept `onMarkAsPurchased(item)` and render the action on each planned-item card. Accept a completion-disabled state so another planned item cannot be selected during an active save. | Component test verifies the action passes the exact selected planned item and becomes disabled during a completion save. |
+| `src/screens/purchases/entry-form/PurchaseEntryForm.tsx` | Accept optional initial item name, price, and store values; accept completion mode; keep the existing local-today date default; retain existing validation, editable fields, save-pending guard, and failure-value retention; expose completion cancellation. | Form tests verify prefill, today's local date, editability, cancellation, and duplicate-submit protection. |
+| `src/services/purchaseDataAccess.ts` | `completePlannedItemPurchase(userId, plannedItemId, purchase, database?)`: create a purchase document reference, write the purchase and delete the planned item in one `writeBatch`, commit, then return the saved purchase. | Data-access tests verify the owner-scoped paths, one batch containing both writes, successful result, and propagated commit failure. |
+| `src/screens/purchases/PurchasePage.tsx` | Own the selected completion item and in-progress state. Route completion saves through the atomic data-access operation. Update purchase history and remove the planned item only after commit succeeds. Keep the form mounted with entered values after failure. Disable competing purchase/list actions while completion persistence is pending. | Screen tests verify prefill, cancellation, edited-value persistence, failure retention, post-success state transition, action locking during save, and preservation of purchase-edit behavior. |
+| `tests/e2e/authentication-and-purchase.spec.ts` | Extend the real-browser journey to cover planned-item completion, cancellation, edited values, successful transition, and persistence after reload. | Playwright PR verification against isolated Firebase Auth and Firestore emulators. |
+
+### Function and component contracts
+
+- `completePlannedItemPurchase(userId, plannedItemId, purchase, database = firestore): Promise<Purchase>`
+- The purchase argument is a `ValidPurchase` produced by the existing form validation.
+- The purchase document ID is generated before the batch is committed. The batch sets that purchase document and deletes only the selected planned-item document.
+- The function returns a purchase only after `batch.commit()` resolves. A rejected commit propagates to the caller.
+- `PurchaseEntryForm` receives initial values for `itemName`, `price`, and `store`; its existing local-calendar date helper supplies today's date. All four fields remain editable.
+- Completion mode uses the same validation and save-pending guard as manual entry. The form keeps all input values when its save callback rejects.
+- `PurchasePage` is the sole owner of completion orchestration and updates both displayed collections only after the atomic operation succeeds.
+- Switching from completion to an existing purchase edit explicitly exits completion mode without deleting the planned item.
+
+### Implementation order under strict TDD
+
+1. Add failing tests for form initialization, date default, editing, cancellation, and duplicate submission.
+2. Add failing component and screen tests for selecting a planned item, cancellation, successful state transition, failure retention, and competing-action locking.
+3. Add failing data-access tests for the atomic batch and commit failure.
+4. Implement the minimum form and shopping-list presentation changes.
+5. Implement the atomic data-access operation.
+6. Implement Purchases-page orchestration and state updates.
+7. Extend the Playwright critical journey, then run the full PR verification gate.
+8. Confirm existing manual purchase creation, editing, deletion, and history behavior remain unchanged.
+
+No Firestore schema or Security Rules changes are expected for Increment 2. If implementation reveals that either must change, stop and reassess the approved design before proceeding.
+
 ## 7. Verification and delivery
 
 - Follow the repository's existing strict unit-test-first workflow. Each behavior begins with a focused failing test (RED), then the minimum implementation (GREEN), then refactoring and regression verification.
@@ -187,13 +223,14 @@ Display planned items newest-added first (`createdAt desc`), consistent with the
 - Report PASS, FAIL, BLOCKED, and NOT RUN accurately. A build or unit suite alone does not establish the Firestore authorization boundary.
 - Do not merge or deploy without the applicable approval and release authorization.
 
-### Increment 1 implementation and verification record — 2026-11-15
+### Increment 1 implementation and verification record — corrected 2026-11-15
 
-- Implementation is present on `feature/shopping-list-increment-1` and under draft PR #33.
-- The PR verification workflow passed: unit/component tests, TypeScript checks, production dependency audit (with the repository's existing accepted exception), Firebase browser-bundle check, production build, and all three Playwright E2E journeys.
-- The new Playwright journey verifies adding a historical purchase, persistence after reload, and isolation from a second authenticated account.
-- The dedicated Firestore Security Rules emulator test file has been extended, but the repository's optional manually dispatched emulator integration workflow was **not run** in this environment. The PR E2E journey exercises the owner/cross-account boundary, but malformed-schema and explicit rule-operation cases still need the targeted rules workflow before merge.
-- Increment 2 remains unimplemented.
+- Increment 1 was merged into `develop` in merge commit `12ca27ef4cdab167d56a330f32226cbf88bcae08` through PR #33.
+- PR verification run [#43665703653](https://github.com/codeApprentice17/household-manager/actions/runs/43665703653) passed the unit/component, TypeScript, production dependency audit (`ACCEPTED-EXCEPTION`), Firebase browser-bundle, production build, and Playwright PR E2E checks.
+- The Playwright journey verifies adding a historical purchase, persistence after reload, and isolation from a second authenticated account.
+- The optional manually dispatched emulator integration workflow **was run** in Actions run [#43666937892](https://github.com/codeApprentice17/household-manager/actions/runs/43666937892). All 21 tests passed: 7 purchase-data-access tests, 9 Firestore Security Rules tests, and 5 authentication integration tests.
+- The earlier statement that this manual workflow had not been run was stale and is superseded by this correction.
+- Increment 2 is a separate implementation increment.
 
 ## 8. Known deferrals
 

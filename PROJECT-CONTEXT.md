@@ -1,7 +1,7 @@
 # Household Manager — Project Context
 
 > **Purpose:** Durable record of the approved product scope, architecture, constraints, and verification boundaries.
-> **Last updated:** 2026-11-14
+> **Last updated:** 2026-11-15
 > **Documentation rule:** This file is not a live workflow tracker. Branch, pull-request, CI, deployment-progress, and review lifecycle belong in GitHub workflow records.
 
 ## Purpose and approved V1 scope
@@ -241,3 +241,6 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - **GREEN — 2026-11-14:** PR verification run [#43658040173](https://github.com/codeApprentice17/household-manager/actions/runs/43658040173) passed: 17 test files / 94 unit-component tests; TypeScript; production dependency audit (`ACCEPTED-EXCEPTION`); Firebase browser-bundle verification; production build; and both Playwright E2E journeys against isolated emulators. Optional standalone integration tests were skipped as designed.
 - **2026-11-14 — CI trigger decision:** Routine push CI runs on `develop` only. PRs targeting `develop` or `main` retain unit/static/E2E verification. The production deployment workflow validates successful PR evidence for the exact promotion before building or deploying.
 - **Process deviation and correction:** During the CI policy update, workflow implementation was committed before its corresponding test contracts, reversing the strict test-first sequence. The initial PR run exposed the stale assertions. The corrective sequence updated the tests first, confirmed the unit/static suite passed, and then verified the PR E2E suite successfully. No application behavior changed. Future workflow changes must update and run relevant test contracts before changing workflow implementation.
+
+
+- **2026-11-15 — Increment 1 verification record correction:** The dedicated manually dispatched Firebase Emulator Suite workflow did run and passed all 21 integration tests in Actions run [#43666937892](https://github.com/codeApprentice17/household-manager/actions/runs/43666937892): 7 purchase-data-access tests, 9 Firestore Security Rules tests, and 5 authentication integration tests. The prior technical-design statement that this workflow was not run was stale and has been corrected. Increment 1 is included in `develop` at merge commit `12ca27ef4cdab167d56a330f32226cbf88bcae08`.

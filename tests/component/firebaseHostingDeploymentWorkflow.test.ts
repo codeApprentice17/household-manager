@@ -104,6 +104,20 @@ describe("GitHub OIDC setup script", () => {
 });
 
 describe("Pull request verification coverage", () => {
+  it("avoids duplicate main-push CI while retaining the production promotion evidence gate", () => {
+    const ciWorkflow = readFileSync(
+      fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
+      "utf8",
+    );
+    const deploymentWorkflow = readFileSync(workflowPath, "utf8");
+
+    expect(ciWorkflow).toMatch(/on:\s*\n\s+push:\s*\n\s+branches:\s*\n\s+- develop/);
+    expect(ciWorkflow).not.toMatch(/on:\s*\n\s+push:\s*\n\s+workflow_dispatch:/);
+    expect(deploymentWorkflow).toContain("pullRequest.head.sha");
+    expect(deploymentWorkflow).toContain("latestRun.conclusion !== 'success'");
+    expect(deploymentWorkflow).toContain("Deploy production Hosting and Firestore Rules");
+  });
+
   it("runs unit/static and E2E verification for PRs targeting develop and main", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),

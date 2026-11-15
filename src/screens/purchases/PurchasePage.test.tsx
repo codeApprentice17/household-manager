@@ -23,6 +23,7 @@ import {
   listPlannedItems,
 } from "../../services/plannedItemDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
+import { useHouseholdAccess } from "../../state/HouseholdAccessState";
 import { signOut } from "../../services/authenticationService";
 import { authentication } from "../../initialization/firebase";
 
@@ -41,6 +42,10 @@ vi.mock("../../services/plannedItemDataAccess", () => ({
 
 vi.mock("../../state/AuthenticationState", () => ({
   useAuthenticationState: vi.fn(),
+}));
+
+vi.mock("../../state/HouseholdAccessState", () => ({
+  useHouseholdAccess: vi.fn(),
 }));
 
 vi.mock("../../services/authenticationService", () => ({
@@ -84,6 +89,18 @@ beforeEach(() => {
   vi.mocked(useAuthenticationState).mockReturnValue(
     authenticatedState as never,
   );
+  vi.mocked(useHouseholdAccess).mockReturnValue({
+    state: {
+      status: "ready",
+      userId: "user-123",
+      household: {
+        householdId: "household-123",
+        ownerUid: "user-123",
+        role: "owner",
+      },
+    },
+    retry: vi.fn(),
+  });
   vi.mocked(listPurchases).mockReset();
   vi.mocked(completePlannedItemPurchase).mockReset();
   vi.mocked(createPurchase).mockReset();

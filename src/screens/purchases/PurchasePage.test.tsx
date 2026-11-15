@@ -16,6 +16,8 @@ import {
   deletePurchase,
   listPurchases,
   updatePurchase,
+  createPlannedItem,
+  listPlannedItems,
 } from "../../services/purchaseDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import { signOut } from "../../services/authenticationService";
@@ -26,6 +28,8 @@ vi.mock("../../services/purchaseDataAccess", () => ({
   deletePurchase: vi.fn(),
   listPurchases: vi.fn(),
   updatePurchase: vi.fn(),
+  createPlannedItem: vi.fn(),
+  listPlannedItems: vi.fn(),
 }));
 
 vi.mock("../../state/AuthenticationState", () => ({
@@ -43,6 +47,14 @@ vi.mock("../../initialization/firebase", () => ({
 const authenticatedState = {
   status: "authenticated",
   user: { uid: "user-123" },
+};
+
+const savedPlannedItem = {
+  id: "planned-1",
+  itemName: "Milk",
+  previousPriceCents: 349,
+  previousStore: "Market",
+  createdAt: {} as never,
 };
 
 const savedPurchase = {
@@ -65,6 +77,9 @@ beforeEach(() => {
   vi.mocked(createPurchase).mockReset();
   vi.mocked(deletePurchase).mockReset();
   vi.mocked(updatePurchase).mockReset();
+  vi.mocked(listPlannedItems).mockReset();
+  vi.mocked(createPlannedItem).mockReset();
+  vi.mocked(listPlannedItems).mockResolvedValue([]);
   vi.mocked(createPurchase).mockResolvedValue(savedPurchase);
 });
 

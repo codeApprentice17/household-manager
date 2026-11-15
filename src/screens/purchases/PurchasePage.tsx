@@ -69,39 +69,12 @@ export function PurchasePage({
   });
 
   useEffect(() => {
-    useEffect(() => {
     if (!userId) {
-      setPlannedItemsState({ status: "loading" });
-      return;
-    }
-
-    let isCurrentRequest = true;
-    setPlannedItemsState({ status: "loading" });
-
-    listPlannedItems(userId)
-      .then((items) => {
-        if (isCurrentRequest) {
-          setPlannedItemsState({ status: "loaded", userId, items });
-        }
-      })
-      .catch(() => {
-        if (isCurrentRequest) {
-          setPlannedItemsState({ status: "error", userId });
-        }
-      });
-
-    return () => {
-      isCurrentRequest = false;
-    };
-  }, [userId, plannedItemsRetryCount]);
-
-  if (!userId) {
       setHistoryState({ status: "loading" });
       return;
     }
 
     let isCurrentRequest = true;
-
     setHistoryState({ status: "loading" });
 
     listPurchases(userId)
@@ -133,6 +106,32 @@ export function PurchasePage({
       isCurrentRequest = false;
     };
   }, [userId, retryCount]);
+
+  useEffect(() => {
+    if (!userId) {
+      setPlannedItemsState({ status: "loading" });
+      return;
+    }
+
+    let isCurrentRequest = true;
+    setPlannedItemsState({ status: "loading" });
+
+    listPlannedItems(userId)
+      .then((items) => {
+        if (isCurrentRequest) {
+          setPlannedItemsState({ status: "loaded", userId, items });
+        }
+      })
+      .catch(() => {
+        if (isCurrentRequest) {
+          setPlannedItemsState({ status: "error", userId });
+        }
+      });
+
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [userId, plannedItemsRetryCount]);
 
   if (!userId) {
     return (

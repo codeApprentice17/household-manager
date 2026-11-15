@@ -447,7 +447,7 @@ describe("PurchasePage", () => {
     expect(deletePurchase).not.toHaveBeenCalled();
   });
 
-});
+
   it("loads planned items for the authenticated user and displays their snapshot values", async () => {
     vi.mocked(listPurchases).mockResolvedValue([]);
     vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
@@ -498,3 +498,4 @@ describe("PurchasePage", () => {
     expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
   });
 
+});

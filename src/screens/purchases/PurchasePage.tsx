@@ -8,6 +8,7 @@ import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
 import { ShoppingList } from "./shopping-list/ShoppingList";
 import { signOut } from "../../services/authenticationService";
 import {
+  completePlannedItemPurchase,
   createPurchase,
   deletePurchase,
   listPurchases,
@@ -61,6 +62,7 @@ export function PurchasePage({
   const [addPlannedItemError, setAddPlannedItemError] = useState<string | null>(null);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
+  const [completingPlannedItem, setCompletingPlannedItem] = useState<PlannedItem | null>(null);
   const [pendingDeletion, setPendingDeletion] = useState<Purchase | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -157,13 +159,19 @@ export function PurchasePage({
   }
 
   async function handleSave(purchase: ValidPurchase) {
-    const savedPurchase = editingPurchase
-      ? await updatePurchase(
+    const savedPurchase = completingPlannedItem
+      ? await completePlannedItemPurchase(
           authenticatedUserId,
-          editingPurchase.id,
+          completingPlannedItem.id,
           purchase,
         )
-      : await createPurchase(authenticatedUserId, purchase);
+      : editingPurchase
+        ? await updatePurchase(
+            authenticatedUserId,
+            editingPurchase.id,
+            purchase,
+          )
+        : await createPurchase(authenticatedUserId, purchase);
 
     setHistoryState((current) => ({
       status: "loaded",
@@ -178,6 +186,20 @@ export function PurchasePage({
 
     if (editingPurchase) {
       setEditingPurchase(null);
+    }
+
+    if (completingPlannedItem) {
+      setPlannedItemsState((current) =>
+        current.status === "loaded" && current.userId === authenticatedUserId
+          ? {
+              ...current,
+              items: current.items.filter(
+                (item) => item.id !== completingPlannedItem.id,
+              ),
+            }
+          : current,
+      );
+      setCompletingPlannedItem(null);
     }
   }
 
@@ -279,10 +301,25 @@ export function PurchasePage({
 
         <div className="purchase-sections">
           <PurchaseEntryForm
-            key={editingPurchase?.id ?? "new-purchase"}
+            key={
+              editingPurchase?.id ??
+              completingPlannedItem?.id ??
+              "new-purchase"
+            }
             onSave={handleSave}
             purchase={editingPurchase ?? undefined}
+            initialValues={
+              completingPlannedItem
+                ? {
+                    itemName: completingPlannedItem.itemName,
+                    price: (completingPlannedItem.previousPriceCents / 100).toFixed(2),
+                    store: completingPlannedItem.previousStore,
+                  }
+                : undefined
+            }
+            mode={completingPlannedItem ? "completion" : "create"}
             onCancelEdit={() => setEditingPurchase(null)}
+            onCancelCompletion={() => setCompletingPlannedItem(null)}
           />
 
           <ShoppingList
@@ -299,6 +336,10 @@ export function PurchasePage({
                 : plannedItemsState.status
             }
             onRetry={() => setPlannedItemsRetryCount((count) => count + 1)}
+            onMarkAsPurchased={(item) => {
+              setEditingPurchase(null);
+              setCompletingPlannedItem(item);
+            }}
           />
           {addPlannedItemError && (
             <p className="feedback feedback--error" role="alert">

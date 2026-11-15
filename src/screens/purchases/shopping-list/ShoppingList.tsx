@@ -4,12 +4,14 @@ interface ShoppingListProps {
   items: PlannedItem[];
   status: "loading" | "loaded" | "error";
   onRetry: () => void;
+  onMarkAsPurchased: (item: PlannedItem) => void;
 }
 
 export function ShoppingList({
   items,
   status,
   onRetry,
+  onMarkAsPurchased,
 }: ShoppingListProps) {
   return (
     <section
@@ -61,6 +63,16 @@ export function ShoppingList({
                 <p className="planned-item-card__meta">
                   Previous store: {item.previousStore}
                 </p>
+              </div>
+              <div className="planned-item-card__actions">
+                <button
+                  className="button button--text"
+                  type="button"
+                  onClick={() => onMarkAsPurchased(item)}
+                  aria-label={`Mark ${item.itemName} as purchased`}
+                >
+                  Mark as purchased
+                </button>
               </div>
             </li>
           ))}

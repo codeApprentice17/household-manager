@@ -6,11 +6,35 @@ const readRepositoryFile = (path: string) =>
   readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8");
 
 describe("Risk-based verification policy", () => {
-  it("runs routine CI on pushes to every branch without branch-name filters", () => {
+  it("runs routine push CI only on develop while retaining PR verification for develop and main", () => {
     const workflow = readRepositoryFile("../../.github/workflows/ci.yml");
 
-    expect(workflow).toMatch(/on:\s*\n\s+push:\s*\n\s+workflow_dispatch:\s*\n\s+pull_request:/);
+    expect(workflow).toMatch(/on:\s*\n\s+push:\s*\n\s+branches:\s*\n\s+- develop/);
+    expect(workflow).not.toMatch(/on:\s*\n\s+push:\s*\n\s+workflow_dispatch:/);
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
+  });
+
+  it("documents the develop-only push trigger and PR-based main verification", () => {
+    const readme = readRepositoryFile("../../README.md");
+    const projectContext = readRepositoryFile("../../PROJECT-CONTEXT.md");
+    const readinessPlan = readRepositoryFile("../../docs/v1-readiness-and-first-slice-plan.md");
+
+    for (const document of [readme, projectContext, readinessPlan]) {
+      expect(document).toContain("pushes to `develop`");
+      expect(document).toContain("PRs targeting `develop` or `main`");
+      expect(document).not.toContain("routine CI runs on every branch push");
+    }
+  });
+
+  it("keeps the project context's CI policy singular and consistent with the current workflow", () => {
+    const projectContext = readRepositoryFile("../../PROJECT-CONTEXT.md");
+
+    expect(projectContext.match(/^## Verification and acceptance boundaries$/gm)).toHaveLength(1);
+    expect(projectContext).not.toMatch(/^## Testing and CI policy$/gm);
+    expect(projectContext).not.toContain("on every branch push");
+    expect(projectContext).not.toContain("Routine branch-push CI runs unit/component tests");
+    expect(projectContext).not.toContain("The repository test contracts are being updated before the workflow configuration.");
+    expect(projectContext).not.toMatch(/^ routine push CI will run/m);
   });
 
   it("runs E2E only for PRs and caches browser/emulator downloads", () => {

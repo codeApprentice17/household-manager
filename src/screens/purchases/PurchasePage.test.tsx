@@ -6,6 +6,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,6 +69,24 @@ beforeEach(() => {
 });
 
 describe("PurchasePage", () => {
+  it("exposes the purchase screen through a banner and named content regions", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+
+    render(<PurchasePage />);
+
+    const banner = screen.getByRole("banner");
+    expect(
+      within(banner).getByRole("button", { name: "Sign out" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("main")).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Add a purchase" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Purchase history" }),
+    ).toBeInTheDocument();
+  });
+
   it("signs out the authenticated user when requested", async () => {
     vi.mocked(listPurchases).mockResolvedValue([]);
     vi.mocked(signOut).mockResolvedValue();

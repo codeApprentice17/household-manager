@@ -22,6 +22,7 @@ Password reset, email verification, profile management, roles, invitations, and 
 
 - Create a purchase with item name, positive price, store name, and purchase date.
 - View saved purchases, newest purchase date first.
+- Search purchase history by a case-insensitive partial match against item name; a blank query shows all purchases, and matching results retain the Add to shopping list action.
 - Edit any of the four purchase fields.
 - Delete a purchase after explicit confirmation.
 - Retain purchase history across application restarts.
@@ -43,6 +44,7 @@ On 2026-11-14, the Human PM approved a focused shopping-list capability based on
 - Canceling completion leaves the planned item unchanged.
 - Save the new purchase and delete the planned item atomically. A failed save leaves the planned item available and preserves the user's entered values.
 - Preserve the existing manual purchase-entry and purchase-history workflows.
+- Search the loaded purchase history by item name to find previously purchased items; selecting a matching result uses the existing Add to shopping list action. Search is client-side and presentation-only.
 
 ### Shopping-list data model
 
@@ -60,7 +62,7 @@ Planned-item access must be owner-only in Firestore Security Rules. Do not add s
 
 ## Deferred scope
 
-Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting remain outside the approved scope.
+Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, filters beyond item-name search, search across store/date/price, budgets, and reporting remain outside the approved scope.
 
 ## Approved presentation direction
 

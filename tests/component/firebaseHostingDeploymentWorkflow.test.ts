@@ -17,6 +17,12 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("npx playwright install --with-deps chromium");
   });
 
+  it("does not start a production deployment for documentation-only commits", () => {
+    const workflow = readFileSync(workflowPath, "utf8");
+
+    expect(workflow).toMatch(/paths-ignore:\s*\n\s+- '\*\*\.md'\s*\n\s+- 'docs\/\*\*'/);
+  });
+
   it("deploys production only when a commit reaches main", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 

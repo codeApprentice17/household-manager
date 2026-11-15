@@ -32,6 +32,12 @@ Password reset, email verification, profile management, roles, invitations, and 
 
 Shopping lists, shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting are not part of V1.
 
+## Approved presentation direction
+
+On 2026-11-14, the Human PM approved a visual refresh for the existing application. The visual direction is a modern, welcoming household-finance interface using warm neutral backgrounds, deep forest-green accents, clear typography, intentional spacing, polished form and purchase-history surfaces, and consistent buttons, inputs, focus states, and feedback.
+
+The first approved increment establishes shared visual foundations and refreshes the Purchases screen. The purchase-entry form remains above purchase history. The Authentication screen will receive its matching visual treatment in a later increment. The refresh is presentation-only: preserve existing authentication, purchase CRUD, validation, loading, empty, error, and confirmation behavior; do not add features, data fields, dependencies, or backend changes.
+
 ## Approved technology and operating environment
 
 | Concern | Decision |

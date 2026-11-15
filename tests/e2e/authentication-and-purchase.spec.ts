@@ -33,7 +33,7 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await page.getByLabel("Purchase date").fill(localDate);
   await page.getByRole("button", { name: "Save purchase" }).click();
 
-  await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: purchaseName, exact: true })).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Purchase history" }).getByText("Price: 4.25", { exact: true }),
   ).toBeVisible();
@@ -50,7 +50,7 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
 
   await register(page, secondEmail);
   await expect(page.getByText("No purchases yet")).toBeVisible();
-  await expect(page.getByRole("heading", { name: purchaseName })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: purchaseName, exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Shopping List" })).not.toContainText(purchaseName);
 
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -61,7 +61,7 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(
-    page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName }),
+    page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName, exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Purchase history" }).getByText("Price: 4.25", { exact: true }),
@@ -232,7 +232,7 @@ test("shares existing purchases and planned items with an email-verified invited
   await page.getByLabel("Store").fill("Shared Market");
   await page.getByLabel("Purchase date").fill(localDate);
   await page.getByRole("button", { name: "Save purchase" }).click();
-  await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
+  await expect(page.getByRole("heading", { name: purchaseName, exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: `Add ${purchaseName} to shopping list` }).click();
   await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
@@ -274,7 +274,7 @@ test("shares existing purchases and planned items with an email-verified invited
 
   await page.getByRole("button", { name: "I've verified my email" }).click();
   await expect(page.getByRole("heading", { name: "Purchases" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
 
   await page.getByRole("button", { name: `Edit ${purchaseName}` }).click();
@@ -286,7 +286,7 @@ test("shares existing purchases and planned items with an email-verified invited
   await expect(page.getByRole("heading", { name: "Complete planned item" })).toBeVisible();
   await page.getByRole("button", { name: "Mark as purchased" }).click();
   await expect(page.getByRole("region", { name: "Shopping List" })).not.toContainText(purchaseName);
-  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName, exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Delete E2E Shared Apples Updated" }).click();
   await page.getByRole("button", { name: "Delete purchase" }).click();
@@ -296,6 +296,6 @@ test("shares existing purchases and planned items with an email-verified invited
   await page.getByLabel("Email").fill(ownerEmail);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName, exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Shopping List" })).not.toContainText(purchaseName);
 });

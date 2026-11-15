@@ -9,6 +9,7 @@ import {
   useHouseholdAccess,
 } from "./HouseholdAccessState";
 import { useAuthenticationState } from "./AuthenticationState";
+import type { HouseholdContext } from "../models/Household";
 import { resolveHousehold } from "../services/householdAccess";
 
 vi.mock("./AuthenticationState", () => ({
@@ -22,7 +23,7 @@ vi.mock("../services/householdAccess", () => ({
 }));
 
 const owner = { uid: "owner-123", email: "owner@example.com" } as User;
-const household = {
+const household: HouseholdContext = {
   householdId: "household-123",
   ownerUid: "owner-123",
   role: "owner",

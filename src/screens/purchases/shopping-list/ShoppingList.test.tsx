@@ -75,3 +75,21 @@ describe("ShoppingList", () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 });
+
+
+describe("ShoppingList completion action", () => {
+  it("offers completion for each planned item and identifies the selected item", () => {
+    const onMarkAsPurchased = vi.fn();
+    render(
+      <ShoppingList
+        items={plannedItems}
+        status="loaded"
+        onRetry={vi.fn()}
+        onMarkAsPurchased={onMarkAsPurchased}
+      />,
+    );
+
+    screen.getByRole("button", { name: "Mark Milk as purchased" }).click();
+    expect(onMarkAsPurchased).toHaveBeenCalledExactlyOnceWith(plannedItems[0]);
+  });
+});

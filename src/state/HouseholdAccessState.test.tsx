@@ -70,7 +70,7 @@ describe("HouseholdAccessProvider", () => {
 
     expect(await screen.findByTestId("state")).toHaveTextContent("ready");
     expect(screen.getByTestId("household")).toHaveTextContent("owner-123");
-    expect(resolveHousehold).toHaveBeenCalledExactlyOnceWith(owner, undefined);
+    expect(resolveHousehold).toHaveBeenCalledExactlyOnceWith(owner);
   });
 
   it("does not resolve a household while authentication is loading", () => {

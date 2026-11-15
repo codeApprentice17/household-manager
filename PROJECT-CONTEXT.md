@@ -1,7 +1,7 @@
 # Household Manager — Project Context
 
 > **Purpose:** Durable record of the approved product scope, architecture, constraints, and verification boundaries.
-> **Last updated:** 2026-11-13
+> **Last updated:** 2026-11-14
 > **Documentation rule:** This file is not a live workflow tracker. Branch, pull-request, CI, deployment-progress, and review lifecycle belong in GitHub workflow records.
 
 ## Purpose and approved V1 scope
@@ -136,8 +136,10 @@ These are responsibility boundaries, not a requirement for one file per responsi
 ## Verification and acceptance boundaries
 
 - Routine verification covers unit/component tests, TypeScript, the scoped production dependency audit, Firebase browser-bundle inspection, and the production build.
-- The automated pull-request verification workflow includes unit/static checks, Firebase emulator integration/security tests, and Playwright browser workflows.
-- Emulator and browser tests use isolated test environments; do not use production data as a test fixture.
+- GitHub Actions runs unit/component tests, TypeScript, the scoped production dependency audit, Firebase browser-bundle verification, and the production build on every branch push. For PRs targeting `develop` or `main`, the same workflow also runs Playwright E2E against isolated Firebase Auth and Firestore emulators. PR checks run on open, update, reopen, and ready-for-review events, against the PR's current merge result.
+- The Playwright E2E suite covers account registration, purchase creation, second-account history isolation, persisted-history restoration after sign-in, purchase edit/cancel/update, and delete/cancel/confirm flows through the real browser UI against isolated Firebase Auth and Firestore emulators.
+- The Playwright E2E suite runs in GitHub Actions for PRs targeting `develop` or `main`. It verifies only the listed UI journeys and emulator boundaries; it does not establish production-service behavior or untested features.
+- Standalone emulator integration tests are optional. The Firestore Security Rules suite is retained for targeted unauthenticated/cross-user authorization and document-schema verification when rules, ownership boundaries, or relevant persistence contracts change. When AI verification needs this suite, run it through the manually dispatched GitHub Actions `CI` workflow; local execution may support diagnosis but does not replace Actions evidence. Other integration tests are used only to close a specific gap.
 - The production Hosting smoke check verifies an HTTP response and the application page title. It does not establish that authenticated registration or purchase CRUD works against production.
 - Technical verification, Human PM business acceptance, and production/release authorization are separate outcomes. The Human PM retains business acceptance and release authority.
 - Firestore Security Rules independently enforce owner-only data access; passing UI tests alone is not sufficient evidence of authorization.
@@ -160,3 +162,15 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
 - AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
 - Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
+
+
+## Process quality record
+
+- **2026-11-14:** During the CI policy update, the workflow implementation was committed before the corresponding unit-test workflow contracts were updated. This reversed the strict test-first sequence. The initial PR Actions run exposed the stale assertions; the corrective sequence updated the tests first, confirmed the unit/static suite passed, and then verified the PR E2E suite successfully. No application behavior was changed. Future workflow changes must update and run the relevant test contracts before changing the workflow implementation.
+
+## Testing and CI policy
+
+- Routine branch-push CI runs unit/component tests and applicable fast static/build/security checks. PRs targeting `develop` or `main` run unit/static checks and the maintained Playwright E2E suite in GitHub Actions, against isolated Firebase emulators. E2E runs on open, update, reopen, and ready-for-review events.
+- The Playwright E2E suite is a small critical-journey suite. It verifies account registration, purchase creation, second-account history isolation, persisted-history restoration after sign-in, purchase edit/cancel/update, and delete/cancel/confirm flows through the real browser UI against isolated Firebase Auth and Firestore emulators. GitHub Actions executes the suite for PRs targeting `develop` or `main`.
+- Standalone Firebase emulator integration tests remain optional. The Firestore Security Rules suite provides targeted negative authorization and document-schema coverage not fully represented by the UI E2E journeys; when needed for AI verification, run it through the manually dispatched GitHub Actions `CI` workflow on the relevant branch. Local execution may support diagnosis but does not replace Actions evidence. Other integration tests are run only when they close a specific gap.
+- The README describes the user actions, real emulator boundaries, and limits verified by the E2E suite. The V1 readiness plan defines the risk-based test layers and execution milestones; keep both documents synchronized when verification policy or E2E coverage changes.

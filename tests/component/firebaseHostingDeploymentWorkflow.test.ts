@@ -7,14 +7,14 @@ const workflowPath = fileURLToPath(
 );
 
 describe("Firebase Hosting deployment workflow", () => {
-  it("installs Chromium without invoking the runner's OS package manager", () => {
+  it("limits Playwright browser installation to PR verification", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
-    expect(workflow).toContain("npx playwright install chromium");
-    expect(workflow).not.toContain("playwright install --with-deps");
+    expect(workflow).toMatch(/- name: Install Playwright Chromium and system dependencies\s+if: github.event_name == 'pull_request'/);
+    expect(workflow).toContain("npx playwright install --with-deps chromium");
   });
 
   it("deploys production only when a commit reaches main", () => {
@@ -25,7 +25,7 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).not.toMatch(/^\s+- develop$/m);
   });
 
-  it("requires a merged PR to main and complete successful CI evidence for its exact head", () => {
+  it("requires a merged PR to main and successful routine CI evidence for its exact head", () => {
     const workflow = readFileSync(workflowPath, "utf8");
 
     expect(workflow).toContain("listPullRequestsAssociatedWithCommit");
@@ -33,9 +33,9 @@ describe("Firebase Hosting deployment workflow", () => {
     expect(workflow).toContain("candidate.merge_commit_sha === context.sha");
     expect(workflow).toContain("candidate.merged_at");
     expect(workflow).toContain("pullRequest.head.sha");
-    expect(workflow).toContain("Unit tests and static checks");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).toContain("Unit, static, and PR E2E verification");
+    expect(workflow).not.toContain("Firebase emulator integration tests");
+    expect(workflow).not.toContain("Browser workflow tests");
     expect(workflow).toContain("listWorkflowRuns");
     expect(workflow).toContain("listJobsForWorkflowRun");
   });
@@ -104,16 +104,39 @@ describe("GitHub OIDC setup script", () => {
 });
 
 describe("Pull request verification coverage", () => {
-  it("runs the full PR verification suite for promotion PRs targeting main", () => {
+  it("runs unit/static and E2E verification for PRs targeting develop and main", () => {
     const workflow = readFileSync(
       fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
       "utf8",
     );
 
     expect(workflow).toMatch(/pull_request:\s*\n\s+branches:\s*\n\s+- develop\s*\n\s+- main/);
+    expect(workflow).toContain("Run unit and component tests");
+    expect(workflow).toContain("unit-static-e2e:");
+    expect(workflow).toContain("Run E2E journeys against Firebase emulators");
+    expect(workflow).toContain("npm run test:e2e:integration");
     expect(workflow).toContain("if: github.event_name == 'pull_request'");
-    expect(workflow).toContain("Firebase emulator integration tests");
-    expect(workflow).toContain("Browser workflow tests");
+    expect(workflow).toContain("Cache Playwright Chromium");
+    expect(workflow).toContain("Cache Firebase emulator binaries");
+    expect(workflow).toContain("types:");
+    expect(workflow).toContain("- opened");
+    expect(workflow).toContain("- synchronize");
+    expect(workflow).toContain("- reopened");
+    expect(workflow).toContain("- ready_for_review");
+    expect(workflow).not.toContain("emulator-integration:");
+    expect(workflow).not.toContain("browser-workflow:");
+  });
+
+  it("keeps optional standalone integration tests manual and outside normal push/PR CI", () => {
+    const workflow = readFileSync(
+      fileURLToPath(new URL("../../.github/workflows/ci.yml", import.meta.url)),
+      "utf8",
+    );
+
+    expect(workflow).toContain("workflow_dispatch:");
+    expect(workflow).toContain("optional-integration:");
+    expect(workflow).toContain("if: github.event_name == 'workflow_dispatch'");
+    expect(workflow).toContain("npm run test:integration");
   });
 });
 

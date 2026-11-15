@@ -37,14 +37,14 @@ V1 provides an authenticated user with a simple application for recording and ma
 
 ## 2. Verification model
 
-| Layer | Purpose | Environment |
+| Layer | Purpose | Environment / execution |
 |---|---|---|
-| Unit/component | Validation, service behavior, state transitions, and accessible UI behavior | Vitest + React Testing Library |
-| Integration/security | Firebase Auth behavior, Firestore data access, ownership, and schema rules | Firebase Emulator Suite |
-| Browser workflows | Complete user interactions, session restoration, purchase lifecycle, and cross-user isolation | Playwright Chromium + Firebase emulators |
-| Static/build | TypeScript, dependency-policy audit, browser-bundle inspection, and production build | Local/CI |
+| Unit/component | Mandatory, extensive coverage of validation, business rules, service behavior, state transitions, and accessible UI behavior | Vitest + React Testing Library; routine local and GitHub Actions CI |
+| End-to-end (E2E) | Small, maintained E2E coverage of critical user journeys and real application/system boundaries | Playwright Chromium + Firebase emulators; GitHub Actions on PRs targeting `develop` or `main` |
+| Standalone integration/security | Optional targeted verification for a specific gap not adequately covered by unit or E2E tests; especially direct negative Security Rules and schema checks | Firebase Emulator Suite; manually dispatched GitHub Actions workflow only when a specific gap warrants it |
+| Static/build | TypeScript, dependency-policy audit, browser-bundle inspection, and production build | Routine local/GitHub Actions CI |
 
-The routine verification workflow is focused on unit/component tests and fast static/build checks. The full automated pull-request verification workflow includes unit/static checks, Firebase emulator integration/security tests, and Playwright browser workflows. Emulator and browser tests use the isolated `demo-household-manager` project, not production data.
+Routine GitHub Actions CI runs unit/component tests and applicable fast static/build/security checks on every branch push. For pull requests targeting `develop` or `main`, it runs those checks and the maintained Playwright E2E suite against isolated Firebase Auth and Firestore emulators. PR verification runs on open, update, reopen, and ready-for-review events. The suite is small and focused on critical journeys; it does not run on ordinary branch pushes. Standalone integration tests remain optional and require a documented verification rationale. When selected for AI verification, run them through the manually dispatched GitHub Actions workflow; local runs may support diagnosis. All automated Firebase tests use the isolated `demo-household-manager` project, never production data.
 
 Use the repository's verified npm scripts and README setup instructions rather than copying commands from historical task records.
 

@@ -2,14 +2,16 @@ name: CI
 
 on:
   push:
-    branches:
-      - main
-      - develop
-      - "feature/**"
+  workflow_dispatch:
   pull_request:
     branches:
       - develop
       - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
 
 permissions:
   contents: read
@@ -19,9 +21,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  unit-and-static:
-    name: Unit tests and static checks
+  unit-static-e2e:
+    if: github.event_name != 'workflow_dispatch'
+    name: Unit, static, and PR E2E verification
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -31,8 +35,11 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tools/firebase-emulator/package-lock.json
 
-      - name: Install locked dependencies
+      - name: Install locked application dependencies
         run: npm ci --no-audit --no-fund
 
       - name: Run unit and component tests
@@ -50,12 +57,52 @@ jobs:
       - name: Build production bundle
         run: npm run build
 
-  emulator-integration:
-    name: Firebase emulator integration tests
-    if: github.event_name == 'pull_request'
-    needs: unit-and-static
+      - name: Cache Playwright Chromium
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+
+      - name: Cache Firebase emulator binaries
+        if: github.event_name == 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('tools/firebase-emulator/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-firebase-emulators-
+
+      - name: Install pinned Firebase Emulator CLI
+        if: github.event_name == 'pull_request'
+        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
+
+      - name: Install Playwright Chromium and system dependencies
+        if: github.event_name == 'pull_request'
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E journeys against Firebase emulators
+        if: github.event_name == 'pull_request'
+        run: npm run test:e2e:integration
+
+      - name: Upload E2E diagnostics on failure
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: household-manager-e2e-diagnostics
+          path: |
+            test-results/
+            firebase-debug.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  optional-integration:
+    if: github.event_name == 'workflow_dispatch'
+    name: Optional emulator integration tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -69,66 +116,28 @@ jobs:
             package-lock.json
             tools/firebase-emulator/package-lock.json
 
-      - name: Set up Java for Firebase emulators
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
+      - name: Install locked application dependencies
+        run: npm ci --no-audit --no-fund
 
       - name: Cache Firebase emulator binaries
         uses: actions/cache@v4
         with:
           path: ~/.cache/firebase/emulators
-          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('package-lock.json', 'firebase.json', 'tools/firebase-emulator/package-lock.json') }}
+          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('tools/firebase-emulator/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-firebase-emulators-
 
-      - name: Install application and test dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Install emulator CLI only for integration tests
+      - name: Install pinned Firebase Emulator CLI
         run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
 
-      - name: Run Firebase emulator integration tests
+      - name: Run optional emulator integration tests
         run: npm run test:integration
 
-  browser-workflow:
-    name: Browser workflow tests
-    if: github.event_name == 'pull_request'
-    needs: unit-and-static
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Upload emulator diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            tools/firebase-emulator/package-lock.json
-
-      - name: Set up Java for Firebase emulators
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Cache Firebase emulator binaries
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/firebase/emulators
-          key: ${{ runner.os }}-firebase-emulators-${{ hashFiles('package-lock.json', 'firebase.json', 'tools/firebase-emulator/package-lock.json') }}
-
-      - name: Install locked application and test dependencies
-        run: npm ci --no-audit --no-fund
-
-      - name: Install isolated Firebase emulator CLI
-        run: npm ci --prefix tools/firebase-emulator --no-audit --no-fund
-
-      - name: Install Chromium and required system dependencies
-        run: npx playwright install chromium
-
-      - name: Run browser workflow against local Firebase emulators
-        run: npm run test:e2e:integration
+          name: household-manager-integration-diagnostics
+          path: firebase-debug.log
+          if-no-files-found: ignore
+          retention-days: 7

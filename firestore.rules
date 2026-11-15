@@ -35,8 +35,7 @@ service cloud.firestore {
       allow read, delete: if isOwner();
       allow create, update: if isOwner() && hasValidPurchaseData();
     }
-  }
-}
+
     match /users/{userId}/plannedItems/{plannedItemId} {
       function isOwner() {
         return request.auth != null && request.auth.uid == userId;
@@ -70,4 +69,5 @@ service cloud.firestore {
       allow create: if isOwner() && hasValidPlannedItemData();
       allow update: if false;
     }
-
+  }
+}

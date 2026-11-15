@@ -462,7 +462,9 @@ describe("PurchasePage", () => {
   it("adds a historical purchase as a planned-item snapshot without changing purchase history", async () => {
     vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
     vi.mocked(createPlannedItem).mockResolvedValue(undefined);
-    vi.mocked(listPlannedItems).mockResolvedValue([]);
+    vi.mocked(listPlannedItems)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([savedPlannedItem]);
 
     render(<PurchasePage />);
 

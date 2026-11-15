@@ -26,6 +26,16 @@ describe("Risk-based verification policy", () => {
     }
   });
 
+  it("keeps the project context's CI policy singular and consistent with the current workflow", () => {
+    const projectContext = readRepositoryFile("../../PROJECT-CONTEXT.md");
+
+    expect(projectContext.match(/^## Testing and CI policy$/gm)).toHaveLength(1);
+    expect(projectContext).not.toContain("on every branch push");
+    expect(projectContext).not.toContain("Routine branch-push CI runs unit/component tests");
+    expect(projectContext).not.toContain("The repository test contracts are being updated before the workflow configuration.");
+    expect(projectContext).not.toMatch(/^ routine push CI will run/m);
+  });
+
   it("runs E2E only for PRs and caches browser/emulator downloads", () => {
     const workflow = readRepositoryFile("../../.github/workflows/ci.yml");
 

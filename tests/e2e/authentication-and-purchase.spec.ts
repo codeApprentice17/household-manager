@@ -97,3 +97,24 @@ test("edits and deletes a purchase with cancel paths", async ({ page }) => {
   await page.getByRole("button", { name: "Delete purchase" }).click();
   await expect(page.getByText("No purchases yet")).toBeVisible();
 });
+
+
+test("keeps the purchases screen usable at a narrow mobile viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await register(page, createTestEmail("mobile"));
+
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Add a purchase" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Purchase history" }),
+  ).toBeVisible();
+
+  const documentWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth,
+  );
+  expect(documentWidth).toBeLessThanOrEqual(390);
+});

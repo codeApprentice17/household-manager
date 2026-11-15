@@ -172,6 +172,8 @@ These are responsibility boundaries, not a requirement for one file per responsi
 
 ## Process quality record
 
+- **RED — 2026-11-14:** The presentation landmark test in PR #31, CI run [#43661094403](https://github.com/codeApprentice17/household-manager/actions/runs/43661094403), failed at the expected assertion: `screen.getByRole("banner")` found no application banner in the current Purchases screen. The test harness and fixture executed successfully; the failure identifies the intended missing semantic header rather than a setup or unrelated failure. Unit CI stopped at this expected RED, so later checks in that run were skipped.
+
 - **RED — 2026-11-14:** CI-trigger policy tests failed in Actions run [#43657754196](https://github.com/codeApprentice17/household-manager/actions/runs/43657754196) because the workflow still allowed every branch push and the README still described the previous policy. The failure was in the intended policy assertions.
 - **GREEN — 2026-11-14:** PR verification run [#43658040173](https://github.com/codeApprentice17/household-manager/actions/runs/43658040173) passed: 17 test files / 94 unit-component tests; TypeScript; production dependency audit (`ACCEPTED-EXCEPTION`); Firebase browser-bundle verification; production build; and both Playwright E2E journeys against isolated emulators. Optional standalone integration tests were skipped as designed.
 - **2026-11-14 — CI trigger decision:** Routine push CI runs on `develop` only. PRs targeting `develop` or `main` retain unit/static/E2E verification. The production deployment workflow validates successful PR evidence for the exact promotion before building or deploying.

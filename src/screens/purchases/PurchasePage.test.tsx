@@ -164,7 +164,7 @@ describe("PurchasePage", () => {
     const today = new Date();
     const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     expect(screen.getByLabelText("Purchase date")).toHaveValue(localDate);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading purchases");
+    expect(screen.getByText("Loading purchases…")).toBeInTheDocument();
   });
 
   it("keeps the entry form visible when history is empty", async () => {

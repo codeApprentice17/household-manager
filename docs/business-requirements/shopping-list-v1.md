@@ -104,6 +104,6 @@ Excluded:
 
 ## 6. Traceability
 
-- BR-001 through BR-005 are implemented and verified in Increment 1.
-- BR-006 through BR-013 are implemented and verified in Increment 2, with BR-012 authorization covered when the planned-item persistence contract is introduced.
+- BR-001 through BR-005 are assigned to Increment 1 and remain pending implementation and verification.
+- BR-006 through BR-013 are assigned to Increment 2 and remain pending implementation and verification; BR-012 authorization is introduced and verified with the planned-item persistence contract in Increment 1.
 - Technical design and test decomposition: [Shopping List V1 Technical Design](../technical-design/shopping-list-v1.md).

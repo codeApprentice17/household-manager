@@ -141,6 +141,43 @@ TDD decomposition:
 5. Add or extend the Playwright critical journey for completion, cancellation, and successful purchase transition.
 6. Run the full relevant unit/component suite, typecheck, scoped dependency audit, browser-bundle check, production build, and PR E2E verification.
 
+## 6.1 Increment 1 — proposed file/function decomposition (pending Human PM approval)
+
+This is the next implementation-level decomposition. It maps the approved Increment 1 behaviors to the existing screen-first repository structure; it does not introduce a new architectural layer.
+
+| Existing responsibility / proposed file | Function or behavior | Verification first |
+|---|---|---|
+| `src/models/PlannedItem.ts` | Define `PlannedItem` with `id`, `itemName`, `previousPriceCents`, `previousStore`, and Firestore `createdAt` timestamp; define the create-input shape if it improves clarity | Type-level use in data-access and component tests; no standalone runtime test for a type-only interface |
+| `src/services/plannedItemDataAccess.ts` | `listPlannedItems(userId, database?)`: query only the user's plannedItems collection, ordered by `createdAt` descending; `createPlannedItem(userId, input, database?)`: create one snapshot document with `serverTimestamp()` | New `plannedItemDataAccess.test.ts` tests for exact owner path, ordering, mapped values, empty results, and propagated read/write failures |
+| `firestore.rules` | Add nested plannedItems rule match; owner-only read/create/delete, deny update, validate exact field set, non-empty strings, positive integer price, and timestamp | Extend `tests/integration/firestore-security/firestoreRules.test.ts` first for owner operations, unauthenticated denial, cross-user denial, invalid fields/types, and denied update |
+| `src/screens/purchases/shopping-list/ShoppingList.tsx` | Present the Shopping List region, loading/empty/error states, and planned-item cards; keep the component presentational and pass behavior through props | New component tests for accessible region, empty/loading/error states, and rendering each planned item |
+| `src/screens/purchases/PurchasePage.tsx` | Maintain planned-item loading state independently from purchase history; load for current authenticated user; add an Add to shopping list action to each purchase card; call create data access with a snapshot of the selected purchase; refresh planned items after confirmed creation; ignore stale responses after user change | Extend `PurchasePage.test.tsx` for loading, adding from history, exact copied values, unchanged purchase history, failure feedback, and multiple planned items |
+| `src/styles.css` | Add only the minimum styles needed for the new section/cards using existing visual tokens and responsive conventions | Existing mobile E2E viewport check plus the feature E2E journey |
+| `tests/e2e/authentication-and-purchase.spec.ts` | Extend a critical journey to add a historical purchase to the shopping list and verify the planned item survives reload/sign-in; verify another account cannot see it | Playwright PR verification against isolated Firebase Auth and Firestore emulators |
+
+### Function contracts
+
+- `listPlannedItems(userId, database = firestore): Promise<PlannedItem[]>`
+- `createPlannedItem(userId, input, database = firestore): Promise<void>`
+- The create input contains only `itemName`, `previousPriceCents`, and `previousStore`; the service adds `createdAt: serverTimestamp()`.
+- `ShoppingList` receives its data/status and retry callback as props. It does not read Firebase or authentication state itself.
+- The Purchases page owns orchestration and authenticated-user scoping, consistent with the existing purchase-history loading pattern.
+- Purchase-history records remain immutable when copied. The add action does not change or delete the source purchase.
+
+### Implementation order under strict TDD
+
+1. Add failing data-access unit tests for list and create operations.
+2. Add failing Firestore Security Rules tests for the plannedItems contract and owner boundary.
+3. Implement the minimum model, data-access functions, and rules to make those tests pass; run targeted emulator rule verification through the repository's existing manual integration workflow.
+4. Add failing ShoppingList component tests, then implement the presentational section.
+5. Add failing PurchasePage tests for loading and add-from-history orchestration, then implement the page integration.
+6. Add the Playwright critical journey and run the full PR verification gate.
+7. Run typecheck, unit/component suite, scoped production dependency audit, browser-bundle verification, and production build; inspect all diffs and confirm existing purchase workflows remain unchanged.
+
+### Explicit recommendation requiring confirmation
+
+Display planned items newest-added first (`createdAt desc`), consistent with the existing purchase-history newest-first presentation. No deduplication or automatic removal is introduced in Increment 1. The completion transition and all form-prefill behavior remain Increment 2 work.
+
 ## 7. Verification and delivery
 
 - Follow the repository's existing strict unit-test-first workflow. Each behavior begins with a focused failing test (RED), then the minimum implementation (GREEN), then refactoring and regression verification.

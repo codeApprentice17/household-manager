@@ -602,3 +602,23 @@ describe("planned-item completion", () => {
     expect(screen.queryByRole("heading", { name: "Whole milk" })).not.toBeInTheDocument();
   });
 });
+
+
+  it("prevents switching to another planned item or purchase action while completion is saving", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(listPlannedItems).mockResolvedValue([
+      savedPlannedItem,
+      { ...savedPlannedItem, id: "planned-2", itemName: "Bread" },
+    ]);
+    vi.mocked(completePlannedItemPurchase).mockReturnValue(new Promise(() => {}) as never);
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as purchased" }));
+
+    expect(screen.getByRole("button", { name: "Mark Bread as purchased" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit Milk" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete Milk" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Milk to shopping list" })).toBeDisabled();
+  });

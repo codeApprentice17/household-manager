@@ -31,6 +31,7 @@ describe("ShoppingList", () => {
         items={[]}
         status="loading"
         onRetry={vi.fn()}
+        onMarkAsPurchased={vi.fn()}
       />,
     );
 
@@ -39,7 +40,7 @@ describe("ShoppingList", () => {
   });
 
   it("renders an empty state", () => {
-    render(<ShoppingList items={[]} status="loaded" onRetry={vi.fn()} />);
+    render(<ShoppingList items={[]} status="loaded" onRetry={vi.fn()} onMarkAsPurchased={vi.fn()} />);
     expect(screen.getByText("Your shopping list is empty.")).toBeInTheDocument();
   });
 
@@ -49,6 +50,7 @@ describe("ShoppingList", () => {
         items={plannedItems}
         status="loaded"
         onRetry={vi.fn()}
+        onMarkAsPurchased={vi.fn()}
       />,
     );
 
@@ -65,6 +67,7 @@ describe("ShoppingList", () => {
         items={[]}
         status="error"
         onRetry={onRetry}
+        onMarkAsPurchased={vi.fn()}
       />,
     );
 

@@ -5,6 +5,7 @@ interface ShoppingListProps {
   status: "loading" | "loaded" | "error";
   onRetry: () => void;
   onMarkAsPurchased: (item: PlannedItem) => void;
+  completionDisabled?: boolean;
 }
 
 export function ShoppingList({
@@ -12,6 +13,7 @@ export function ShoppingList({
   status,
   onRetry,
   onMarkAsPurchased,
+  completionDisabled = false,
 }: ShoppingListProps) {
   return (
     <section
@@ -68,6 +70,7 @@ export function ShoppingList({
                 <button
                   className="button button--text"
                   type="button"
+                  disabled={completionDisabled}
                   onClick={() => onMarkAsPurchased(item)}
                   aria-label={`Mark ${item.itemName} as purchased`}
                 >

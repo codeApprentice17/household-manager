@@ -63,6 +63,7 @@ export function PurchasePage({
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
   const [completingPlannedItem, setCompletingPlannedItem] = useState<PlannedItem | null>(null);
+  const [isCompletingPurchase, setIsCompletingPurchase] = useState(false);
   const [pendingDeletion, setPendingDeletion] = useState<Purchase | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -159,19 +160,28 @@ export function PurchasePage({
   }
 
   async function handleSave(purchase: ValidPurchase) {
-    const savedPurchase = completingPlannedItem
-      ? await completePlannedItemPurchase(
+    let savedPurchase: Purchase;
+
+    if (completingPlannedItem) {
+      setIsCompletingPurchase(true);
+      try {
+        savedPurchase = await completePlannedItemPurchase(
           authenticatedUserId,
           completingPlannedItem.id,
           purchase,
-        )
-      : editingPurchase
-        ? await updatePurchase(
-            authenticatedUserId,
-            editingPurchase.id,
-            purchase,
-          )
-        : await createPurchase(authenticatedUserId, purchase);
+        );
+      } finally {
+        setIsCompletingPurchase(false);
+      }
+    } else if (editingPurchase) {
+      savedPurchase = await updatePurchase(
+        authenticatedUserId,
+        editingPurchase.id,
+        purchase,
+      );
+    } else {
+      savedPurchase = await createPurchase(authenticatedUserId, purchase);
+    }
 
     setHistoryState((current) => ({
       status: "loaded",
@@ -337,9 +347,11 @@ export function PurchasePage({
             }
             onRetry={() => setPlannedItemsRetryCount((count) => count + 1)}
             onMarkAsPurchased={(item) => {
+              if (isCompletingPurchase) return;
               setEditingPurchase(null);
               setCompletingPlannedItem(item);
             }}
+            completionDisabled={isCompletingPurchase}
           />
           {addPlannedItemError && (
             <p className="feedback feedback--error" role="alert">
@@ -410,6 +422,7 @@ export function PurchasePage({
                         <button
                           className="button button--text"
                           type="button"
+                          disabled={isCompletingPurchase}
                           onClick={() => void handleAddToShoppingList(purchase)}
                           aria-label={`Add ${purchase.itemName} to shopping list`}
                         >
@@ -418,6 +431,7 @@ export function PurchasePage({
                         <button
                           className="button button--text"
                           type="button"
+                          disabled={isCompletingPurchase}
                           onClick={() => setEditingPurchase(purchase)}
                           aria-label={`Edit ${purchase.itemName}`}
                         >
@@ -426,6 +440,7 @@ export function PurchasePage({
                         <button
                           className="button button--text button--danger"
                           type="button"
+                          disabled={isCompletingPurchase}
                           onClick={() => {
                             setDeleteError(null);
                             setPendingDeletion(purchase);

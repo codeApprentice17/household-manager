@@ -1,7 +1,7 @@
 # Household Manager — Project Context
 
 > **Purpose:** Durable record of the approved product scope, architecture, constraints, and verification boundaries.
-> **Last updated:** 2026-11-14
+> **Last updated:** 2026-11-15
 > **Documentation rule:** This file is not a live workflow tracker. Branch, pull-request, CI, deployment-progress, and review lifecycle belong in GitHub workflow records.
 
 ## Purpose and approved V1 scope
@@ -28,9 +28,39 @@ Password reset, email verification, profile management, roles, invitations, and 
 - Use one screen with the purchase-entry form above the purchase history.
 - Show **“No purchases yet”** when history is empty while keeping the entry form visible.
 
-### Deferred scope
+### Approved V1 scope addition — Shopping list
 
-Shopping lists, shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting are not part of V1.
+On 2026-11-14, the Human PM approved a focused shopping-list capability based on existing purchase history. The approved business requirements are recorded in [Shopping List V1 Business Requirements](docs/business-requirements/shopping-list-v1.md), and the approved technical design and increment boundaries are recorded in [Shopping List V1 Technical Design](docs/technical-design/shopping-list-v1.md).
+
+### Shopping-list behavior
+
+- Keep the shopping list within the existing Purchases screen, between the purchase-entry form and purchase history.
+- Allow the authenticated user to add a planned item from a historical purchase.
+- Copy the historical purchase's item name, price, and store into a new planned item; these are snapshots and do not change if the original purchase is later edited or deleted.
+- Display active planned items separately from purchase history and retain them across reloads.
+- Allow the user to mark a planned item as purchased. Open the existing purchase form with item name, price, and store prefilled, and purchase date defaulted to today.
+- Keep all prefilled purchase fields editable.
+- Canceling completion leaves the planned item unchanged.
+- Save the new purchase and delete the planned item atomically. A failed save leaves the planned item available and preserves the user's entered values.
+- Preserve the existing manual purchase-entry and purchase-history workflows.
+
+### Shopping-list data model
+
+Store planned items at `users/{userId}/plannedItems/{plannedItemId}`, independently from purchase history.
+
+| Field | Type | Meaning |
+|---|---|---|
+| Document ID | Firestore-generated ID | Stable planned-item identity |
+| `itemName` | String | Historical item-name snapshot |
+| `previousPriceCents` | Integer | Historical price snapshot |
+| `previousStore` | String | Historical store snapshot |
+| `createdAt` | Firestore timestamp | Creation time for stable list ordering |
+
+Planned-item access must be owner-only in Firestore Security Rules. Do not add shared household access, invitations, or roles.
+
+## Deferred scope
+
+Shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting remain outside the approved scope.
 
 ## Approved presentation direction
 
@@ -80,6 +110,15 @@ Purchase document:
 Query purchase records by `purchaseDate` descending. Relative ordering for records with the same purchase date is unspecified. Enforce ownership in Firestore Security Rules; frontend filtering is not an authorization boundary.
 
 ## Approved architecture responsibilities
+
+### Shopping-list capabilities
+
+1. Shopping-list presentation — displays active planned items and completion actions within the Purchases screen.
+2. Planned-item application/data access — creates, retrieves, and deletes the authenticated user's planned items.
+3. Purchase completion operation — persists a purchase and removes its planned item in one Firestore atomic batch.
+4. Planned-item record — represents the historical name, price, store snapshots, and creation timestamp.
+
+Reuse the existing purchase form, purchase validation, purchase record, and purchase storage conventions. Do not introduce a generalized list framework or new dependencies.
 
 ### Purchase capabilities
 
@@ -133,6 +172,18 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - On failure, preserve the saved record and retain the user's edits.
 - Cancel discards unsaved changes, exits edit mode, and leaves saved data unchanged.
 
+### Shopping-list management
+
+- Adding a planned item copies the selected historical purchase's item name, price, and store into a new planned-item record. It does not modify the purchase.
+- Planned items are displayed separately from purchase history and persist across reloads.
+- Marking a planned item as purchased opens the existing purchase form with item name, price, and store prefilled. Purchase date defaults to today.
+- The user may edit all prefilled values before saving.
+- Canceling completion leaves the planned item unchanged.
+- Completion creates the new purchase and deletes the planned item in one Firestore atomic batch. The new purchase document reference is generated before the batch is committed.
+- Only after successful batch commit does the UI remove the planned item and show the purchase in history.
+- On failure, the planned item remains and entered form values are retained.
+- Firestore Security Rules enforce owner-only access to planned items independently of frontend filtering.
+
 ### Purchase deletion
 
 - Require a confirmation dialog identifying the purchase by item name and explaining that deletion is permanent.
@@ -150,7 +201,7 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - Standalone emulator integration tests are optional. The Firestore Security Rules suite is retained for targeted unauthenticated/cross-user authorization and document-schema verification when rules, ownership boundaries, or relevant persistence contracts change. When AI verification needs this suite, run it through the manually dispatched GitHub Actions `CI` workflow; local execution may support diagnosis but does not replace Actions evidence. Other integration tests are used only to close a specific gap.
 - The production Hosting smoke check verifies an HTTP response and the application page title. It does not establish that authenticated registration or purchase CRUD works against production.
 - Technical verification, Human PM business acceptance, and production/release authorization are separate outcomes. The Human PM retains business acceptance and release authority.
-- Firestore Security Rules independently enforce owner-only data access; passing UI tests alone is not sufficient evidence of authorization.
+- Firestore Security Rules independently enforce owner-only data access for purchases and planned items; passing UI tests alone is not sufficient evidence of authorization.
 
 ## Security and dependency risk
 
@@ -165,12 +216,18 @@ These are responsibility boundaries, not a requirement for one file per responsi
 ## Governance and decision authority
 
 - Follow the current AI Organization standards for progressive development, strict TDD, documentation, repository workflow, verification, and release.
+- **Documentation-only change policy:** Documentation-only updates are exempt from TDD and may be committed directly to the appropriate documentation branch/default branch when repository policy permits. They should not trigger CI; use reliable path filters where needed. Any commit that also changes code, tests, executable configuration, CI/workflow behavior, build/deployment behavior, or other executable artifacts follows the normal strict TDD and verification workflow. Material project decisions/scope/architecture changes still require an accurate same-commit `PROJECT-CONTEXT.md` update.
 - The project has no approved deviation from the organization-wide feature-delivery and release workflow.
 - GitHub branch protection is intentionally disabled. Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
 - The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
 - AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
 - Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
 
+
+## Process quality record
+
+- **2026-11-14 — Shopping-list requirements and design approved:** The Human PM approved the historical-purchase-to-planned-item flow, editable completion form with today's date default, and atomic purchase-plus-planned-item deletion. The requirements and technical design are documented in the linked artifacts above. Implementation is split into two increments: (1) create/display persistent planned items; (2) complete planned items as purchases.
+- **Process correction — 2026-11-14:** The business flow had previously been approved conversationally and translated into technical design without a durable BR artifact. The approved behavior was not changed; a formal BR artifact and traceable design record are now being added before implementation.
 
 ## Process quality record
 
@@ -184,3 +241,6 @@ These are responsibility boundaries, not a requirement for one file per responsi
 - **GREEN — 2026-11-14:** PR verification run [#43658040173](https://github.com/codeApprentice17/household-manager/actions/runs/43658040173) passed: 17 test files / 94 unit-component tests; TypeScript; production dependency audit (`ACCEPTED-EXCEPTION`); Firebase browser-bundle verification; production build; and both Playwright E2E journeys against isolated emulators. Optional standalone integration tests were skipped as designed.
 - **2026-11-14 — CI trigger decision:** Routine push CI runs on `develop` only. PRs targeting `develop` or `main` retain unit/static/E2E verification. The production deployment workflow validates successful PR evidence for the exact promotion before building or deploying.
 - **Process deviation and correction:** During the CI policy update, workflow implementation was committed before its corresponding test contracts, reversing the strict test-first sequence. The initial PR run exposed the stale assertions. The corrective sequence updated the tests first, confirmed the unit/static suite passed, and then verified the PR E2E suite successfully. No application behavior changed. Future workflow changes must update and run relevant test contracts before changing workflow implementation.
+
+
+- **2026-11-15 — Increment 1 verification record correction:** The dedicated manually dispatched Firebase Emulator Suite workflow did run and passed all 21 integration tests in Actions run [#43666937892](https://github.com/codeApprentice17/household-manager/actions/runs/43666937892): 7 purchase-data-access tests, 9 Firestore Security Rules tests, and 5 authentication integration tests. The prior technical-design statement that this workflow was not run was stale and has been corrected. Increment 1 is included in `develop` at merge commit `12ca27ef4cdab167d56a330f32226cbf88bcae08`.

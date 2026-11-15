@@ -12,20 +12,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { PurchasePage } from "./PurchasePage";
 import {
+  completePlannedItemPurchase,
   createPurchase,
   deletePurchase,
   listPurchases,
   updatePurchase,
 } from "../../services/purchaseDataAccess";
+import {
+  createPlannedItem,
+  listPlannedItems,
+} from "../../services/plannedItemDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import { signOut } from "../../services/authenticationService";
 import { authentication } from "../../initialization/firebase";
 
 vi.mock("../../services/purchaseDataAccess", () => ({
+  completePlannedItemPurchase: vi.fn(),
   createPurchase: vi.fn(),
   deletePurchase: vi.fn(),
   listPurchases: vi.fn(),
   updatePurchase: vi.fn(),
+}));
+
+vi.mock("../../services/plannedItemDataAccess", () => ({
+  createPlannedItem: vi.fn(),
+  listPlannedItems: vi.fn(),
 }));
 
 vi.mock("../../state/AuthenticationState", () => ({
@@ -40,9 +51,21 @@ vi.mock("../../initialization/firebase", () => ({
   authentication: {},
 }));
 
+vi.mock("../../initialization/firestore", () => ({
+  firestore: {},
+}));
+
 const authenticatedState = {
   status: "authenticated",
   user: { uid: "user-123" },
+};
+
+const savedPlannedItem = {
+  id: "planned-1",
+  itemName: "Milk",
+  previousPriceCents: 349,
+  previousStore: "Market",
+  createdAt: {} as never,
 };
 
 const savedPurchase = {
@@ -62,9 +85,13 @@ beforeEach(() => {
     authenticatedState as never,
   );
   vi.mocked(listPurchases).mockReset();
+  vi.mocked(completePlannedItemPurchase).mockReset();
   vi.mocked(createPurchase).mockReset();
   vi.mocked(deletePurchase).mockReset();
   vi.mocked(updatePurchase).mockReset();
+  vi.mocked(listPlannedItems).mockReset();
+  vi.mocked(createPlannedItem).mockReset();
+  vi.mocked(listPlannedItems).mockResolvedValue([]);
   vi.mocked(createPurchase).mockResolvedValue(savedPurchase);
 });
 
@@ -140,7 +167,7 @@ describe("PurchasePage", () => {
     const today = new Date();
     const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     expect(screen.getByLabelText("Purchase date")).toHaveValue(localDate);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading purchases");
+    expect(screen.getByText("Loading purchases…")).toBeInTheDocument();
   });
 
   it("keeps the entry form visible when history is empty", async () => {
@@ -432,4 +459,196 @@ describe("PurchasePage", () => {
     expect(deletePurchase).not.toHaveBeenCalled();
   });
 
+
+  it("loads planned items for the authenticated user and displays their snapshot values", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+
+    render(<PurchasePage />);
+
+    expect(listPlannedItems).toHaveBeenCalledExactlyOnceWith("user-123");
+    expect(await screen.findByText("Previous price: 3.49")).toBeInTheDocument();
+    expect(screen.getByText("Previous store: Market")).toBeInTheDocument();
+  });
+
+  it("adds a historical purchase as a planned-item snapshot without changing purchase history", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(createPlannedItem).mockResolvedValue(undefined);
+    vi.mocked(listPlannedItems)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([savedPlannedItem]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Add Milk to shopping list" }));
+
+    await waitFor(() => {
+      expect(createPlannedItem).toHaveBeenCalledExactlyOnceWith("user-123", {
+        itemName: "Milk",
+        previousPriceCents: 349,
+        previousStore: "Market",
+      });
+    });
+    expect(await screen.findByText("Previous price: 3.49")).toBeInTheDocument();
+    expect(screen.getByText("Price: 3.49")).toBeInTheDocument();
+  });
+
+  it("reports a planned-item creation failure without changing purchase history", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(createPlannedItem).mockRejectedValue(new Error("Firestore unavailable"));
+    vi.mocked(listPlannedItems).mockResolvedValue([]);
+
+    render(<PurchasePage />);
+
+    await screen.findByRole("heading", { name: "Milk" });
+    fireEvent.click(screen.getByRole("button", { name: "Add Milk to shopping list" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "We couldn't add this item to your shopping list. Please try again.",
+    );
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+  });
+
 });
+
+
+describe("planned-item completion", () => {
+  it("prefills the existing purchase form and cancellation preserves both collections", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    expect(screen.getByRole("heading", { name: "Complete planned item" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Item name")).toHaveValue("Milk");
+    expect(screen.getByLabelText("Price")).toHaveValue("3.49");
+    expect(screen.getByLabelText("Store")).toHaveValue("Market");
+    const today = new Date();
+    const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    expect(screen.getByLabelText("Purchase date")).toHaveValue(localDate);
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("heading", { name: "Milk" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Shopping List" })).toContainElement(
+      screen.getByRole("heading", { name: "Milk" }).closest("li")!,
+    );
+    expect(completePlannedItemPurchase).not.toHaveBeenCalled();
+    expect(createPurchase).not.toHaveBeenCalled();
+  });
+
+  it("saves edited values atomically and updates both displayed collections after success", async () => {
+    const completedPurchase = {
+      id: "purchase-completed",
+      itemName: "Whole milk",
+      priceCents: 425,
+      store: "Grocery",
+      purchaseDate: "2026-11-13",
+    };
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+    vi.mocked(completePlannedItemPurchase).mockResolvedValue(completedPurchase);
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    fireEvent.change(screen.getByLabelText("Item name"), { target: { value: "Whole milk" } });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "4.25" } });
+    fireEvent.change(screen.getByLabelText("Store"), { target: { value: "Grocery" } });
+    fireEvent.change(screen.getByLabelText("Purchase date"), { target: { value: "2026-11-13" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mark as purchased" }));
+
+    await waitFor(() => {
+      expect(completePlannedItemPurchase).toHaveBeenCalledExactlyOnceWith(
+        "user-123",
+        "planned-1",
+        {
+          itemName: "Whole milk",
+          priceCents: 425,
+          store: "Grocery",
+          purchaseDate: "2026-11-13",
+        },
+      );
+    });
+    expect(await screen.findByRole("heading", { name: "Whole milk" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Mark Milk as purchased" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Purchase history" })).toContainElement(
+      screen.getByRole("heading", { name: "Whole milk" }).closest("li")!,
+    );
+    expect(createPurchase).not.toHaveBeenCalled();
+  });
+
+  it("retains the planned item and every entered value when completion fails", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+    vi.mocked(completePlannedItemPurchase).mockRejectedValue(new Error("Firestore unavailable"));
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    fireEvent.change(screen.getByLabelText("Item name"), { target: { value: "Whole milk" } });
+    fireEvent.change(screen.getByLabelText("Price"), { target: { value: "4.25" } });
+    fireEvent.change(screen.getByLabelText("Store"), { target: { value: "Grocery" } });
+    fireEvent.change(screen.getByLabelText("Purchase date"), { target: { value: "2026-11-13" } });
+    fireEvent.click(screen.getByRole("button", { name: "Mark as purchased" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your entries are still here.");
+    expect(screen.getByLabelText("Item name")).toHaveValue("Whole milk");
+    expect(screen.getByLabelText("Price")).toHaveValue("4.25");
+    expect(screen.getByLabelText("Store")).toHaveValue("Grocery");
+    expect(screen.getByLabelText("Purchase date")).toHaveValue("2026-11-13");
+    expect(screen.getByRole("button", { name: "Mark Milk as purchased" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Whole milk" })).not.toBeInTheDocument();
+  });
+});
+
+
+  it("prevents switching to another planned item or purchase action while completion is saving", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(listPlannedItems).mockResolvedValue([
+      savedPlannedItem,
+      { ...savedPlannedItem, id: "planned-2", itemName: "Bread" },
+    ]);
+    vi.mocked(completePlannedItemPurchase).mockReturnValue(new Promise(() => {}) as never);
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark as purchased" }));
+
+    expect(screen.getByRole("button", { name: "Mark Bread as purchased" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Edit Milk" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Delete Milk" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add Milk to shopping list" })).toBeDisabled();
+  });
+
+
+  it("switches from completion to purchase editing without completing the planned item", async () => {
+    vi.mocked(listPurchases).mockResolvedValue([savedPurchase]);
+    vi.mocked(listPlannedItems).mockResolvedValue([savedPlannedItem]);
+    vi.mocked(updatePurchase).mockResolvedValue({
+      ...savedPurchase,
+      itemName: "Whole milk",
+    });
+
+    render(<PurchasePage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mark Milk as purchased" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Milk" }));
+    expect(screen.getByRole("heading", { name: "Edit purchase" })).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Item name"), { target: { value: "Whole milk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() => {
+      expect(updatePurchase).toHaveBeenCalledExactlyOnceWith("user-123", "purchase-1", {
+        itemName: "Whole milk",
+        priceCents: 349,
+        store: "Market",
+        purchaseDate: "2026-11-10",
+      });
+    });
+    expect(completePlannedItemPurchase).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Mark Milk as purchased" })).toBeInTheDocument();
+  });

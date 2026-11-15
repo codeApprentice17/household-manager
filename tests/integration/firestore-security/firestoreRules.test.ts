@@ -15,6 +15,7 @@ import {
   getDocs,
   setDoc,
   setLogLevel,
+  Timestamp,
   updateDoc,
 } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
@@ -146,5 +147,82 @@ describe("Firestore purchase ownership rules", () => {
     await assertSucceeds(setDoc(existingPurchase, validPurchase));
     await assertFails(updateDoc(existingPurchase, { priceCents: 0 }));
     await assertFails(updateDoc(existingPurchase, { unexpectedField: true }));
+  });
+});
+
+
+const validPlannedItem = {
+  itemName: "Milk",
+  previousPriceCents: 349,
+  previousStore: "Market",
+  createdAt: Timestamp.fromDate(new Date("2026-11-14T12:00:00.000Z")),
+};
+
+describe("Firestore planned-item ownership rules", () => {
+  it("allows an authenticated owner to create, read, list, and delete planned items but denies updates", async () => {
+    const database = testEnvironment!.authenticatedContext("user-a").firestore();
+    const plannedItemReference = doc(
+      database,
+      "users/user-a/plannedItems/planned-1",
+    );
+
+    await assertSucceeds(setDoc(plannedItemReference, validPlannedItem));
+    await assertSucceeds(getDoc(plannedItemReference));
+    await assertSucceeds(
+      getDocs(collection(database, "users/user-a/plannedItems")),
+    );
+    await assertFails(updateDoc(plannedItemReference, { previousPriceCents: 499 }));
+    await assertSucceeds(deleteDoc(plannedItemReference));
+  });
+
+  it("denies unauthenticated planned-item reads and writes", async () => {
+    const database = testEnvironment!.unauthenticatedContext().firestore();
+    const plannedItemReference = doc(
+      database,
+      "users/user-a/plannedItems/planned-1",
+    );
+
+    await assertFails(getDoc(plannedItemReference));
+    await assertFails(setDoc(plannedItemReference, validPlannedItem));
+    await assertFails(deleteDoc(plannedItemReference));
+  });
+
+  it("prevents one authenticated user from reading, creating, or deleting another user's planned items", async () => {
+    await testEnvironment!.withSecurityRulesDisabled(async (context) => {
+      await setDoc(
+        doc(context.firestore(), "users/user-b/plannedItems/planned-1"),
+        validPlannedItem,
+      );
+    });
+
+    const database = testEnvironment!.authenticatedContext("user-a").firestore();
+    const otherUsersItem = doc(
+      database,
+      "users/user-b/plannedItems/planned-1",
+    );
+
+    await assertFails(getDoc(otherUsersItem));
+    await assertFails(setDoc(otherUsersItem, validPlannedItem));
+    await assertFails(deleteDoc(otherUsersItem));
+  });
+
+  it("rejects planned items with missing, extra, or invalid fields", async () => {
+    const database = testEnvironment!.authenticatedContext("user-a").firestore();
+    const invalidItems = [
+      { ...validPlannedItem, itemName: "" },
+      { ...validPlannedItem, previousPriceCents: 0 },
+      { ...validPlannedItem, previousPriceCents: -1 },
+      { ...validPlannedItem, previousPriceCents: "3.49" },
+      { ...validPlannedItem, previousStore: "" },
+      { ...validPlannedItem, createdAt: "not-a-timestamp" },
+      { ...validPlannedItem, unexpectedField: true },
+      { itemName: "Milk", previousPriceCents: 349, previousStore: "Market" },
+    ];
+
+    for (const [index, item] of invalidItems.entries()) {
+      await assertFails(
+        setDoc(doc(database, `users/user-a/plannedItems/invalid-${index}`), item),
+      );
+    }
   });
 });

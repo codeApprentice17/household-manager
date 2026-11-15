@@ -3,16 +3,28 @@ import type { Auth } from "firebase/auth";
 
 import { authentication as defaultAuthentication } from "../../initialization/firebase";
 import type { Purchase } from "../../models/Purchase";
+import type { PlannedItem } from "../../models/PlannedItem";
 import { PurchaseEntryForm } from "./entry-form/PurchaseEntryForm";
+import { ShoppingList } from "./shopping-list/ShoppingList";
 import { signOut } from "../../services/authenticationService";
 import {
+  completePlannedItemPurchase,
   createPurchase,
   deletePurchase,
   listPurchases,
   updatePurchase,
 } from "../../services/purchaseDataAccess";
+import {
+  createPlannedItem,
+  listPlannedItems,
+} from "../../services/plannedItemDataAccess";
 import { useAuthenticationState } from "../../state/AuthenticationState";
 import type { ValidPurchase } from "../../validation/purchaseValidation";
+
+type PlannedItemsState =
+  | { status: "loading" }
+  | { status: "loaded"; userId: string; items: PlannedItem[] }
+  | { status: "error"; userId: string };
 
 type PurchaseHistoryState =
   | { status: "loading" }
@@ -45,8 +57,13 @@ export function PurchasePage({
       ? authenticationState.user.uid
       : null;
   const [retryCount, setRetryCount] = useState(0);
+  const [plannedItemsRetryCount, setPlannedItemsRetryCount] = useState(0);
+  const [plannedItemsState, setPlannedItemsState] = useState<PlannedItemsState>({ status: "loading" });
+  const [addPlannedItemError, setAddPlannedItemError] = useState<string | null>(null);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [editingPurchase, setEditingPurchase] = useState<Purchase | null>(null);
+  const [completingPlannedItem, setCompletingPlannedItem] = useState<PlannedItem | null>(null);
+  const [isCompletingPurchase, setIsCompletingPurchase] = useState(false);
   const [pendingDeletion, setPendingDeletion] = useState<Purchase | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -61,7 +78,6 @@ export function PurchasePage({
     }
 
     let isCurrentRequest = true;
-
     setHistoryState({ status: "loading" });
 
     listPurchases(userId)
@@ -94,6 +110,32 @@ export function PurchasePage({
     };
   }, [userId, retryCount]);
 
+  useEffect(() => {
+    if (!userId) {
+      setPlannedItemsState({ status: "loading" });
+      return;
+    }
+
+    let isCurrentRequest = true;
+    setPlannedItemsState({ status: "loading" });
+
+    listPlannedItems(userId)
+      .then((items) => {
+        if (isCurrentRequest) {
+          setPlannedItemsState({ status: "loaded", userId, items });
+        }
+      })
+      .catch(() => {
+        if (isCurrentRequest) {
+          setPlannedItemsState({ status: "error", userId });
+        }
+      });
+
+    return () => {
+      isCurrentRequest = false;
+    };
+  }, [userId, plannedItemsRetryCount]);
+
   if (!userId) {
     return (
       <main>
@@ -118,13 +160,28 @@ export function PurchasePage({
   }
 
   async function handleSave(purchase: ValidPurchase) {
-    const savedPurchase = editingPurchase
-      ? await updatePurchase(
+    let savedPurchase: Purchase;
+
+    if (completingPlannedItem) {
+      setIsCompletingPurchase(true);
+      try {
+        savedPurchase = await completePlannedItemPurchase(
           authenticatedUserId,
-          editingPurchase.id,
+          completingPlannedItem.id,
           purchase,
-        )
-      : await createPurchase(authenticatedUserId, purchase);
+        );
+      } finally {
+        setIsCompletingPurchase(false);
+      }
+    } else if (editingPurchase) {
+      savedPurchase = await updatePurchase(
+        authenticatedUserId,
+        editingPurchase.id,
+        purchase,
+      );
+    } else {
+      savedPurchase = await createPurchase(authenticatedUserId, purchase);
+    }
 
     setHistoryState((current) => ({
       status: "loaded",
@@ -139,6 +196,50 @@ export function PurchasePage({
 
     if (editingPurchase) {
       setEditingPurchase(null);
+    }
+
+    if (completingPlannedItem) {
+      setPlannedItemsState((current) =>
+        current.status === "loaded" && current.userId === authenticatedUserId
+          ? {
+              ...current,
+              items: current.items.filter(
+                (item) => item.id !== completingPlannedItem.id,
+              ),
+            }
+          : current,
+      );
+      setCompletingPlannedItem(null);
+    }
+  }
+
+  async function handleAddToShoppingList(purchase: Purchase) {
+    setAddPlannedItemError(null);
+
+    try {
+      await createPlannedItem(authenticatedUserId, {
+        itemName: purchase.itemName,
+        previousPriceCents: purchase.priceCents,
+        previousStore: purchase.store,
+      });
+
+      try {
+        const items = await listPlannedItems(authenticatedUserId);
+        setPlannedItemsState({
+          status: "loaded",
+          userId: authenticatedUserId,
+          items,
+        });
+      } catch {
+        setPlannedItemsState({
+          status: "error",
+          userId: authenticatedUserId,
+        });
+      }
+    } catch {
+      setAddPlannedItemError(
+        "We couldn't add this item to your shopping list. Please try again.",
+      );
     }
   }
 
@@ -210,11 +311,53 @@ export function PurchasePage({
 
         <div className="purchase-sections">
           <PurchaseEntryForm
-            key={editingPurchase?.id ?? "new-purchase"}
+            key={
+              editingPurchase?.id ??
+              completingPlannedItem?.id ??
+              "new-purchase"
+            }
             onSave={handleSave}
             purchase={editingPurchase ?? undefined}
+            initialValues={
+              completingPlannedItem
+                ? {
+                    itemName: completingPlannedItem.itemName,
+                    price: (completingPlannedItem.previousPriceCents / 100).toFixed(2),
+                    store: completingPlannedItem.previousStore,
+                  }
+                : undefined
+            }
+            mode={completingPlannedItem ? "completion" : "create"}
             onCancelEdit={() => setEditingPurchase(null)}
+            onCancelCompletion={() => setCompletingPlannedItem(null)}
           />
+
+          <ShoppingList
+            items={
+              plannedItemsState.status === "loaded" &&
+              plannedItemsState.userId === authenticatedUserId
+                ? plannedItemsState.items
+                : []
+            }
+            status={
+              plannedItemsState.status === "loaded" &&
+              plannedItemsState.userId !== authenticatedUserId
+                ? "loading"
+                : plannedItemsState.status
+            }
+            onRetry={() => setPlannedItemsRetryCount((count) => count + 1)}
+            onMarkAsPurchased={(item) => {
+              if (isCompletingPurchase) return;
+              setEditingPurchase(null);
+              setCompletingPlannedItem(item);
+            }}
+            completionDisabled={isCompletingPurchase}
+          />
+          {addPlannedItemError && (
+            <p className="feedback feedback--error" role="alert">
+              {addPlannedItemError}
+            </p>
+          )}
 
           <section
             aria-labelledby="purchase-history-heading"
@@ -279,7 +422,20 @@ export function PurchasePage({
                         <button
                           className="button button--text"
                           type="button"
-                          onClick={() => setEditingPurchase(purchase)}
+                          disabled={isCompletingPurchase}
+                          onClick={() => void handleAddToShoppingList(purchase)}
+                          aria-label={`Add ${purchase.itemName} to shopping list`}
+                        >
+                          Add to shopping list
+                        </button>
+                        <button
+                          className="button button--text"
+                          type="button"
+                          disabled={isCompletingPurchase}
+                          onClick={() => {
+                            setCompletingPlannedItem(null);
+                            setEditingPurchase(purchase);
+                          }}
                           aria-label={`Edit ${purchase.itemName}`}
                         >
                           Edit
@@ -287,6 +443,7 @@ export function PurchasePage({
                         <button
                           className="button button--text button--danger"
                           type="button"
+                          disabled={isCompletingPurchase}
                           onClick={() => {
                             setDeleteError(null);
                             setPendingDeletion(purchase);

@@ -528,3 +528,56 @@ button:disabled {
     width: 100%;
   }
 }
+
+
+.shopping-list {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.shopping-list h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1.18rem;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+
+.planned-item-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  gap: 0.75rem;
+  list-style: none;
+}
+
+.planned-item-card {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e7ece7;
+  border-radius: 15px;
+  padding: 1rem 1.1rem;
+  background: #fdfefc;
+}
+
+.planned-item-card__content {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.planned-item-card__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.planned-item-card__meta {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}

@@ -34,9 +34,16 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await page.getByRole("button", { name: "Save purchase" }).click();
 
   await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
-  await expect(page.getByText("Price: 4.25")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Purchase history" }).getByText("Price: 4.25", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Store: E2E Market")).toBeVisible();
   await expect(page.getByText(`Date: ${localDate}`)).toBeVisible();
+
+  await page.getByRole("button", { name: `Add ${purchaseName} to shopping list` }).click();
+  await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -44,6 +51,7 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await register(page, secondEmail);
   await expect(page.getByText("No purchases yet")).toBeVisible();
   await expect(page.getByRole("heading", { name: purchaseName })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Shopping List" })).not.toContainText(purchaseName);
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
@@ -52,8 +60,13 @@ test("registers, creates a purchase, isolates users, signs out, and restores per
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page.getByRole("heading", { name: purchaseName })).toBeVisible();
-  await expect(page.getByText("Price: 4.25")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: purchaseName }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Purchase history" }).getByText("Price: 4.25", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("region", { name: "Shopping List" })).toContainText(purchaseName);
 });
 
 
@@ -117,4 +130,52 @@ test("keeps the purchases screen usable at a narrow mobile viewport", async ({
     () => document.documentElement.scrollWidth,
   );
   expect(documentWidth).toBeLessThanOrEqual(390);
+});
+
+
+test("completes a planned item through the editable purchase form with cancellation and persistence", async ({
+  page,
+}) => {
+  const email = createTestEmail("planned-completion");
+  const plannedName = "E2E Planned Milk";
+  const today = new Date();
+  const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+  await register(page, email);
+  await page.getByLabel("Item name").fill(plannedName);
+  await page.getByLabel("Price").fill("3.49");
+  await page.getByLabel("Store").fill("E2E Market");
+  await page.getByLabel("Purchase date").fill(localDate);
+  await page.getByRole("button", { name: "Save purchase" }).click();
+  await expect(page.getByRole("heading", { name: plannedName })).toBeVisible();
+
+  await page.getByRole("button", { name: `Add ${plannedName} to shopping list` }).click();
+  await expect(page.getByRole("button", { name: `Mark ${plannedName} as purchased` })).toBeVisible();
+
+  await page.getByRole("button", { name: `Mark ${plannedName} as purchased` }).click();
+  await expect(page.getByRole("heading", { name: "Complete planned item" })).toBeVisible();
+  await expect(page.getByLabel("Item name")).toHaveValue(plannedName);
+  await expect(page.getByLabel("Price")).toHaveValue("3.49");
+  await expect(page.getByLabel("Store")).toHaveValue("E2E Market");
+  await expect(page.getByLabel("Purchase date")).toHaveValue(localDate);
+  await page.getByLabel("Item name").fill("Whole milk");
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("button", { name: `Mark ${plannedName} as purchased` })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: plannedName })).toBeVisible();
+
+  await page.getByRole("button", { name: `Mark ${plannedName} as purchased` }).click();
+  await page.getByLabel("Item name").fill("Whole milk");
+  await page.getByLabel("Price").fill("4.25");
+  await page.getByLabel("Store").fill("E2E Grocery");
+  await page.getByLabel("Purchase date").fill(localDate);
+  await page.getByRole("button", { name: "Mark as purchased" }).click();
+
+  await expect(page.getByRole("region", { name: "Shopping List" })).not.toContainText(plannedName);
+  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: "Whole milk" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Purchase history" })).toContainText("Price: 4.25");
+  await expect(page.getByRole("region", { name: "Purchase history" })).toContainText("Store: E2E Grocery");
+
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Shopping List" })).not.toContainText(plannedName);
+  await expect(page.getByRole("region", { name: "Purchase history" }).getByRole("heading", { name: "Whole milk" })).toBeVisible();
 });

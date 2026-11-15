@@ -35,5 +35,39 @@ service cloud.firestore {
       allow read, delete: if isOwner();
       allow create, update: if isOwner() && hasValidPurchaseData();
     }
+
+    match /users/{userId}/plannedItems/{plannedItemId} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function hasValidPlannedItemData() {
+        let data = request.resource.data;
+
+        return data.keys().hasAll([
+            "itemName",
+            "previousPriceCents",
+            "previousStore",
+            "createdAt"
+          ])
+          && data.keys().hasOnly([
+            "itemName",
+            "previousPriceCents",
+            "previousStore",
+            "createdAt"
+          ])
+          && data.itemName is string
+          && data.itemName.size() > 0
+          && data.previousPriceCents is int
+          && data.previousPriceCents > 0
+          && data.previousStore is string
+          && data.previousStore.size() > 0
+          && data.createdAt is timestamp;
+      }
+
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && hasValidPlannedItemData();
+      allow update: if false;
+    }
   }
 }

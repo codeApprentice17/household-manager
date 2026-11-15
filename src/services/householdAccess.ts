@@ -9,7 +9,14 @@ import {
 import { firestore } from "../initialization/firestore";
 import type { HouseholdContext } from "../models/Household";
 
-export class HouseholdInvitationEmailNotVerifiedError extends Error {\n  constructor() {\n    super("Verify your email address before accepting this household invitation.");\n    this.name = "HouseholdInvitationEmailNotVerifiedError";\n  }\n}\n\nexport class HouseholdAccessError extends Error {
+export class HouseholdInvitationEmailNotVerifiedError extends Error {
+  constructor() {
+    super("Verify your email address before accepting this household invitation.");
+    this.name = "HouseholdInvitationEmailNotVerifiedError";
+  }
+}
+
+export class HouseholdAccessError extends Error {
   constructor(message: string) {
     super(message);
     this.name = "HouseholdAccessError";

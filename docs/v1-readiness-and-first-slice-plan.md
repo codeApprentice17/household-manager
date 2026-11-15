@@ -1,186 +1,101 @@
-# Household Manager — Project Context
+# Household Manager V1 — Acceptance and Assurance Boundaries
 
-> **Purpose:** Durable record of the approved product scope, architecture, constraints, and verification boundaries.
-> **Last updated:** 2026-11-14
-> **Documentation rule:** This file is not a live workflow tracker. Branch, pull-request, CI, deployment-progress, and review lifecycle belong in GitHub workflow records.
+This document records the durable V1 acceptance scope and technical verification boundaries. It is not a live tracker for branch, pull-request, CI-run, deployment-progress, or review status; consult the corresponding GitHub workflow records for those details.
 
-## Purpose and approved V1 scope
+The approved product scope, data model, and detailed behavior remain authoritative in the root `PROJECT-CONTEXT.md`.
 
-Household Manager V1 provides an authenticated user with a simple application for recording and managing their own household purchase history.
+## 1. Product acceptance scope
+
+V1 provides an authenticated user with a simple application for recording and managing their own household purchase history.
 
 ### Authentication
 
-- Register using email and password.
-- Sign in using registered email and password.
-- Sign out.
+- Register with email and password; successful registration automatically establishes the session.
+- Sign in with an existing email/password account.
+- Sign out, clear active purchase data from application memory, and return to the authentication screen.
 - Restore the Firebase authentication session when the application is reopened.
-- Restrict purchase data access to the authenticated owner.
-
-Password reset, email verification, profile management, roles, invitations, and MFA are outside the initial V1 scope unless a later requirement is approved.
+- Keep purchase access restricted to the authenticated owner.
 
 ### Purchase management
 
-- Create a purchase with item name, positive price, store name, and purchase date.
-- View saved purchases, newest purchase date first.
-- Edit any of the four purchase fields.
-- Delete a purchase after explicit confirmation.
+- Create a purchase with required item name, positive price, store name, and purchase date.
+- Default the purchase date to today while allowing edits.
+- View saved purchases ordered newest purchase date first.
+- Edit the four approved purchase fields while preserving the existing purchase identity.
+- Delete a purchase only after explicit confirmation.
 - Retain purchase history across application restarts.
-- Use one screen with the purchase-entry form above the purchase history.
-- Show **“No purchases yet”** when history is empty while keeping the entry form visible.
+- Keep the entry form visible above purchase history, including when history is empty.
+- Show “No purchases yet” when no records exist.
+- Preserve entered values after save failure; preserve the saved record after update/delete failure.
 
-### Deferred scope
+### Shopping list
 
-Shopping lists, shared access, multiple accounts per household, reusable catalogs, store lists, categories, notes, search, filtering, budgets, and reporting are not part of V1.
+- Add a planned item from a historical purchase, copying item name, price, and store as snapshots.
+- Keep planned items separate from purchase history and persistent across reloads.
+- Mark a planned item as purchased by opening the existing purchase form with all three values prefilled and purchase date defaulted to today.
+- Allow edits to the prefilled values.
+- Cancel leaves the planned item unchanged.
+- Save the purchase and remove the planned item atomically; on failure retain the planned item and entered values.
+- Keep the shopping list within the existing Purchases screen, between the entry form and purchase history.
+- Enforce owner-only access to planned items in Firestore Security Rules.
+- Detailed approved behavior and acceptance criteria: [Shopping List V1 Business Requirements](business-requirements/shopping-list-v1.md).
 
-## Approved presentation direction
+### Authorization
 
-On 2026-11-14, the Human PM approved a visual refresh for the existing application. The visual direction is a modern, welcoming household-finance interface using warm neutral backgrounds, deep forest-green accents, clear typography, intentional spacing, polished form and purchase-history surfaces, and consistent buttons, inputs, focus states, and feedback.
+- Store purchases under `users/{userId}/purchases/{purchaseId}`.
+- Enforce owner-only read/write/update/delete access in Firestore Security Rules.
+- Do not treat frontend filtering or hidden UI controls as an authorization boundary.
+- Test unauthenticated access denial and cross-user isolation.
+- Store planned items under `users/{userId}/plannedItems/{plannedItemId}` and apply equivalent owner-only access and schema validation.
 
-The first approved increment establishes shared visual foundations and refreshes the Purchases screen. The purchase-entry form remains above purchase history. The Authentication screen will receive its matching visual treatment in a later increment. The refresh is presentation-only: preserve existing authentication, purchase CRUD, validation, loading, empty, error, and confirmation behavior; do not add features, data fields, dependencies, or backend changes.
+## 2. Verification model
 
-The Purchases screen presentation is implemented with the shared `src/styles.css` layer. It provides an application banner, named purchase-entry and purchase-history regions, warm neutral surfaces, forest-green accents, consistent control/focus styling, and responsive layout. Authentication behavior remains unchanged; the Authentication screen's component-level visual treatment is deferred to a later increment.
-
-## Approved technology and operating environment
-
-| Concern | Decision |
-|---|---|
-| Frontend | React + TypeScript + Vite |
-| Authentication | Firebase Authentication (email/password) |
-| Database | Cloud Firestore |
-| Hosting | Firebase Hosting |
-| Unit testing | Vitest |
-| Component behavior testing | React Testing Library |
-| Integration testing | Firebase Emulator Suite |
-| Browser testing | Playwright |
-
-- Firebase project: `expense-tracker-7d9dd`.
-- The project remains on the free Spark plan; no billing change or paid Firebase service is approved.
-- Canonical production Hosting URL: `https://householdmanager.web.app`.
-- Local development and automated integration tests use Firebase emulators. The isolated test project is `demo-household-manager`.
-- No separate staging Firebase project is provisioned.
-- Production deployment uses GitHub OIDC / Google Workload Identity Federation. The deployment identity uses no long-lived service-account key.
-- The production deployment publishes Firebase Hosting and the checked-in Firestore Security Rules only. It does not deploy Firestore data or indexes.
-
-## Approved data model and authorization
-
-Firestore ownership path:
-
-`users/{userId}/purchases/{purchaseId}`
-
-Purchase document:
-
-| Field | Type | Meaning |
+| Layer | Purpose | Environment / execution |
 |---|---|---|
-| Document ID | Firestore-generated ID | Stable purchase identity |
-| `itemName` | String | Required item name |
-| `priceCents` | Integer | Positive price in minor currency units |
-| `store` | String | Required free-text store name |
-| `purchaseDate` | Date-only string (`YYYY-MM-DD`) | Required purchase date |
+| Unit/component | Mandatory, extensive coverage of validation, business rules, service behavior, state transitions, and accessible UI behavior | Vitest + React Testing Library; routine local and GitHub Actions CI |
+| End-to-end (E2E) | Small, maintained E2E coverage of critical user journeys and real application/system boundaries | Playwright Chromium + Firebase emulators; GitHub Actions on PRs targeting `develop` or `main` |
+| Standalone integration/security | Optional targeted verification for a specific gap not adequately covered by unit or E2E tests; especially direct negative Security Rules and schema checks | Firebase Emulator Suite; manually dispatched GitHub Actions workflow only when a specific gap warrants it |
+| Static/build | TypeScript, dependency-policy audit, browser-bundle inspection, and production build | Routine local/GitHub Actions CI |
 
-Query purchase records by `purchaseDate` descending. Relative ordering for records with the same purchase date is unspecified. Enforce ownership in Firestore Security Rules; frontend filtering is not an authorization boundary.
+Routine GitHub Actions CI runs unit/component tests and applicable fast static/build/security checks on pushes to `develop`. Feature branches receive these checks when PRs are opened or updated. PRs targeting `develop` or `main` run those checks and the maintained Playwright E2E suite against isolated Firebase Auth and Firestore emulators. CI is not repeated on `main` after a merge; the production deployment workflow first validates successful PR verification evidence for the exact promotion. PR verification runs on open, update, reopen, and ready-for-review events. The suite is small and focused on critical journeys; it does not run on ordinary branch pushes. Standalone integration tests remain optional and require a documented verification rationale. When selected for AI verification, run them through the manually dispatched GitHub Actions workflow; local runs may support diagnosis. All automated Firebase tests use the isolated `demo-household-manager` project, never production data.
 
-## Approved architecture responsibilities
+Use the repository's verified npm scripts and README setup instructions rather than copying commands from historical task records.
 
-### Purchase capabilities
+## 3. Production deployment boundaries
 
-1. Purchase screen — entry form and history.
-2. Purchase application logic — validation, purchase operations, and display ordering.
-3. Purchase data access — storage-independent purchase operations.
-4. Storage adapter — translates data-access operations into Firestore operations.
-5. Purchase record — represents the approved purchase fields.
+- Canonical Firebase Hosting URL: `https://householdmanager.web.app`.
+- Firebase project: `expense-tracker-7d9dd`, on the free Spark plan.
+- The deployment workflow uses GitHub OIDC / Workload Identity Federation and a dedicated deployer identity; no long-lived service-account key is stored in GitHub.
+- The production deploy scope is limited to Firebase Hosting and Firestore Security Rules. It does not deploy Firestore data or indexes.
+- No separate staging Firebase project is provisioned. Local development and integration verification use emulators.
+- The live Hosting smoke check verifies the HTTP response and application page title. It does not exercise authenticated registration, sign-in, or purchase CRUD against production.
+- Technical deployment verification does not constitute Human PM business acceptance. The Human PM evaluates the deployed workflows against the approved V1 behavior and retains acceptance/release authority.
 
-These are responsibility boundaries, not a requirement for one file per responsibility. Prefer the smallest readable structure that preserves the boundaries.
+## 4. Security and dependency constraints
 
-### Authentication capabilities
+The approved runtime dependency exception covers:
 
-1. Authentication screen — shared registration/sign-in interface with a mode switch and shared email/password fields.
-2. Authentication service — Firebase registration, sign-in, and sign-out operations.
-3. Authentication state manager — exposes initialization, authenticated, and unauthenticated states.
-4. Application access gate — shows loading, authentication, or purchase screens according to authentication state.
+`firebase@13.2.0` → `@firebase/firestore@4.19.1` / `@firebase/firestore-compat@0.4.17` → `@grpc/grpc-js@1.9.16`
 
-## Approved behavioral decisions
+Underlying advisories:
 
-### Authentication
+- `GHSA-m9gg-hp2v-232j` — high severity, CVSS 7.4.
+- `GHSA-f596-whhp-79r4` — low severity.
 
-- Registration creates a Firebase account, automatically signs the user in, and proceeds to the purchase screen.
-- Sign-in authenticates the user, establishes the session, and loads only that user's purchases.
-- Sign-out ends the Firebase session, clears active purchase data from application memory, and returns to sign-in.
-- On startup, the application waits for Firebase to resolve the current authentication state. It shows a loading state while unresolved, loads the user's purchases if authenticated, and shows sign-in otherwise.
+npm reports four high-severity package entries due to the transitive effects; these are not four distinct underlying advisories. The approved audit policy permits only the exact reviewed package versions, dependency paths, and advisory IDs. Any new finding, path, or version requires review. A passing audit must be reported as `ACCEPTED-EXCEPTION`, never as a clean audit.
 
-### Purchase retrieval and display
+The isolated Firebase CLI package has a separate development-only acceptance for its current moderate transitive findings. Recheck upstream Firebase/gRPC releases and remove the exceptions when patched dependencies make that possible.
 
-- Retrieve only `users/{authenticatedUserId}/purchases`.
-- Order by purchase date descending.
-- Display records accurately.
-- When history is empty, show “No purchases yet” and keep the entry form visible.
-- Security Rules independently enforce ownership.
+## 5. Explicitly deferred scope
 
-### Purchase creation
+The following capabilities remain outside approved V1 scope:
 
-- Validate required item name, positive price, required store, and required purchase date.
-- Purchase date defaults to today and is editable.
-- Associate the saved record with the authenticated user's ownership path.
-- After confirmed successful persistence, add the saved purchase to in-memory history without re-fetching the full collection.
-- Clear the form only after successful save. Retain entered values on failure.
+- Shared household access, invitations, roles, and multiple users sharing one household.
+- Multiple accounts per household.
+- Reusable item catalogs and store lists.
+- Categories and notes.
+- Search and filtering.
+- Budgets and reporting.
+- Password reset, email verification, MFA, and profile management.
 
-### Purchase editing
-
-- Reuse the purchase-entry form in edit mode.
-- Selecting Edit loads the selected record's values.
-- Reuse creation validation.
-- Update the existing record while preserving its document ID.
-- Update and re-order in-memory history after successful persistence.
-- On failure, preserve the saved record and retain the user's edits.
-- Cancel discards unsaved changes, exits edit mode, and leaves saved data unchanged.
-
-### Purchase deletion
-
-- Require a confirmation dialog identifying the purchase by item name and explaining that deletion is permanent.
-- Cancel leaves the record unchanged.
-- Remove the record from displayed history only after successful persistence.
-- If deletion fails, retain the record in history and communicate the error.
-- Authorization must prevent deleting another user's record.
-
-## Verification and acceptance boundaries
-
-- Routine verification covers unit/component tests, TypeScript, the scoped production dependency audit, Firebase browser-bundle inspection, and the production build.
-- GitHub Actions runs unit/component tests, TypeScript, the scoped production dependency audit, Firebase browser-bundle verification, and the production build on pushes to `develop`. Feature branches receive these checks when PRs are opened or updated. PRs targeting `develop` or `main` run those unit/static checks plus Playwright E2E against isolated Firebase Auth and Firestore emulators. PR checks run on open, update, reopen, and ready-for-review events, against the PR's current merge result. Routine CI is not repeated after a merge to `main`; the production deployment workflow verifies successful PR evidence for the exact promotion before building or deploying.
-- The Playwright E2E suite covers account registration, purchase creation, second-account history isolation, persisted-history restoration after sign-in, purchase edit/cancel/update, and delete/cancel/confirm flows through the real browser UI against isolated Firebase Auth and Firestore emulators.
-- The Playwright E2E suite runs in GitHub Actions for PRs targeting `develop` or `main`. It verifies only the listed UI journeys and emulator boundaries; it does not establish production-service behavior or untested features.
-- Standalone emulator integration tests are optional. The Firestore Security Rules suite is retained for targeted unauthenticated/cross-user authorization and document-schema verification when rules, ownership boundaries, or relevant persistence contracts change. When AI verification needs this suite, run it through the manually dispatched GitHub Actions `CI` workflow; local execution may support diagnosis but does not replace Actions evidence. Other integration tests are used only to close a specific gap.
-- The production Hosting smoke check verifies an HTTP response and the application page title. It does not establish that authenticated registration or purchase CRUD works against production.
-- Technical verification, Human PM business acceptance, and production/release authorization are separate outcomes. The Human PM retains business acceptance and release authority.
-- Firestore Security Rules independently enforce owner-only data access; passing UI tests alone is not sufficient evidence of authorization.
-
-## Security and dependency risk
-
-- Firebase `13.2.0` is a runtime dependency. `@firebase/rules-unit-testing@6.0.0` and the Firebase CLI remain development-only dependencies; the CLI is isolated in `tools/firebase-emulator`.
-- The approved runtime dependency exception covers `firebase@13.2.0` → `@firebase/firestore@4.19.1` / `@firebase/firestore-compat@0.4.17` → `@grpc/grpc-js@1.9.16`.
-- Underlying advisories: `GHSA-m9gg-hp2v-232j` (high, CVSS 7.4) and `GHSA-f596-whhp-79r4` (low). npm reports four high-severity package entries due to transitive effects; these are not four distinct underlying advisories.
-- The Human PM explicitly accepted this narrowly scoped runtime dependency-graph risk. Browser authentication-service bundle inspection found no gRPC/Node transport modules, but this does not remove the dependency findings or establish safety for other runtime paths.
-- `npm run audit:production` permits only the exact reviewed package versions, dependency paths, and advisory IDs. Any new finding, path, or version requires review. A passing audit must be reported as `ACCEPTED-EXCEPTION`, never as clean.
-- The isolated Firebase CLI package audit has a separate development-only acceptance covering its current moderate transitive findings.
-- Recheck upstream Firebase/gRPC releases and remove the exception when patched dependencies make that possible. The exception does not approve Node/server-side use of the vulnerable transport, dependency overrides, additional Firebase services, or new advisories.
-
-## Governance and decision authority
-
-- Follow the current AI Organization standards for progressive development, strict TDD, documentation, repository workflow, verification, and release.
-- The project has no approved deviation from the organization-wide feature-delivery and release workflow.
-- GitHub branch protection is intentionally disabled. Required checks, review, merge authorization, and release authorization are enforced procedurally; do not describe them as technically enforced.
-- The Human PM retains authority over business requirements, scope, user-visible behavior, material architecture/security/data-handling tradeoffs, cost commitments, acceptance, and release authorization.
-- AI engineering owns routine authorized implementation and verification. It must challenge material assumptions, preserve evidence, and never infer human approval.
-- Keep this context focused on durable project facts. Record workflow lifecycle in GitHub pull requests, Actions runs, releases, or other workflow records.
-
-
-## Process quality record
-
-- **GREEN — 2026-11-14:** PR verification run [#43661450471](https://github.com/codeApprentice17/household-manager/actions/runs/43661450471) passed on implementation commit `4248de656ab28f2883ab40a0df7adf78d3fe7c34`: 17 test files / 96 unit-component tests; TypeScript; production dependency audit (`ACCEPTED-EXCEPTION`); Firebase browser-bundle verification; production build; and all 3 Playwright E2E journeys against isolated emulators, including the new 390px mobile viewport check. Optional standalone integration tests were skipped as designed.
-
-- **Implementation — 2026-11-14:** Added the shared stylesheet and refreshed the Purchases screen presentation without changing purchase or authentication operations. The semantic banner and named content regions now implement the approved test contract. Post-implementation verification had not yet run when this commit was prepared; no GREEN claim is made here.
-
-- **RED — 2026-11-14:** The presentation landmark test in PR #31, CI run [#43661094403](https://github.com/codeApprentice17/household-manager/actions/runs/43661094403), failed at the expected assertion: `screen.getByRole("banner")` found no application banner in the current Purchases screen. The test harness and fixture executed successfully; the failure identifies the intended missing semantic header rather than a setup or unrelated failure. Unit CI stopped at this expected RED, so later checks in that run were skipped.
-
-- **RED — 2026-11-14:** CI-trigger policy tests failed in Actions run [#43657754196](https://github.com/codeApprentice17/household-manager/actions/runs/43657754196) because the workflow still allowed every branch push and the README still described the previous policy. The failure was in the intended policy assertions.
-- **GREEN — 2026-11-14:** PR verification run [#43658040173](https://github.com/codeApprentice17/household-manager/actions/runs/43658040173) passed: 17 test files / 94 unit-component tests; TypeScript; production dependency audit (`ACCEPTED-EXCEPTION`); Firebase browser-bundle verification; production build; and both Playwright E2E journeys against isolated emulators. Optional standalone integration tests were skipped as designed.
-- **2026-11-14 — CI trigger decision:** Routine push CI runs on `develop` only. PRs targeting `develop` or `main` retain unit/static/E2E verification. The production deployment workflow validates successful PR evidence for the exact promotion before building or deploying.
-- **Process deviation and correction:** During the CI policy update, workflow implementation was committed before its corresponding test contracts, reversing the strict test-first sequence. The initial PR run exposed the stale assertions. The corrective sequence updated the tests first, confirmed the unit/static suite passed, and then verified the PR E2E suite successfully. No application behavior changed. Future workflow changes must update and run relevant test contracts before changing workflow implementation.
+Shopping-list behavior is approved for V1 and is no longer deferred. Changes to these boundaries require the appropriate Human PM decision before implementation.

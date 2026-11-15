@@ -31,6 +31,7 @@ describe("ShoppingList", () => {
         items={[]}
         status="loading"
         onRetry={vi.fn()}
+        onMarkAsPurchased={vi.fn()}
       />,
     );
 
@@ -39,7 +40,7 @@ describe("ShoppingList", () => {
   });
 
   it("renders an empty state", () => {
-    render(<ShoppingList items={[]} status="loaded" onRetry={vi.fn()} />);
+    render(<ShoppingList items={[]} status="loaded" onRetry={vi.fn()} onMarkAsPurchased={vi.fn()} />);
     expect(screen.getByText("Your shopping list is empty.")).toBeInTheDocument();
   });
 
@@ -49,6 +50,7 @@ describe("ShoppingList", () => {
         items={plannedItems}
         status="loaded"
         onRetry={vi.fn()}
+        onMarkAsPurchased={vi.fn()}
       />,
     );
 
@@ -65,6 +67,7 @@ describe("ShoppingList", () => {
         items={[]}
         status="error"
         onRetry={onRetry}
+        onMarkAsPurchased={vi.fn()}
       />,
     );
 
@@ -73,5 +76,23 @@ describe("ShoppingList", () => {
     );
     screen.getByRole("button", { name: "Try again" }).click();
     expect(onRetry).toHaveBeenCalledOnce();
+  });
+});
+
+
+describe("ShoppingList completion action", () => {
+  it("offers completion for each planned item and identifies the selected item", () => {
+    const onMarkAsPurchased = vi.fn();
+    render(
+      <ShoppingList
+        items={plannedItems}
+        status="loaded"
+        onRetry={vi.fn()}
+        onMarkAsPurchased={onMarkAsPurchased}
+      />,
+    );
+
+    screen.getByRole("button", { name: "Mark Milk as purchased" }).click();
+    expect(onMarkAsPurchased).toHaveBeenCalledExactlyOnceWith(plannedItems[0]);
   });
 });

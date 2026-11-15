@@ -7,6 +7,7 @@ import {
   orderBy,
   query,
   updateDoc,
+  writeBatch,
   type Firestore,
 } from "firebase/firestore";
 
@@ -91,4 +92,34 @@ export async function deletePurchase(
     purchaseId,
   );
   await deleteDoc(purchaseDocument);
+}
+
+
+export async function completePlannedItemPurchase(
+  userId: string,
+  plannedItemId: string,
+  purchase: ValidPurchase,
+  database: Firestore = firestore,
+): Promise<Purchase> {
+  const userPurchases = collection(
+    database,
+    "users",
+    userId,
+    "purchases",
+  );
+  const purchaseDocument = doc(userPurchases);
+  const plannedItemDocument = doc(
+    database,
+    "users",
+    userId,
+    "plannedItems",
+    plannedItemId,
+  );
+
+  const batch = writeBatch(database);
+  batch.set(purchaseDocument, purchase);
+  batch.delete(plannedItemDocument);
+  await batch.commit();
+
+  return { id: purchaseDocument.id, ...purchase };
 }

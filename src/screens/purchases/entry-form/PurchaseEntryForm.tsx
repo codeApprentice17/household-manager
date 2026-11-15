@@ -11,7 +11,10 @@ import {
 interface PurchaseEntryFormProps {
   onSave: (purchase: ValidPurchase) => Promise<void>;
   purchase?: Purchase;
+  initialValues?: Pick<PurchaseInput, "itemName" | "price" | "store">;
+  mode?: "create" | "completion";
   onCancelEdit?: () => void;
+  onCancelCompletion?: () => void;
 }
 
 function getLocalCalendarDate(): string {
@@ -32,25 +35,37 @@ function createEmptyPurchaseInput(): PurchaseInput {
   };
 }
 
-function createPurchaseInput(purchase?: Purchase): PurchaseInput {
-  if (!purchase) return createEmptyPurchaseInput();
+function createPurchaseInput(
+  purchase?: Purchase,
+  initialValues?: Pick<PurchaseInput, "itemName" | "price" | "store">,
+): PurchaseInput {
+  if (purchase) {
+    return {
+      itemName: purchase.itemName,
+      price: (purchase.priceCents / 100).toFixed(2),
+      store: purchase.store,
+      purchaseDate: purchase.purchaseDate,
+    };
+  }
 
   return {
-    itemName: purchase.itemName,
-    price: (purchase.priceCents / 100).toFixed(2),
-    store: purchase.store,
-    purchaseDate: purchase.purchaseDate,
+    ...createEmptyPurchaseInput(),
+    ...initialValues,
   };
 }
 
 export function PurchaseEntryForm({
   onSave,
   purchase,
+  initialValues,
+  mode = "create",
   onCancelEdit,
+  onCancelCompletion,
 }: PurchaseEntryFormProps) {
   const isEditing = purchase !== undefined;
+  const isCompleting = mode === "completion";
   const [input, setInput] = useState<PurchaseInput>(() =>
-    createPurchaseInput(purchase),
+    createPurchaseInput(purchase, initialValues),
   );
   const [errors, setErrors] = useState<
     Partial<Record<keyof PurchaseInput, string>>
@@ -98,7 +113,11 @@ export function PurchaseEntryForm({
       className="surface-card purchase-entry"
     >
       <h2 id="purchase-entry-heading">
-        {isEditing ? "Edit purchase" : "Add a purchase"}
+        {isEditing
+          ? "Edit purchase"
+          : isCompleting
+            ? "Complete planned item"
+            : "Add a purchase"}
       </h2>
       <form
         className="purchase-entry__form"
@@ -181,7 +200,9 @@ export function PurchaseEntryForm({
               : "Saving purchase…"
             : isEditing
               ? "Save changes"
-              : "Save purchase"}
+              : isCompleting
+                ? "Mark as purchased"
+                : "Save purchase"}
         </button>
         {isEditing && onCancelEdit && (
           <button
@@ -191,6 +212,16 @@ export function PurchaseEntryForm({
             type="button"
           >
             Cancel edit
+          </button>
+        )}
+        {isCompleting && onCancelCompletion && (
+          <button
+            className="button button--secondary"
+            disabled={isSaving}
+            onClick={onCancelCompletion}
+            type="button"
+          >
+            Cancel
           </button>
         )}
       </form>

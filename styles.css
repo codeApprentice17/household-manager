@@ -313,3 +313,49 @@ button {
 #history-empty-message {
   color: #666;
 }
+
+#spending h3 {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1em;
+}
+
+#spending-interval {
+  margin-left: 0.5rem;
+  padding: 0.4rem;
+}
+
+.bar-chart {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+.bar-chart li {
+  display: grid;
+  grid-template-columns: 11rem 1fr 6rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.2rem 0;
+}
+
+.bar-track {
+  border-left: 1px solid #c3c2b7;
+}
+
+.bar {
+  display: block;
+  height: 1rem;
+  min-width: 2px;
+  background: #2a78d6;
+  border-radius: 0 4px 4px 0;
+}
+
+.bar-chart li:hover .bar {
+  filter: brightness(1.12);
+}
+
+.bar-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

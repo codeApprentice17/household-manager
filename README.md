@@ -1,10 +1,16 @@
 # Shopping List
 
-A minimal, browser-based shopping list. Items are stored in this browser using `localStorage`; no account, server, or external service is required.
+A minimal, browser-based shopping list. Items are stored in this browser using `localStorage`; no account, server-side storage, or external service is required.
 
 ## Run locally
 
-Open `index.html` in a modern browser.
+From the repository root, start a local static server:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000 in your browser.
 
 ## Tests
 

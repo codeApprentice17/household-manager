@@ -194,3 +194,34 @@ test("searching narrows the pantry by name or brand, used-up items included", as
   assert.equal(search.value, "");
   assert.deepEqual(rows(app.document), ["Brown rice x1", "Milk x1", "Oats x1"]);
 });
+
+test("adding suggests past grocery purchases and fills in the brand", async () => {
+  const app = await loadApp({
+    page: "pantry",
+    storage: withHistory(
+      bought("1", "Oat milk", { brand: "Oatly" }),
+      bought("2", "Milk", { brand: "Horizon" }),
+      bought("3", "Milk of magnesia", { category: "Medical" })
+    )
+  });
+  const { document } = app;
+  const input = document.querySelector("#pantry-name");
+  const type = (value) => {
+    input.value = value;
+    input.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
+  };
+  const offered = () => [...document.querySelectorAll("#pantry-suggestions li")].map((option) => option.textContent);
+
+  click(document.querySelector("#show-pantry-form"));
+  type("mil");
+  assert.deepEqual(offered(), ["Milk", "Oat milk"]);
+
+  click(document.querySelector("#pantry-suggestions li"));
+  assert.equal(input.value, "Milk");
+  assert.equal(document.querySelector("#pantry-brand").value, "Horizon");
+  assert.deepEqual(offered(), []);
+
+  click(findButton(document, "Edit Milk"));
+  type("oat");
+  assert.deepEqual(offered(), []);
+});

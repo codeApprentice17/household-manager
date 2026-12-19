@@ -5,9 +5,9 @@ import { loadApp, findButton, click } from "./helpers.js";
 const HISTORY_KEY = "shopping-list-history";
 
 const HISTORY = [
-  { id: "a", name: "Milk", brand: "Horizon", quantity: 2, store: "Costco", price: 3, purchasedAt: "2026-01-10T12:00:00.000Z" },
-  { id: "b", name: "aspirin", quantity: 1, store: "", category: "Medical", price: 9, purchasedAt: "2026-03-10T12:00:00.000Z" },
-  { id: "c", name: "Bread", quantity: 1, store: "Aldi", purchasedAt: "2026-02-10T12:00:00.000Z" }
+  { id: "a", name: "Milk", brand: "Horizon", quantity: 2, store: "Costco", price: 3, purchasedAt: "2026-01-10T12:00:00.000" },
+  { id: "b", name: "aspirin", quantity: 1, store: "", category: "Medical", price: 9, purchasedAt: "2026-03-10T12:00:00.000" },
+  { id: "c", name: "Bread", quantity: 1, store: "Aldi", purchasedAt: "2026-02-10T12:00:00.000" }
 ];
 
 function load() {

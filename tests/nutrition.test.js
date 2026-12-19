@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, findButton, click } from "./helpers.js";
-import { encodeRecipe, decodeRecipe } from "../src/share.js";
-import { recipesToText } from "../src/export.js";
-import { lookUpFacts } from "../src/product-facts.js";
+import { encodeRecipe, decodeRecipe } from "../src/data/share.js";
+import { recipesToText } from "../src/data/export.js";
+import { lookUpFacts } from "../src/data/product-facts.js";
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const recipes = (app) => JSON.parse(app.window.localStorage.getItem("shopping-list-recipes") ?? "[]");

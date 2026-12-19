@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createItem, totalPrice } from "../src/shopping-list.js";
+import { createItem, totalPrice } from "../src/data/shopping-list.js";
 import { STORAGE_KEY, loadApp, seedItems, makeItem, addItemViaForm } from "./helpers.js";
 
 function priceTexts(document) {

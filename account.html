@@ -13,34 +13,14 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="src/pwa.js"></script>
-    <script type="module" src="src/cloud-boot.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
   </head>
   <body>
     <main class="container">
       <h1>Account</h1>
       <div id="account"></div>
     </main>
-    <nav class="tab-bar" aria-label="Main">
-      <a href="index.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
-        List
-      </a>
-      <a href="pantry.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 7v2M9 15v2"/></svg>
-        Pantry
-      </a>
-      <a href="recipes.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>
-        Recipes
-      </a>
-      <a href="history.html">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
-        History
-      </a>
-      <a href="account.html" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/></svg>
-        Account
-      </a>
-    </nav>
+    <nav class="tab-bar" aria-label="Main" data-current="account.html"></nav>
   </body>
 </html>

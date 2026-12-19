@@ -21,8 +21,8 @@ async function setUp(stored = {}) {
     Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
   }
 
-  const { startCloud } = await import("../src/cloud.js");
-  const sync = await import("../src/sync.js");
+  const { startCloud } = await import("../src/cloud/cloud.js");
+  const sync = await import("../src/cloud/sync.js");
   const server = new Map();
   const watchers = {};
   const backend = {

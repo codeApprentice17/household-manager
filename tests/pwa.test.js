@@ -81,8 +81,9 @@ test("installing saves every page, script and icon the app needs", async () => {
   await worker.install();
 
   const needed = ["", ...PAGES, "styles.css", "manifest.webmanifest"];
-  for (const folder of ["src", "icons"]) {
-    needed.push(...readdirSync(new URL(folder, root)).map((name) => `${folder}/${name}`));
+  for (const folder of ["src", "styles", "icons"]) {
+    const entries = readdirSync(new URL(folder, root), { recursive: true });
+    needed.push(...entries.filter((name) => name.includes(".")).map((name) => `${folder}/${name}`));
   }
   const scanner = [
     "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",

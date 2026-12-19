@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, click, findButton } from "./helpers.js";
-import { cleanBarcode, findByBarcode } from "../src/barcode.js";
+import { cleanBarcode, findByBarcode } from "../src/ui/barcode.js";
 
 const CODE = "0737628064502";
 const tick = () => new Promise((resolve) => setTimeout(resolve));

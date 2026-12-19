@@ -4,14 +4,14 @@ import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { loadApp, seedItems, makeItem, itemNames } from "./helpers.js";
 
-const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", history: "history.html" };
+const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", history: "history.html", account: "account.html" };
 
 test("every page has the toolbar, marking the page it is on", async () => {
   for (const [page, file] of Object.entries(PAGES)) {
     const { document } = await loadApp({ page });
     const links = [...document.querySelectorAll("nav.tab-bar a")];
 
-    assert.deepEqual(links.map((link) => link.getAttribute("href")), [...Object.values(PAGES), "account.html"]);
+    assert.deepEqual(links.map((link) => link.getAttribute("href")), Object.values(PAGES));
     assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "Recipes", "History", "Account"]);
     const current = links.filter((link) => link.getAttribute("aria-current") === "page");
     assert.deepEqual(current.map((link) => link.getAttribute("href")), [file]);
@@ -26,7 +26,7 @@ test("History, Spending and Recurring switch between each other under the Histor
     const sections = [...document.querySelectorAll("main .section-nav a")];
     assert.deepEqual(sections.map((link) => link.getAttribute("href")), ["history.html", "spending.html", "recurring.html"], file);
     assert.equal(document.querySelector(".section-nav [aria-current]").getAttribute("href"), file);
-    assert.equal(document.querySelector(".tab-bar [aria-current]").getAttribute("href"), "history.html", file);
+    assert.equal(document.querySelector(".tab-bar").dataset.current, "history.html", file);
   }
 });
 
@@ -49,8 +49,7 @@ test("a page picks up changes saved elsewhere when it is shown again", async () 
   assert.deepEqual(itemNames(app.document), ["Tea"]);
 });
 
-test("the account page is marked on the toolbar", () => {
+test("the account page has a place for the account panels", () => {
   const { document } = new JSDOM(read("account.html")).window;
   assert.ok(document.querySelector("#account"));
-  assert.equal(document.querySelector(".tab-bar [aria-current]").getAttribute("href"), "account.html");
 });

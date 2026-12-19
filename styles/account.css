@@ -1,0 +1,125 @@
+/* Sign-in and the Account page */
+
+/* Sign-in: the app stays out of sight until someone is signed in */
+body.signed-out > main,
+body.signed-out .sidebar,
+body.signed-out .tab-bar,
+body:not(.signed-out) #login-form {
+  display: none;
+}
+
+body.signed-out {
+  padding-left: 1rem;
+}
+
+#login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+#login-form label {
+  display: flex;
+  flex-direction: column;
+}
+
+#login-form input {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#sign-out {
+  display: block;
+  min-height: 2.75rem;
+  margin-top: 2rem;
+}
+
+body:not(.signed-out) #verify-panel {
+  display: none;
+}
+
+#verify-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+  overflow-wrap: anywhere;
+}
+
+#login-repeat {
+  font-size: 16px;
+}
+
+.link-button {
+  background: none;
+  border: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+#household-panel {
+  overflow-wrap: anywhere;
+}
+
+#household-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+#household-invite label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#household-email {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#household-members {
+  padding: 0;
+  list-style: none;
+}
+
+#household-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}
+
+#profile-panel {
+  overflow-wrap: anywhere;
+}
+
+#profile-panel form,
+#profile-panel label {
+  display: flex;
+  flex-direction: column;
+}
+
+#profile-panel form {
+  gap: 0.6rem;
+}
+
+#profile-panel input {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#profile-panel button {
+  min-height: 2.75rem;
+}
+
+#profile-panel form p {
+  margin: 0;
+  color: var(--muted);
+}

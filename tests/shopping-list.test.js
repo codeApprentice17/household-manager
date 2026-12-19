@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createItem, toggleItem, VALID_STORES } from "../src/shopping-list.js";
+import { createItem, toggleItem, VALID_STORES } from "../src/data/shopping-list.js";
 
 test("creates an incomplete item with trimmed text", () => {
   assert.deepEqual(createItem("  Milk  ", 1, "Costco", "item-1"), {

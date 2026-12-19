@@ -9,7 +9,7 @@ function addBranded(document, name, brand) {
 }
 
 function brandCells(document) {
-  return [...document.querySelectorAll("#history-list tr td:nth-child(2)")].map((cell) => cell.textContent);
+  return [...document.querySelectorAll("#history-list tr td:nth-child(3)")].map((cell) => cell.textContent);
 }
 
 function tickFirst(document) {

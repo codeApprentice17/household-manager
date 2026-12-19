@@ -1,4 +1,4 @@
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, filterHistory, sortHistory, VALID_STORES, CATEGORIES } from "./shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, filterHistory, sortHistory, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
 const HISTORY_KEY = "shopping-list-history";
@@ -15,8 +15,8 @@ const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
 const filterForm = document.querySelector("#history-filters");
 const filterText = document.querySelector("#filter-text");
-const filterCategory = document.querySelector("#filter-category");
-const filterStore = document.querySelector("#filter-store");
+const filterCategories = document.querySelector("#filter-categories");
+const filterStores = document.querySelector("#filter-stores");
 const filterFrom = document.querySelector("#filter-from");
 const filterTo = document.querySelector("#filter-to");
 const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
@@ -67,11 +67,12 @@ function createButton(text, label, onClick) {
   return button;
 }
 
-// The value format of a datetime-local input, in the user's time zone
-function toLocalInputValue(isoDate) {
-  const date = new Date(isoDate);
-  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
-  return local.toISOString().slice(0, 16);
+// The same time of day on another date (YYYY-MM-DD), in the user's time zone
+function moveToDay(isoDate, day) {
+  const [year, month, date] = day.split("-").map(Number);
+  const moved = new Date(isoDate);
+  moved.setFullYear(year, month - 1, date);
+  return moved.toISOString();
 }
 
 function createField(labelText, control, name, value) {
@@ -120,7 +121,7 @@ function createEditForm(entry, { onSave, onCancel }) {
   const storeControl = createSelect([["", "No store"], ...VALID_STORES.map((store) => [store, store])]);
   const categoryControl = createSelect(CATEGORIES.map((category) => [category, category]));
 
-  const originalDate = entry.purchasedAt ? toLocalInputValue(entry.purchasedAt) : null;
+  const originalDate = entry.purchasedAt ? localDay(entry.purchasedAt) : null;
 
   const save = document.createElement("button");
   save.type = "submit";
@@ -135,7 +136,7 @@ function createEditForm(entry, { onSave, onCancel }) {
     createField("Unit price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? "")
   );
   if (originalDate) {
-    editForm.append(createField("Purchased", createInput("datetime-local", { required: true }), "purchasedAt", originalDate));
+    editForm.append(createField("Purchased", createInput("date", { required: true }), "purchasedAt", originalDate));
   }
   editForm.append(save, createButton("Cancel", "Cancel editing", onCancel));
 
@@ -152,7 +153,7 @@ function createEditForm(entry, { onSave, onCancel }) {
         // Keep the exact original timestamp unless the date was changed
         details.purchasedAt = values.purchasedAt === originalDate
           ? entry.purchasedAt
-          : new Date(values.purchasedAt).toISOString();
+          : moveToDay(entry.purchasedAt, values.purchasedAt);
       }
       onSave(details);
     } catch {
@@ -223,12 +224,15 @@ function highlightSuggestion(index) {
   input.setAttribute("aria-activedescendant", options[activeSuggestion].id);
 }
 
-// The dropdowns' "All" choices have the value "all", because "" already means "no store"
+function tickedValues(group) {
+  return [...group.querySelectorAll("input:checked")].map((box) => box.value);
+}
+
 function visibleHistory() {
   const filtered = filterHistory(history, {
     text: filterText.value,
-    category: filterCategory.value === "all" ? undefined : filterCategory.value,
-    store: filterStore.value === "all" ? undefined : filterStore.value,
+    categories: tickedValues(filterCategories),
+    stores: tickedValues(filterStores),
     from: filterFrom.value,
     to: filterTo.value
   });
@@ -286,25 +290,22 @@ function renderHistory() {
 
     const date = document.createElement("time");
     date.dateTime = entry.purchasedAt;
-    date.textContent = new Date(entry.purchasedAt).toLocaleString(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short"
-    });
+    date.textContent = new Date(entry.purchasedAt).toLocaleDateString(undefined, { dateStyle: "medium" });
 
     const cells = [
+      date,
       entry.name,
       entry.brand ?? "",
       entry.category ?? CATEGORIES[0],
       String(entry.quantity ?? 1),
       entry.store || "No store",
-      typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price",
-      date
+      typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price"
     ].map((content) => {
       const cell = document.createElement("td");
       cell.append(content);
       return cell;
     });
-    cells[0].classList.add("item-name");
+    cells[1].classList.add("item-name");
 
     const editButton = createButton("Edit", `Edit ${entry.name} in history`, () => {
       editingId = entry.id;
@@ -430,17 +431,17 @@ function render() {
   }
 }
 
-function fillSelect(select, choices) {
+function addCheckboxes(group, choices) {
   for (const [value, text] of choices) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = text;
-    select.append(option);
+    const label = document.createElement("label");
+    const box = createInput("checkbox", { value });
+    label.append(box, text);
+    group.append(label);
   }
 }
 
-fillSelect(filterCategory, CATEGORIES.map((category) => [category, category]));
-fillSelect(filterStore, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
+addCheckboxes(filterCategories, CATEGORIES.map((category) => [category, category]));
+addCheckboxes(filterStores, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
 
 filterForm.addEventListener("input", renderHistory);
 filterForm.addEventListener("change", renderHistory);

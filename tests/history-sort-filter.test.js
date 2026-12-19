@@ -18,6 +18,13 @@ function names(document) {
   return [...document.querySelectorAll("#history-list .item-name")].map((cell) => cell.textContent);
 }
 
+function tickBox(document, group, label) {
+  [...document.querySelectorAll(`${group} label`)]
+    .find((element) => element.textContent === label)
+    .querySelector("input")
+    .click();
+}
+
 function sortBy(document, label) {
   click([...document.querySelectorAll("#history-table th button")].find((button) => button.textContent === label));
 }
@@ -51,13 +58,10 @@ test("sorts totals as numbers, with missing values last in both directions", asy
   assert.deepEqual(names(document), ["aspirin", "Milk", "Bread"]);
 });
 
-test("filters by search text, category, store and date range", async () => {
+test("filters by search text and date range", async () => {
   const cases = [
     ["#filter-text", "hori", ["Milk"]],
     ["#filter-text", "ASP", ["aspirin"]],
-    ["#filter-category", "Grocery", ["Bread", "Milk"]],
-    ["#filter-store", "", ["aspirin"]],
-    ["#filter-store", "Aldi", ["Bread"]],
     ["#filter-from", "2026-02-10", ["aspirin", "Bread"]],
     ["#filter-to", "2026-02-10", ["Bread", "Milk"]]
   ];
@@ -69,11 +73,35 @@ test("filters by search text, category, store and date range", async () => {
   }
 });
 
-test("filters combine, report no matches and can be cleared", async () => {
+test("ticked boxes show entries that match any of them", async () => {
+  const { document } = await load();
+
+  tickBox(document, "#filter-categories", "Medical");
+  assert.deepEqual(names(document), ["aspirin"]);
+
+  tickBox(document, "#filter-stores", "Aldi");
+  assert.deepEqual(names(document), ["aspirin", "Bread"]);
+
+  tickBox(document, "#filter-stores", "Costco");
+  assert.deepEqual(names(document), ["aspirin", "Bread", "Milk"]);
+
+  tickBox(document, "#filter-categories", "Medical");
+  assert.deepEqual(names(document), ["Bread", "Milk"]);
+});
+
+test("the purchase date is first and shows no time, but the timestamp is kept", async () => {
+  const { document } = await load();
+  const cell = document.querySelector("#history-list tr td");
+
+  assert.equal(cell.textContent, new Date(HISTORY[1].purchasedAt).toLocaleDateString(undefined, { dateStyle: "medium" }));
+  assert.equal(cell.querySelector("time").dateTime, HISTORY[1].purchasedAt);
+});
+
+test("search narrows the ticked matches, reports none and can be cleared", async () => {
   const { document } = await load();
   const message = document.querySelector("#history-empty-message");
 
-  setFilter(document, "#filter-category", "Grocery");
+  tickBox(document, "#filter-categories", "Grocery");
   setFilter(document, "#filter-text", "asp");
   assert.deepEqual(names(document), []);
   assert.equal(message.hidden, false);
@@ -88,9 +116,9 @@ test("filters combine, report no matches and can be cleared", async () => {
 test("deleting while filtered removes only that entry", async () => {
   const { document } = await load();
 
-  setFilter(document, "#filter-store", "Aldi");
+  tickBox(document, "#filter-stores", "Aldi");
   click(findButton(document, "Delete Bread from history"));
-  setFilter(document, "#filter-store", "all");
+  tickBox(document, "#filter-stores", "Aldi");
 
   assert.deepEqual(names(document), ["aspirin", "Milk"]);
 });

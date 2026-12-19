@@ -9,7 +9,7 @@ function addInCategory(document, name, category) {
 }
 
 function categoryCells(document) {
-  return [...document.querySelectorAll("#history-list tr td:nth-child(3)")].map((cell) => cell.textContent);
+  return [...document.querySelectorAll("#history-list tr td:nth-child(4)")].map((cell) => cell.textContent);
 }
 
 function tickFirst(document) {

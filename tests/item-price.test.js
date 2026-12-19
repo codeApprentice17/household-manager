@@ -62,12 +62,12 @@ test("the list shows the unit price and the history shows the total", async () =
 
   document.querySelector("#shopping-list input[type='checkbox']").click();
   const cells = () => [...document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
-  assert.equal(cells()[5], "$5.00");
+  assert.equal(cells()[6], "$5.00");
   assert.equal(cells().includes("$1.25"), false);
 
   document.querySelector("#history-list button").click();
   const form = document.querySelector("#history-list form");
   form.querySelector('[name="quantity"]').value = "2";
   form.dispatchEvent(new document.defaultView.Event("submit", { bubbles: true, cancelable: true }));
-  assert.equal(cells()[5], "$2.50");
+  assert.equal(cells()[6], "$2.50");
 });

@@ -87,20 +87,23 @@ export function totalPrice({ price, quantity = 1 }) {
 }
 
 // The local calendar day of a timestamp, as a date input writes it (YYYY-MM-DD)
-function localDay(isoDate) {
+export function localDay(isoDate) {
   const date = new Date(isoDate);
   const pad = (number) => String(number).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-// A filter left undefined or empty matches everything, except that a store of "" means "no store"
-export function filterHistory(history, { text = "", category, store, from, to } = {}) {
+// An entry matches the ticked boxes if it has any one of those categories or stores
+// (a store of "" means "no store"). Search text and dates then narrow the result.
+export function filterHistory(history, { text = "", categories = [], stores = [], from, to } = {}) {
   const needle = text.trim().toLowerCase();
+  const noneTicked = categories.length === 0 && stores.length === 0;
 
   return history.filter((entry) =>
+    (noneTicked ||
+      categories.includes(entry.category ?? CATEGORIES[0]) ||
+      stores.includes(entry.store ?? "")) &&
     (!needle || `${entry.name}\n${entry.brand ?? ""}`.toLowerCase().includes(needle)) &&
-    (!category || (entry.category ?? CATEGORIES[0]) === category) &&
-    (store === undefined || (entry.store ?? "") === store) &&
     (!from || localDay(entry.purchasedAt) >= from) &&
     (!to || localDay(entry.purchasedAt) <= to)
   );

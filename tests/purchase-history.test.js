@@ -40,7 +40,7 @@ test("ticking an item moves it to the history, and both lists survive a reload",
   assert.deepEqual(itemNames(app.document), ["Bread"]);
   assert.deepEqual(historyNames(app.document), ["Tea"]);
   const cells = [...app.document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
-  assert.deepEqual(cells.slice(0, 6), ["Tea", "", "Grocery", "1", "Aldi", "$3.50"]);
+  assert.deepEqual(cells.slice(1, 7), ["Tea", "", "Grocery", "1", "Aldi", "$3.50"]);
   assert.equal(findButton(app.document, "Move completed to history"), null);
 
   const reloaded = await app.reload();
@@ -103,13 +103,15 @@ test("editing saves the new details and keeps the original timestamp", async () 
   assert.equal(app.document.querySelector("#history-list form"), null);
 });
 
-test("the purchase date can be edited", async () => {
+test("the purchase date can be edited, keeping the time of day", async () => {
   const app = await loadHistory();
 
   click(findButton(app.document, "Edit Milk in history"));
-  submitEdit(app.document, { purchasedAt: "2026-02-01T09:30" });
+  submitEdit(app.document, { purchasedAt: "2026-02-01" });
 
-  assert.equal(saved(app)[0].purchasedAt, new Date("2026-02-01T09:30").toISOString());
+  const expected = new Date(ENTRIES[0].purchasedAt);
+  expected.setFullYear(2026, 1, 1);
+  assert.equal(saved(app)[0].purchasedAt, expected.toISOString());
 });
 
 test("cancelling or entering invalid values changes nothing", async () => {
@@ -246,7 +248,7 @@ test("the history is a table with a header row, hidden while empty", async () =>
   assert.equal(table.hidden, false);
   assert.deepEqual(
     [...table.querySelectorAll("thead th")].map((th) => th.textContent),
-    ["Item", "Brand", "Category", "Qty", "Store", "Total", "Purchased", "Actions"]
+    ["Purchased", "Item", "Brand", "Category", "Qty", "Store", "Total", "Actions"]
   );
   assert.equal(table.querySelectorAll("tbody tr").length, 1);
 });
@@ -256,7 +258,7 @@ test("rows are sorted latest first, also after a date is edited", async () => {
   assert.deepEqual(historyNames(app.document), ["milk", "Eggs", "Milk"]);
 
   click(findButton(app.document, "Edit Eggs in history"));
-  submitEdit(app.document, { purchasedAt: "2026-04-01T09:30" });
+  submitEdit(app.document, { purchasedAt: "2026-04-01" });
 
   assert.deepEqual(historyNames(app.document), ["Eggs", "milk", "Milk"]);
   const reloaded = await app.reload();
@@ -273,7 +275,7 @@ test("items can be added with Trader Joe's or with no store, and moved to histor
   assert.deepEqual(headings.map((el) => el.textContent), ["Trader Joe's", "No store"]);
 
   tick(document, "Salt");
-  assert.equal(document.querySelector("#history-list tr td:nth-child(5)").textContent, "No store");
+  assert.equal(document.querySelector("#history-list tr td:nth-child(6)").textContent, "No store");
 });
 
 test("a history entry's store can be cleared", async () => {

@@ -206,6 +206,22 @@ button {
   flex-direction: column;
 }
 
+#history-filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  width: 100%;
+  margin: 0;
+  border: 1px solid #ddd;
+  border-radius: 0.25rem;
+}
+
+#history-filters fieldset label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 #history-filters input,
 #history-filters select {
   padding: 0.4rem;

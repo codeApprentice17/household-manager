@@ -7,12 +7,12 @@ import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } fr
 
 const HISTORY_KEY = "shopping-list-history";
 
-// Midday timestamps keep each purchase on the same calendar day in any time zone
+// Times with no zone are local, so each purchase falls on the day written here wherever the tests run
 const HISTORY = [
-  { id: "a", name: "Milk", quantity: 3, store: "Costco", price: 0.1, purchasedAt: "2026-01-05T12:00:00.000Z" },
-  { id: "b", name: "Aspirin", quantity: 1, store: "", category: "Medical", price: 9, purchasedAt: "2026-01-11T12:00:00.000Z" },
-  { id: "c", name: "Bread", quantity: 2, store: "Costco", price: 2, purchasedAt: "2026-03-10T12:00:00.000Z" },
-  { id: "d", name: "Gift", quantity: 1, store: "Aldi", purchasedAt: "2027-02-01T12:00:00.000Z" }
+  { id: "a", name: "Milk", quantity: 3, store: "Costco", price: 0.1, purchasedAt: "2026-01-05T12:00:00.000" },
+  { id: "b", name: "Aspirin", quantity: 1, store: "", category: "Medical", price: 9, purchasedAt: "2026-01-11T12:00:00.000" },
+  { id: "c", name: "Bread", quantity: 2, store: "Costco", price: 2, purchasedAt: "2026-03-10T12:00:00.000" },
+  { id: "d", name: "Gift", quantity: 1, store: "Aldi", purchasedAt: "2027-02-01T12:00:00.000" }
 ];
 
 test("totals by category and store use quantity and skip unpriced entries", () => {
@@ -78,7 +78,7 @@ test("presets cope with shorter months and leap days", () => {
 test("the page starts on this month and counts only that", async () => {
   const document = await loadPage([
     { id: "r", name: "Tea", quantity: 2, store: "Aldi", price: 1.5, purchasedAt: new Date().toISOString() },
-    { id: "o", name: "Old", quantity: 1, store: "Costco", price: 100, purchasedAt: "2020-01-05T12:00:00.000Z" }
+    { id: "o", name: "Old", quantity: 1, store: "Costco", price: 100, purchasedAt: "2020-01-05T12:00:00.000" }
   ]);
 
   const range = presetRange("this-month", new Date());
@@ -153,7 +153,7 @@ test("ticked categories and stores limit the charts to purchases matching any of
 test("budget status covers this calendar month only", () => {
   const entry = (purchasedAt, price, extra = {}) => ({ id: purchasedAt + price, name: "x", quantity: 1, price, purchasedAt, ...extra });
   const rows = budgetStatus(
-    [entry("2026-12-02T12:00:00.000Z", 30.1), entry("2026-12-03T12:00:00.000Z", 0.2), entry("2026-11-30T12:00:00.000Z", 99), entry("2026-12-04T12:00:00.000Z", 60, { category: "Auto" })],
+    [entry("2026-12-02T12:00:00.000", 30.1), entry("2026-12-03T12:00:00.000", 0.2), entry("2026-11-30T12:00:00.000", 99), entry("2026-12-04T12:00:00.000", 60, { category: "Auto" })],
     [{ id: "Auto", amount: 50 }, { id: "Grocery", amount: 100 }],
     "2026-12-19"
   );

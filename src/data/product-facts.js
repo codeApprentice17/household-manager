@@ -1,5 +1,5 @@
 // Nutrition facts and labels for a scanned product, from Open Food Facts
-const DATABASE = "https://world.openfoodfacts.org/api/v2/product/";
+export const DATABASE = "https://world.openfoodfacts.org/api/v2/product/";
 const FIELDS = "product_name,brands,nutriments,serving_size,nutrition_data_per,labels_tags,allergens_tags,ingredients_text,nutriscore_grade,nova_group";
 
 // Name, the database's key, unit, and what to multiply by (it gives sodium in grams)

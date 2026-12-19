@@ -1,8 +1,8 @@
 // Reading product barcodes with the camera and finding out what they are
+import { DATABASE } from "../data/product-facts.js";
 import { element } from "./dom.js";
 
 const LIBRARY = "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js";
-const DATABASE = "https://world.openfoodfacts.org/api/v2/product/";
 
 // Product barcodes are 8 to 14 digits. Returns "" for anything else.
 export function cleanBarcode(text) {

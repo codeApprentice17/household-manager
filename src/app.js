@@ -1,7 +1,5 @@
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, filterHistory, sortHistory, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 
-import { spendingByPeriod, spendingByCategory, spendingByStore } from "./spending.js";
-
 const STORAGE_KEY = "shopping-list-items";
 const HISTORY_KEY = "shopping-list-history";
 const form = document.querySelector("#item-form");
@@ -22,12 +20,6 @@ const filterStores = document.querySelector("#filter-stores");
 const filterFrom = document.querySelector("#filter-from");
 const filterTo = document.querySelector("#filter-to");
 const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
-const spendingSection = document.querySelector("#spending");
-const intervalSelect = document.querySelector("#spending-interval");
-const spendingSummary = document.querySelector("#spending-summary");
-const periodChart = document.querySelector("#spending-by-period");
-const categoryChart = document.querySelector("#spending-by-category");
-const storeChart = document.querySelector("#spending-by-store");
 const suggestions = document.querySelector("#item-suggestions");
 const historyEmptyMessage = document.querySelector("#history-empty-message");
 
@@ -236,97 +228,21 @@ function tickedValues(group) {
   return [...group.querySelectorAll("input:checked")].map((box) => box.value);
 }
 
-function filteredHistory() {
-  return filterHistory(history, {
+function visibleHistory() {
+  const filtered = filterHistory(history, {
     text: filterText.value,
     categories: tickedValues(filterCategories),
     stores: tickedValues(filterStores),
     from: filterFrom.value,
     to: filterTo.value
   });
-}
-
-function visibleHistory() {
-  const filtered = filteredHistory();
   // An entry being edited stays in view even if the filters no longer match it
   const shown = history.filter((entry) => entry.id === editingId || filtered.includes(entry));
   return sortHistory(shown, sortKey, sortDirection);
 }
 
-// How many periods the chart over time shows, counting back from the latest
-const MAX_PERIODS = 24;
-
-function periodLabel(start, interval) {
-  const [year, month, day] = start.split("-").map(Number);
-  const formats = {
-    day: { month: "short", day: "numeric", year: "numeric" },
-    week: { month: "short", day: "numeric", year: "numeric" },
-    month: { month: "short", year: "numeric" },
-    year: { year: "numeric" }
-  };
-  const label = new Date(year, month - 1, day).toLocaleDateString(undefined, formats[interval]);
-  return interval === "week" ? `Week of ${label}` : label;
-}
-
-// Horizontal bars with every value written out, so the chart reads without color or hovering
-function renderBars(chart, rows) {
-  const largest = Math.max(0, ...rows.map((row) => row.amount));
-
-  chart.replaceChildren(
-    ...rows.map(({ label, amount }) => {
-      const item = document.createElement("li");
-      const name = document.createElement("span");
-      name.classList.add("bar-label");
-      name.textContent = label;
-
-      const track = document.createElement("span");
-      track.classList.add("bar-track");
-      track.setAttribute("aria-hidden", "true");
-      if (amount > 0) {
-        const bar = document.createElement("span");
-        bar.classList.add("bar");
-        bar.style.width = `${(amount / largest) * 100}%`;
-        track.append(bar);
-      }
-
-      const value = document.createElement("span");
-      value.classList.add("bar-value");
-      value.textContent = formatPrice(amount);
-
-      item.append(name, track, value);
-      return item;
-    })
-  );
-}
-
-// The charts cover the same entries as the filtered table
-function renderSpending() {
-  spendingSection.hidden = history.length === 0;
-
-  const entries = filteredHistory();
-  const interval = intervalSelect.value;
-  const byCategory = spendingByCategory(entries);
-  const periods = spendingByPeriod(entries, interval);
-  const total = byCategory.reduce((cents, row) => cents + Math.round(row.amount * 100), 0) / 100;
-  const unpriced = entries.filter((entry) => typeof entry.price !== "number").length;
-
-  const notes = [`Total spent: ${formatPrice(total)}`];
-  if (unpriced > 0) {
-    notes.push(`${unpriced} ${unpriced === 1 ? "purchase has" : "purchases have"} no price and ${unpriced === 1 ? "is" : "are"} not counted`);
-  }
-  if (periods.length > MAX_PERIODS) {
-    notes.push(`the chart over time shows the latest ${MAX_PERIODS} periods`);
-  }
-  spendingSummary.textContent = `${notes.join("; ")}.`;
-
-  renderBars(periodChart, periods.slice(-MAX_PERIODS).map(({ start, amount }) => ({ label: periodLabel(start, interval), amount })));
-  renderBars(categoryChart, byCategory.map(({ name, amount }) => ({ label: name, amount })));
-  renderBars(storeChart, spendingByStore(entries).map(({ name, amount }) => ({ label: name, amount })));
-}
-
 function renderHistory() {
   hideSuggestions();
-  renderSpending();
 
   // Reuse an open editor so that redrawing the list does not discard typing
   const openRow = historyList.querySelector("form")?.closest("tr");
@@ -526,8 +442,6 @@ function addCheckboxes(group, choices) {
 
 addCheckboxes(filterCategories, CATEGORIES.map((category) => [category, category]));
 addCheckboxes(filterStores, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
-
-intervalSelect.addEventListener("change", renderSpending);
 
 filterForm.addEventListener("input", renderHistory);
 filterForm.addEventListener("change", renderHistory);

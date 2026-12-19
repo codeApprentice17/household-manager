@@ -3,7 +3,8 @@ import { formatDate, formatDay } from "../data/format.js";
 import { createButton, createInput } from "../ui/dom.js";
 import { loadList, saveList, signed, currentName } from "../data/storage.js";
 import { pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "../data/pantry.js";
-import { itemsToBuy } from "../data/shopping-list.js";
+import { itemsToBuy, latestPurchases, CATEGORIES } from "../data/shopping-list.js";
+import { attachAutocomplete } from "../ui/autocomplete.js";
 import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
 import { readNutrition } from "../data/recipes.js";
@@ -66,6 +67,25 @@ function useBarcode(code, isCurrent) {
 }
 
 const scanner = wireScanner(scannerControls.elements, useBarcode);
+
+// Past grocery purchases, offered while adding. Names that start with the typed text come first.
+attachAutocomplete(fields.name, document.querySelector("#pantry-suggestions"), {
+  suggest: (typed) => {
+    // Renaming an item is not the time to take on another one's details
+    if (editingId !== null) {
+      return [];
+    }
+    const groceries = loadList(HISTORY_KEY).filter((entry) => (entry.category ?? CATEGORIES[0]) === CATEGORIES[0]);
+    return [...latestPurchases(groceries)]
+      .filter(([name]) => name.includes(typed))
+      .sort(([a], [b]) => b.startsWith(typed) - a.startsWith(typed) || a.localeCompare(b))
+      .map(([, entry]) => [entry.name, entry]);
+  },
+  choose: (entry) => {
+    fields.name.value = entry.name;
+    fields.brand.value = entry.brand ?? "";
+  }
+});
 
 const currentItems = () => pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY));
 

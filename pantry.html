@@ -25,7 +25,10 @@
         <p class="hint">Groceries you buy are added here. Adjust the counts as you use them.</p>
         <button id="show-pantry-form" type="button" aria-controls="pantry-form">+ Add item</button>
         <form id="pantry-form" aria-label="Pantry item" novalidate hidden>
-          <label>Name <input id="pantry-name" autocomplete="off"></label>
+          <div class="suggest-name">
+            <label>Name <input id="pantry-name" autocomplete="off"></label>
+            <ul id="pantry-suggestions" class="suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
+          </div>
           <label>Brand (optional) <input id="pantry-brand" autocomplete="off"></label>
           <label>Quantity <input id="pantry-quantity" type="number" min="0" step="1" inputmode="numeric"></label>
           <label>Expires (optional) <input id="pantry-expires" type="date"></label>

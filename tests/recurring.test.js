@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, click, findButton } from "./helpers.js";
-import { chargeDay, nextChargeDay, dueCharges } from "../src/recurring.js";
+import { chargeDay, nextChargeDay, dueCharges } from "../src/data/recurring.js";
 
 const plan = { id: "p", name: "Netflix", price: 15.49, store: "", every: 1, unit: "month", start: "2026-01-31", paidThrough: "" };
 

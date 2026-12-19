@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { resolveObjectURL } from "node:buffer";
 import { loadApp, findButton, click } from "./helpers.js";
-import { historyToCsv } from "../src/export.js";
-import { readPurchases } from "../src/import.js";
+import { historyToCsv } from "../src/data/export.js";
+import { readPurchases } from "../src/data/import.js";
 
 const history = [
   {

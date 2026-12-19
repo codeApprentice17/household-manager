@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, findButton, click } from "./helpers.js";
-import { expiryState } from "../src/pantry.js";
+import { expiryState } from "../src/data/pantry.js";
 
 const bought = (id, name, extra = {}) => ({ id, name, quantity: 1, store: "", purchasedAt: "2026-09-01T12:00:00.000Z", ...extra });
 const withHistory = (...entries) => ({ "shopping-list-history": JSON.stringify(entries) });

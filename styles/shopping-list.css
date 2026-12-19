@@ -1,0 +1,130 @@
+/* The shopping list */
+
+#show-item-form {
+  width: 100%;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+.brand-field {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#item-brand {
+  flex: 1;
+}
+
+.price-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#item-suggestions,
+.suggestions {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 0 0 0.25rem 0.25rem;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
+}
+
+#item-suggestions li,
+.suggestions li {
+  padding: 0.5rem 0.6rem;
+  cursor: pointer;
+}
+
+#item-suggestions li:hover,
+#item-suggestions li[aria-selected="true"],
+.suggestions li:hover,
+.suggestions li[aria-selected="true"] {
+  background: #e8f0fe;
+}
+
+#item-price {
+  width: 6rem;
+}
+
+#shopping-list {
+  padding: 0;
+  list-style: none;
+}
+
+#shopping-list .section-heading {
+  font-weight: bold;
+  font-size: 1.1em;
+  padding: 0.8rem 0 0.4rem;
+  border-bottom: 1px solid var(--border);
+  margin-top: 0.5rem;
+}
+
+#shopping-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+#shopping-list li.completed span {
+  color: #777;
+  text-decoration: line-through;
+}
+
+#shopping-list li .item-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+#shopping-list li .item-name {
+  flex: 1;
+}
+
+#shopping-list li .brand,
+#shopping-list li .category,
+#shopping-list li .quantity,
+#shopping-list li .store,
+#shopping-list li .price {
+  color: var(--muted);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+/* Without this an item with no store would show empty parentheses */
+#shopping-list li .store:empty {
+  display: none;
+}
+
+#shopping-list li .store::before {
+  content: "(";
+}
+
+#shopping-list li .store::after {
+  content: ")";
+}
+
+#empty-message,
+#history-empty-message {
+  color: #666;
+}
+
+#shopping-list .added-by {
+  color: var(--muted);
+  font-size: 0.85em;
+}

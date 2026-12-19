@@ -5,7 +5,7 @@ One-time setup with a free Firebase project.
 ## In the Firebase console (https://console.firebase.google.com)
 
 1. **Create a project.** Google Analytics is not needed.
-2. **Add a web app** (the `</>` button). Copy the `firebaseConfig` object it shows into `src/firebase-config.js`.
+2. **Add a web app** (the `</>` button). Copy the `firebaseConfig` object it shows into `src/cloud/firebase-config.js`.
 3. **Authentication > Sign-in method:** enable **Email/Password**.
 4. **Authentication > Settings > User actions:** turn on **Enable create (sign-up)** so accounts can be created in the app.
    Anyone with the app's address can then make one. Each account only reaches its own data, and only after

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { loadApp, findButton, click } from "./helpers.js";
-import { encodeRecipe, decodeRecipe } from "../src/share.js";
+import { encodeRecipe, decodeRecipe } from "../src/data/share.js";
 
 const recipe = {
   id: "r",

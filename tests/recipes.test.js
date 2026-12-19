@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, findButton, click } from "./helpers.js";
-import { toLines, parseIngredient, quantityValue, checkPantry } from "../src/recipes.js";
+import { toLines, parseIngredient, quantityValue, checkPantry } from "../src/data/recipes.js";
 
 function fill(app, { ingredients, ...values }) {
   if (ingredients !== undefined) {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createItem, CATEGORIES } from "../src/shopping-list.js";
+import { createItem, CATEGORIES } from "../src/data/shopping-list.js";
 import { loadApp, addItemViaForm, findButton, click } from "./helpers.js";
 
 function addInCategory(document, name, category) {

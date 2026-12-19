@@ -2,7 +2,8 @@
 // copying over. All that is saved is what the user has said about an item: how many are left, a name or
 // brand of their own, or that it is not wanted, and which purchases had been made at that point.
 // An item added by hand is just such a record with no purchases behind it.
-import { CATEGORIES } from "./shopping-list.js";
+// An expiry date belongs to the stock in the house, so it is dropped once that runs out.
+import { CATEGORIES, localDay } from "./shopping-list.js";
 
 export const PANTRY_KEY = "shopping-list-pantry";
 
@@ -59,11 +60,13 @@ export function pantryItems(history, records) {
     if (!name) {
       continue;
     }
+    const quantity = (record?.removed ? 0 : record?.quantity ?? 0) + amount(since);
     items.push({
+      expires: quantity > 0 && !record?.removed ? record?.expires ?? "" : "",
       id,
       name,
       brand: record?.brand ?? purchases[0]?.brand ?? "",
-      quantity: (record?.removed ? 0 : record?.quantity ?? 0) + amount(since),
+      quantity,
       lastBought: purchases[0]?.purchasedAt,
       purchaseIds: purchases.map((entry) => entry.id)
     });
@@ -74,7 +77,12 @@ export function pantryItems(history, records) {
 // The records with one item's record replaced, keeping any name and brand the user gave it
 function withRecord(records, id, changes) {
   const { removed, ...previous } = records.find((record) => record.id === id) ?? {};
-  return [...records.filter((record) => record.id !== id), { ...previous, id, ...changes }];
+  const next = { ...previous, id, ...changes };
+  // The cloud does not take empty values, so there is either a date or no field at all
+  if (!next.expires || next.quantity === 0) {
+    delete next.expires;
+  }
+  return [...records.filter((record) => record.id !== id), next];
 }
 
 // The records with one item now counted as "quantity"
@@ -94,27 +102,29 @@ export function removeItems(records, items) {
 }
 
 // Adding something already there adds to its count. Returns the new records and the name it went under.
-export function addItem(history, records, { name, brand, quantity }) {
+export function addItem(history, records, { name, brand, quantity, expires = "" }) {
   const idFor = idFinder(records);
   const id = idFor(name);
   const brandChange = brand.trim() ? { brand: brand.trim() } : {};
   const existing = pantryItems(history, records).find((item) => item.id === id);
   if (existing) {
+    // With two lots in the house, the one that goes off first is the one to watch
+    const soonest = [existing.expires, expires].filter(Boolean).sort()[0];
     return {
       name: existing.name,
       existed: true,
-      records: withRecord(records, id, { quantity: existing.quantity + quantity, counted: existing.purchaseIds, ...brandChange })
+      records: withRecord(records, id, { quantity: existing.quantity + quantity, counted: existing.purchaseIds, expires: soonest, ...brandChange })
     };
   }
   const counted = (groupPurchases(history, idFor).get(id) ?? []).map((entry) => entry.id);
   return {
     name: name.trim(),
     existed: false,
-    records: withRecord(records, id, { name: name.trim(), quantity, counted, ...brandChange })
+    records: withRecord(records, id, { name: name.trim(), quantity, counted, expires, ...brandChange })
   };
 }
 
-export function editItem(history, records, item, { name, brand, quantity }) {
+export function editItem(history, records, item, { name, brand, quantity, expires = item.expires }) {
   const newName = name.trim();
   const taken = pantryItems(history, records).some((other) => other.id !== item.id && pantryId(other.name) === pantryId(newName));
   if (taken) {
@@ -122,7 +132,7 @@ export function editItem(history, records, item, { name, brand, quantity }) {
   }
   // Earlier purchases under the new name are part of the count the user is giving
   const sameName = groupPurchases(history, pantryId).get(pantryId(newName)) ?? [];
-  const changes = { quantity, counted: [...new Set([...item.purchaseIds, ...sameName.map((entry) => entry.id)])] };
+  const changes = { quantity, expires, counted: [...new Set([...item.purchaseIds, ...sameName.map((entry) => entry.id)])] };
   if (newName !== item.name) {
     changes.name = newName;
   }
@@ -130,4 +140,16 @@ export function editItem(history, records, item, { name, brand, quantity }) {
     changes.brand = brand.trim();
   }
   return withRecord(records, item.id, changes);
+}
+
+// Days within which something counts as needing to be used soon
+export const SOON_DAYS = 7;
+
+// "expired", "soon", "later", or "" when there is no date. Dates are YYYY-MM-DD.
+export function expiryState(expires, today = localDay(new Date())) {
+  if (!expires) {
+    return "";
+  }
+  const days = (Date.parse(expires) - Date.parse(today)) / 86_400_000;
+  return days < 0 ? "expired" : days <= SOON_DAYS ? "soon" : "later";
 }

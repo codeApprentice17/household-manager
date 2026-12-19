@@ -988,6 +988,17 @@ body:not(.signed-out) #verify-panel {
   flex-basis: 100%;
 }
 
+.pantry-list .expiry.soon,
+.pantry-list .expiry.expired,
+#pantry-soon {
+  color: #a3401a;
+  font-weight: bold;
+}
+
+#pantry-soon[hidden] {
+  display: none;
+}
+
 #pantry-remove-all {
   display: block;
   margin: 1rem auto 0;

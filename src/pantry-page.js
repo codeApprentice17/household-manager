@@ -1,5 +1,5 @@
 import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput } from "./common.js";
-import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem } from "./pantry.js";
+import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
 
 const lists = {
@@ -12,11 +12,12 @@ const showButton = document.querySelector("#show-pantry-form");
 const removeAllButton = document.querySelector("#pantry-remove-all");
 const form = document.querySelector("#pantry-form");
 const fields = Object.fromEntries(
-  ["name", "brand", "quantity"].map((name) => [name, document.querySelector(`#pantry-${name}`)])
+  ["name", "brand", "quantity", "expires"].map((name) => [name, document.querySelector(`#pantry-${name}`)])
 );
 const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#pantry-message");
 const status = document.querySelector("#pantry-status");
+const soonMessage = document.querySelector("#pantry-soon");
 
 let editingId = null;
 
@@ -36,6 +37,7 @@ function openForm(item) {
   fields.name.value = item?.name ?? "";
   fields.brand.value = item?.brand ?? "";
   fields.quantity.value = item?.quantity ?? 1;
+  fields.expires.value = item?.expires ?? "";
   submitButton.textContent = item ? "Save" : "Add";
   message.textContent = "";
   status.textContent = "";
@@ -67,6 +69,19 @@ function restockButton(item) {
   button.disabled = listed;
   button.classList.add("restock-button");
   return button;
+}
+
+const showDate = (day) => {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString(undefined, { dateStyle: "medium" });
+};
+
+function expiryNote(item) {
+  const state = expiryState(item.expires);
+  const note = document.createElement("span");
+  note.className = `expiry ${state}`;
+  note.textContent = `${state === "expired" ? "Expired" : "Expires"} ${showDate(item.expires)}`;
+  return note;
 }
 
 function createRow(item) {
@@ -105,7 +120,7 @@ function createRow(item) {
   });
   remove.classList.add("delete-button");
 
-  row.append(name, details, less, input, more, edit, remove);
+  row.append(name, details, ...(item.expires ? [expiryNote(item)] : []), less, input, more, edit, remove);
   if (item.quantity === 0) {
     row.append(restockButton(item));
   }
@@ -122,6 +137,12 @@ function render() {
   lists.stocked.replaceChildren(...stocked.map(createRow));
   lists.empty.replaceChildren(...empty.map(createRow));
   usedUp.hidden = empty.length === 0;
+  const named = (state) => items.filter((item) => expiryState(item.expires) === state).map((item) => item.name);
+  soonMessage.textContent = [["Expired", named("expired")], ["Use soon", named("soon")]]
+    .filter(([, names]) => names.length > 0)
+    .map(([label, names]) => `${label}: ${names.join(", ")}.`)
+    .join(" ");
+  soonMessage.hidden = !soonMessage.textContent;
   emptyMessage.hidden = items.length > 0;
   removeAllButton.hidden = items.length === 0;
 
@@ -135,7 +156,13 @@ document.querySelector("#cancel-pantry").addEventListener("click", closeForm);
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const values = { name: fields.name.value, brand: fields.brand.value, quantity: Number(fields.quantity.value) };
+  const values = { name: fields.name.value, brand: fields.brand.value, quantity: Number(fields.quantity.value), expires: fields.expires.value };
+  // A half-typed date reads as empty, which must not pass for "no date"
+  if (fields.expires.validity.badInput) {
+    message.textContent = "Finish the expiry date, or clear it.";
+    fields.expires.focus();
+    return;
+  }
   if (!values.name.trim() || fields.quantity.value === "" || !Number.isInteger(values.quantity) || values.quantity < 0) {
     message.textContent = "Enter a name and a quantity of 0 or more.";
     return;

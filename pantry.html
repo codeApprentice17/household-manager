@@ -25,6 +25,7 @@
         <label>Name <input id="pantry-name" autocomplete="off"></label>
         <label>Brand (optional) <input id="pantry-brand" autocomplete="off"></label>
         <label>Quantity <input id="pantry-quantity" type="number" min="0" step="1" inputmode="numeric"></label>
+        <label>Expires (optional) <input id="pantry-expires" type="date"></label>
         <div class="recurring-every">
           <button type="submit">Add</button>
           <button id="cancel-pantry" type="button">Cancel</button>
@@ -32,6 +33,7 @@
         <p id="pantry-message" role="alert"></p>
       </form>
       <p id="pantry-status" role="status"></p>
+      <p id="pantry-soon" hidden></p>
       <ul id="pantry-list" class="pantry-list" aria-label="In the pantry"></ul>
       <section id="pantry-used-up" hidden>
         <h2>Used up</h2>

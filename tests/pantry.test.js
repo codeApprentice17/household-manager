@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, findButton, click } from "./helpers.js";
+import { expiryState } from "../src/pantry.js";
 
 const bought = (id, name, extra = {}) => ({ id, name, quantity: 1, store: "", purchasedAt: "2026-09-01T12:00:00.000Z", ...extra });
 const withHistory = (...entries) => ({ "shopping-list-history": JSON.stringify(entries) });
@@ -132,4 +133,32 @@ test("a used-up item can be put on the shopping list once", async () => {
   assert.deepEqual(list.map((item) => [item.name, item.quantity, item.store, item.price, item.brand]), [["Eggs", 1, "Aldi", 3.25, "Farm"]]);
   assert.equal(findButton(app.document, "Eggs is on your list").disabled, true);
   assert.match(app.document.querySelector("#pantry-status").textContent, /Added Eggs/);
+});
+
+test("expiry states count whole days", () => {
+  const state = (day) => expiryState(day, "2026-12-19");
+  assert.deepEqual(["", "2026-12-18", "2026-12-19", "2026-12-26", "2026-12-27"].map(state), ["", "expired", "soon", "soon", "later"]);
+});
+
+test("an expiry date is shown, highlighted, and dropped when the item runs out", async () => {
+  const app = await loadApp({ page: "pantry", storage: withHistory(bought("1", "Milk")) });
+  const soon = () => app.document.querySelector("#pantry-soon");
+  assert.equal(soon().hidden, true);
+
+  click(findButton(app.document, "Edit Milk"));
+  fill(app, { expires: "2000-01-01" });
+  assert.equal(soon().textContent, "Expired: Milk.");
+  assert.ok(app.document.querySelector("#pantry-list .expiry.expired"));
+
+  // Adding more keeps the earlier of the two dates
+  click(findButton(app.document, "+ Add item"));
+  fill(app, { name: "milk", quantity: "1", expires: "2999-01-01" });
+  assert.equal(soon().textContent, "Expired: Milk.");
+
+  click(findButton(app.document, "One less Milk"));
+  click(findButton(app.document, "One less Milk"));
+  click(findButton(app.document, "One more Milk"));
+  assert.equal(soon().hidden, true);
+  assert.equal(app.document.querySelector(".expiry"), null);
+  assert.equal("expires" in JSON.parse(app.window.localStorage.getItem("shopping-list-pantry"))[0], false);
 });

@@ -25,6 +25,29 @@ npx firebase-tools deploy
 
 This uploads the security rules and the app. The app is then at `https://YOUR_PROJECT_ID.web.app`.
 
+## Automatic deployment (GitHub Actions)
+
+Once the tests pass, `.github/workflows/ci.yml` publishes what was merged:
+
+| Branch    | What is deployed     | Where |
+|-----------|----------------------|-------|
+| `develop` | The site only        | A test link that expires 7 days after the last deploy, shown in the run's summary |
+| `main`    | Site and rules       | The live app |
+
+The test link uses the same accounts and database as the live app, so changes made there are real.
+Changed security rules take effect only once they reach `main`.
+
+One-time setup, so GitHub can publish to the project:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/iam-admin/serviceaccounts), choose the
+   Firebase project and create a service account, for example `github-deploy`.
+2. Give it these roles: **Firebase Hosting Admin**, **Firebase Rules Admin**, **Service Usage Consumer**
+   and **API Keys Viewer**.
+3. Under its **Keys** tab, choose **Add key > Create new key > JSON**. A file downloads.
+4. In the GitHub repository, open **Settings > Secrets and variables > Actions > New repository secret**.
+   Name it `FIREBASE_SERVICE_ACCOUNT` and paste the whole file as the value.
+5. Delete the downloaded file. It can publish to your project, so never commit or send it.
+
 ## Households
 
 In the app, open the **Account** tab and, under Household, invite someone by the email they sign in with.

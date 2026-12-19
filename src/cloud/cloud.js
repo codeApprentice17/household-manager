@@ -26,6 +26,12 @@ const AUTH_ERRORS = {
   "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again."
 };
 
+// The only codes that mean the email or password itself was not right
+const WRONG_DETAILS = ["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"];
+
+// Anything unexpected is named by its code, so that it can be looked into rather than put down to a typing mistake
+const unexpected = (what, error) => `${what} Try again shortly.${error?.code ? ` (${error.code})` : ""}`;
+
 // One form for both signing in and creating an account
 function createLoginForm(backend, afterSignUp) {
   const email = element("input", { id: "login-email", type: "email", autocomplete: "username", required: true });
@@ -37,6 +43,7 @@ function createLoginForm(backend, afterSignUp) {
   message.setAttribute("role", "alert");
   const button = element("button", { type: "submit" });
   const toggle = element("button", { id: "login-toggle", type: "button", className: "link-button" });
+  const forgot = element("button", { id: "login-forgot", type: "button", className: "link-button" }, "Forgot password?");
   const form = element(
     "form",
     { id: "login-form", className: "container" },
@@ -46,6 +53,7 @@ function createLoginForm(backend, afterSignUp) {
     repeatLabel,
     button,
     message,
+    forgot,
     toggle
   );
 
@@ -57,6 +65,7 @@ function createLoginForm(backend, afterSignUp) {
     toggle.textContent = create ? "I already have an account" : "Create an account";
     password.autocomplete = create ? "new-password" : "current-password";
     repeatLabel.hidden = !create;
+    forgot.hidden = create;
     repeat.required = create;
     repeat.value = "";
     message.textContent = "";
@@ -84,9 +93,32 @@ function createLoginForm(backend, afterSignUp) {
       }
     } catch (error) {
       message.textContent =
-        AUTH_ERRORS[error?.code] ?? (creating ? "Could not create the account." : "Could not sign in. Check the email and password.");
+        AUTH_ERRORS[error?.code] ??
+        (!creating && WRONG_DETAILS.includes(error?.code)
+          ? "Could not sign in. Check the email and password."
+          : unexpected(creating ? "Could not create the account." : "Could not sign in.", error));
     }
     button.disabled = false;
+  });
+
+  forgot.addEventListener("click", async () => {
+    const address = email.value.trim();
+    if (!address) {
+      message.textContent = "Enter your email above, then choose Forgot password?";
+      email.focus();
+      return;
+    }
+    forgot.disabled = true;
+    message.textContent = "";
+    // Worded the same whether or not there is an account, so that the form does not reveal who has one
+    const sent = `If there is an account for ${address}, we have emailed it a link to set a new password. Check your spam folder too.`;
+    try {
+      await backend.resetPassword(address);
+      message.textContent = sent;
+    } catch (error) {
+      message.textContent = error?.code === "auth/user-not-found" ? sent : AUTH_ERRORS[error?.code] ?? unexpected("Could not send the email.", error);
+    }
+    forgot.disabled = false;
   });
   return form;
 }

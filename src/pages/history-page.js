@@ -1,8 +1,10 @@
 import { HISTORY_KEY } from "../data/keys.js";
-import { createButton } from "../ui/dom.js";
+import { createButton, tickedValues, addCheckboxes } from "../ui/dom.js";
 import { formatPrice, formatDate } from "../data/format.js";
 import { filterHistory, sortHistory, totalPrice, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
-import { loadList, saveList, createEditForm, tickedValues, addCheckboxes, saveFile } from "../ui/common.js";
+import { loadList, saveList } from "../data/storage.js";
+import { createEditForm } from "../ui/edit-form.js";
+import { saveFile } from "../ui/save-file.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { readPurchases, describeImport } from "../data/import.js";
 import { historyToCsv } from "../data/export.js";

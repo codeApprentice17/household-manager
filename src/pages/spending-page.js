@@ -3,7 +3,7 @@ import { formatPrice, dayToDate } from "../data/format.js";
 import { filterHistory, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../data/spending.js";
 import { setUpSidebar } from "../ui/sidebar.js";
-import { loadList, saveList } from "../ui/common.js";
+import { loadList, saveList } from "../data/storage.js";
 import { readLimit, budgetStatus } from "../data/budgets.js";
 
 // Enough to show every day of any one month

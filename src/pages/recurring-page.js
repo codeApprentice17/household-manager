@@ -2,7 +2,7 @@ import { RECURRING_KEY } from "../data/keys.js";
 import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
-import { loadList, saveList } from "../ui/common.js";
+import { loadList, saveList } from "../data/storage.js";
 import { nextChargeDay, addDueCharges } from "../data/recurring.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 

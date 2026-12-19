@@ -25,3 +25,16 @@ export function createButton(text, label, onClick) {
   button.addEventListener("click", onClick);
   return button;
 }
+
+export function tickedValues(group) {
+  return [...group.querySelectorAll("input:checked")].map((box) => box.value);
+}
+
+export function addCheckboxes(group, choices) {
+  for (const [value, text] of choices) {
+    const label = document.createElement("label");
+    const box = createInput("checkbox", { value });
+    label.append(box, text);
+    group.append(label);
+  }
+}

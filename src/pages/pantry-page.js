@@ -1,7 +1,7 @@
 import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY } from "../data/keys.js";
 import { formatDate, formatDay } from "../data/format.js";
 import { createButton, createInput } from "../ui/dom.js";
-import { loadList, saveList, signed, currentName } from "../ui/common.js";
+import { loadList, saveList, signed, currentName } from "../data/storage.js";
 import { pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "../data/pantry.js";
 import { itemsToBuy } from "../data/shopping-list.js";
 import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";

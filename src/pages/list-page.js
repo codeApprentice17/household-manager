@@ -2,7 +2,8 @@ import { STORAGE_KEY, HISTORY_KEY } from "../data/keys.js";
 import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice } from "../data/format.js";
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
-import { loadList, saveList, createEditForm, signed } from "../ui/common.js";
+import { loadList, saveList, signed } from "../data/storage.js";
+import { createEditForm } from "../ui/edit-form.js";
 import { findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
 

@@ -2,7 +2,7 @@
 import { HISTORY_KEY, RECURRING_KEY } from "./keys.js";
 import { dayToDate } from "./format.js";
 import { createItem, localDay } from "./shopping-list.js";
-import { loadList, saveList } from "../ui/common.js";
+import { loadList, saveList } from "./storage.js";
 
 export const UNITS = ["week", "month", "year"];
 // Stops a mistyped start year from filling the history

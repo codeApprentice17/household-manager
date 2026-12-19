@@ -1,34 +1,9 @@
-// Helpers shared by the pages. Nothing here touches the page when the module loads.
-import { HISTORY_KEY, NAME_KEY } from "../data/keys.js";
-import { addOptions, createButton, createInput } from "./dom.js";
+// The form that edits an item on the shopping list or in the purchase history
+import { HISTORY_KEY } from "../data/keys.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
-import { firebaseConfig } from "../cloud/firebase-config.js";
-import { recordChanges } from "../cloud/sync.js";
+import { loadList } from "../data/storage.js";
 import { findByBarcode, identifyProduct, wireScanner, createScannerControls } from "./barcode.js";
-
-export function loadList(key) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveList(key, list) {
-  if (firebaseConfig) {
-    recordChanges(key, loadList(key), list);
-  }
-  localStorage.setItem(key, JSON.stringify(list));
-}
-
-export const currentName = () => localStorage.getItem(NAME_KEY) ?? "";
-
-// Marks something as added by whoever is signed in, if they have a display name
-export function signed(entry) {
-  const name = currentName();
-  return name ? { ...entry, addedBy: name } : entry;
-}
+import { addOptions, createButton, createInput } from "./dom.js";
 
 // The same time of day on another date (YYYY-MM-DD), in the user's time zone
 function moveToDay(isoDate, day) {
@@ -143,40 +118,4 @@ export function createEditForm(entry, { onSave, onCancel }) {
   });
 
   return editForm;
-}
-
-export function tickedValues(group) {
-  return [...group.querySelectorAll("input:checked")].map((box) => box.value);
-}
-
-export function addCheckboxes(group, choices) {
-  for (const [value, text] of choices) {
-    const label = document.createElement("label");
-    const box = createInput("checkbox", { value });
-    label.append(box, text);
-    group.append(label);
-  }
-}
-
-// Hands the user a file. Phones get the share sheet, since an installed app cannot always download.
-export async function saveFile(name, text, type) {
-  const file = new File([text], name, { type });
-  if (window.matchMedia?.("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return true;
-    } catch (error) {
-      // Closing the share sheet is a choice; anything else falls through to a download
-      if (error.name === "AbortError") {
-        return false;
-      }
-    }
-  }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(file);
-  link.download = name;
-  link.click();
-  // Kept a while, as the download starts after the click returns
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000).unref?.();
-  return true;
 }

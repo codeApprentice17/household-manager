@@ -29,21 +29,21 @@ test("the brand shows on the shopping list and then in the history", async () =>
   assert.equal(app.document.querySelector("#item-brand").value, "");
 
   tickFirst(app.document);
-  assert.deepEqual(brandCells(app.document), ["Horizon"]);
-  const reloaded = await app.reload();
+  const reloaded = await app.open("history");
   assert.deepEqual(brandCells(reloaded.document), ["Horizon"]);
 });
 
 test("the brand is autofilled from history and can be edited there", async () => {
-  const { document } = await loadApp();
-  addBranded(document, "Milk", "Horizon");
-  tickFirst(document);
+  const app = await loadApp();
+  addBranded(app.document, "Milk", "Horizon");
+  tickFirst(app.document);
 
-  const input = document.querySelector("#item-input");
+  const input = app.document.querySelector("#item-input");
   input.value = "milk";
-  input.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
-  assert.equal(document.querySelector("#item-brand").value, "Horizon");
+  input.dispatchEvent(new app.document.defaultView.Event("change", { bubbles: true }));
+  assert.equal(app.document.querySelector("#item-brand").value, "Horizon");
 
+  const { document } = await app.open("history");
   click(findButton(document, "Edit Milk in history"));
   const form = document.querySelector("#history-list form");
   form.querySelector('[name="brand"]').value = "Organic Valley";

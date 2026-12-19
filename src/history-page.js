@@ -1,0 +1,166 @@
+import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
+import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes } from "./common.js";
+
+const historyList = document.querySelector("#history-list");
+const historyTable = document.querySelector("#history-table");
+const filterForm = document.querySelector("#history-filters");
+const filterText = document.querySelector("#filter-text");
+const filterCategories = document.querySelector("#filter-categories");
+const filterStores = document.querySelector("#filter-stores");
+const filterFrom = document.querySelector("#filter-from");
+const filterTo = document.querySelector("#filter-to");
+const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
+const historyEmptyMessage = document.querySelector("#history-empty-message");
+
+let history = loadList(HISTORY_KEY);
+let editingId = null;
+let sortKey = "purchasedAt";
+let sortDirection = "descending";
+
+function saveHistory() {
+  saveList(HISTORY_KEY, history);
+}
+
+function closeEditor(id) {
+  editingId = null;
+  renderHistory();
+  historyList.querySelector(`[data-id="${id}"] button`)?.focus();
+}
+
+function visibleHistory() {
+  const filtered = filterHistory(history, {
+    text: filterText.value,
+    categories: tickedValues(filterCategories),
+    stores: tickedValues(filterStores),
+    from: filterFrom.value,
+    to: filterTo.value
+  });
+  // An entry being edited stays in view even if the filters no longer match it
+  const shown = history.filter((entry) => entry.id === editingId || filtered.includes(entry));
+  return sortHistory(shown, sortKey, sortDirection);
+}
+
+function renderHistory() {
+  // Reuse an open editor so that redrawing the list does not discard typing
+  const openRow = historyList.querySelector("form")?.closest("tr");
+  historyList.replaceChildren();
+  historyTable.hidden = history.length === 0;
+  filterForm.hidden = history.length === 0;
+
+  const visible = visibleHistory();
+  historyEmptyMessage.hidden = visible.length > 0;
+  historyEmptyMessage.textContent = history.length === 0 ? "No purchases yet." : "No purchases match these filters.";
+
+  for (const heading of sortHeadings) {
+    if (heading.dataset.sort === sortKey) {
+      heading.setAttribute("aria-sort", sortDirection);
+    } else {
+      heading.removeAttribute("aria-sort");
+    }
+  }
+
+  for (const entry of visible) {
+    if (entry.id === editingId && openRow?.dataset.id === entry.id) {
+      historyList.append(openRow);
+      continue;
+    }
+
+    const row = document.createElement("tr");
+    row.dataset.id = entry.id;
+
+    if (entry.id === editingId) {
+      // The editor spans the whole table width
+      const cell = document.createElement("td");
+      cell.colSpan = historyTable.querySelectorAll("thead th").length;
+      cell.append(createEditForm(entry, {
+        onSave: (details) => {
+          history = history.map((other) => (other.id === entry.id ? details : other));
+          saveHistory();
+          closeEditor(entry.id);
+        },
+        onCancel: () => closeEditor(entry.id)
+      }));
+      row.append(cell);
+      historyList.append(row);
+      continue;
+    }
+
+    const date = document.createElement("time");
+    date.dateTime = entry.purchasedAt;
+    date.textContent = new Date(entry.purchasedAt).toLocaleDateString(undefined, { dateStyle: "medium" });
+
+    const cells = [
+      date,
+      entry.name,
+      entry.brand ?? "",
+      entry.category ?? CATEGORIES[0],
+      String(entry.quantity ?? 1),
+      entry.store || "No store",
+      typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price"
+    ].map((content) => {
+      const cell = document.createElement("td");
+      cell.append(content);
+      return cell;
+    });
+    cells[1].classList.add("item-name");
+
+    const editButton = createButton("Edit", `Edit ${entry.name} in history`, () => {
+      editingId = entry.id;
+      renderHistory();
+      historyList.querySelector("form input")?.focus();
+    });
+
+    const deleteButton = createButton("Delete", `Delete ${entry.name} from history`, () => {
+      history = history.filter((other) => other.id !== entry.id);
+      saveHistory();
+      renderHistory();
+    });
+    deleteButton.classList.add("delete-button");
+
+    const actions = document.createElement("td");
+    actions.classList.add("history-actions");
+    actions.append(editButton, deleteButton);
+
+    row.append(...cells, actions);
+    historyList.append(row);
+  }
+}
+
+addCheckboxes(filterCategories, CATEGORIES.map((category) => [category, category]));
+addCheckboxes(filterStores, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
+
+filterForm.addEventListener("input", renderHistory);
+filterForm.addEventListener("change", renderHistory);
+filterForm.addEventListener("submit", (event) => event.preventDefault());
+// The reset event fires before the fields are cleared, so redraw afterwards
+filterForm.addEventListener("reset", () => {
+  sortKey = "purchasedAt";
+  sortDirection = "descending";
+  setTimeout(renderHistory);
+});
+
+for (const heading of sortHeadings) {
+  heading.querySelector("button").addEventListener("click", () => {
+    const key = heading.dataset.sort;
+    if (key === sortKey) {
+      sortDirection = sortDirection === "ascending" ? "descending" : "ascending";
+    } else {
+      sortKey = key;
+      // Dates start with the latest; everything else starts from A or the smallest
+      sortDirection = key === "purchasedAt" ? "descending" : "ascending";
+    }
+    renderHistory();
+  });
+}
+
+// Another page or tab may have changed the history since this one read it
+function refresh() {
+  history = loadList(HISTORY_KEY);
+  renderHistory();
+}
+
+window.addEventListener("storage", refresh);
+// Coming back with the Back button can restore the page without running it again
+window.addEventListener("pageshow", refresh);
+
+refresh();

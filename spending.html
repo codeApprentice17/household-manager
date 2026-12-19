@@ -2,14 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Spending</title>
     <link rel="stylesheet" href="styles.css">
     <script type="module" src="src/spending-page.js"></script>
   </head>
   <body>
     <main class="container" id="spending">
-      <p><a href="index.html">← Back to shopping list</a></p>
       <h1>Spending</h1>
       <div id="spending-presets" role="group" aria-label="Preset date ranges">
         <button type="button" data-preset="this-month">This month</button>
@@ -40,5 +39,19 @@
       <h2>By store</h2>
       <ul id="spending-by-store" class="bar-chart" aria-label="Spending by store"></ul>
     </main>
+    <nav class="tab-bar" aria-label="Main">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        List
+      </a>
+      <a href="history.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        History
+      </a>
+      <a href="spending.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+        Spending
+      </a>
+    </nav>
   </body>
 </html>

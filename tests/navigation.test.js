@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadApp, seedItems, makeItem, itemNames } from "./helpers.js";
+
+const PAGES = { list: "index.html", history: "history.html", spending: "spending.html" };
+
+test("every page has the toolbar, marking the page it is on", async () => {
+  for (const [page, file] of Object.entries(PAGES)) {
+    const { document } = await loadApp({ page });
+    const links = [...document.querySelectorAll("nav.tab-bar a")];
+
+    assert.deepEqual(links.map((link) => link.getAttribute("href")), Object.values(PAGES));
+    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "History", "Spending"]);
+    const current = links.filter((link) => link.getAttribute("aria-current") === "page");
+    assert.deepEqual(current.map((link) => link.getAttribute("href")), [file]);
+  }
+});
+
+test("each page holds only its own content", async () => {
+  const list = (await loadApp()).document;
+  assert.equal(list.querySelector("#history-table"), null);
+  assert.equal(list.querySelector(".bar-chart"), null);
+
+  const history = (await loadApp({ page: "history" })).document;
+  assert.equal(history.querySelector("#item-form"), null);
+  assert.equal(history.querySelector(".bar-chart"), null);
+});
+
+test("a page picks up changes saved elsewhere when it is shown again", async () => {
+  const app = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
+
+  app.window.localStorage.setItem("shopping-list-items", JSON.stringify([makeItem("item-2", "Tea")]));
+  app.window.dispatchEvent(new app.window.Event("pageshow"));
+
+  assert.deepEqual(itemNames(app.document), ["Tea"]);
+});

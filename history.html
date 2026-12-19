@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Purchase History</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/history-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+        <h1 id="history-heading">Purchase History</h1>
+      <form id="history-filters" aria-label="Filter purchase history">
+        <label>Search item or brand <input id="filter-text" type="search" autocomplete="off"></label>
+        <fieldset id="filter-categories"><legend>Category</legend></fieldset>
+        <fieldset id="filter-stores"><legend>Store</legend></fieldset>
+        <label>From <input id="filter-from" type="date"></label>
+        <label>To <input id="filter-to" type="date"></label>
+        <button type="reset">Clear filters</button>
+      </form>
+      <div class="table-scroll">
+      <table id="history-table" aria-labelledby="history-heading">
+        <thead>
+          <tr>
+            <th scope="col" data-sort="purchasedAt"><button type="button">Purchased</button></th>
+            <th scope="col" data-sort="name"><button type="button">Item</button></th>
+            <th scope="col" data-sort="brand"><button type="button">Brand</button></th>
+            <th scope="col" data-sort="category"><button type="button">Category</button></th>
+            <th scope="col" data-sort="quantity"><button type="button">Qty</button></th>
+            <th scope="col" data-sort="store"><button type="button">Store</button></th>
+            <th scope="col" data-sort="total"><button type="button">Total</button></th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="history-list"></tbody>
+      </table>
+      </div>
+      <p id="history-empty-message">No purchases yet.</p>
+    </main>
+    <nav class="tab-bar" aria-label="Main">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        List
+      </a>
+      <a href="history.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        History
+      </a>
+      <a href="spending.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+        Spending
+      </a>
+    </nav>
+  </body>
+</html>

@@ -4,20 +4,25 @@ import path from "node:path";
 import { JSDOM } from "jsdom";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HTML = readFileSync(path.join(ROOT, "index.html"), "utf8");
-const APP_URL = pathToFileURL(path.join(ROOT, "src", "app.js")).href;
+const PAGES = {
+  list: { html: "index.html", script: "app.js" },
+  history: { html: "history.html", script: "history-page.js" },
+  spending: { html: "spending.html", script: "spending-page.js" }
+};
 
 export const STORAGE_KEY = "shopping-list-items";
 
 let loadCount = 0;
 
 /**
- * Loads index.html into a fresh jsdom window and runs src/app.js against it.
+ * Loads a page (the shopping list unless told otherwise) into a fresh jsdom
+ * window and runs its script against it.
  * `storage` is a plain object of localStorage contents to carry over, which
- * lets a test simulate a page reload.
+ * lets a test simulate a page reload or moving to another page.
  */
-export async function loadApp({ storage = {}, confirmResult = true } = {}) {
-  const dom = new JSDOM(HTML, { url: "http://localhost/", pretendToBeVisual: true });
+export async function loadApp({ page = "list", storage = {}, confirmResult = true } = {}) {
+  const { html, script } = PAGES[page];
+  const dom = new JSDOM(readFileSync(path.join(ROOT, html), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
   const { window } = dom;
 
   for (const [key, value] of Object.entries(storage)) {
@@ -47,7 +52,7 @@ export async function loadApp({ storage = {}, confirmResult = true } = {}) {
   }
 
   loadCount += 1;
-  await import(`${APP_URL}?load=${loadCount}`);
+  await import(`${pathToFileURL(path.join(ROOT, "src", script)).href}?load=${loadCount}`);
 
   return {
     window,
@@ -62,7 +67,10 @@ export async function loadApp({ storage = {}, confirmResult = true } = {}) {
       return out;
     },
     async reload() {
-      return loadApp({ storage: this.snapshotStorage(), confirmResult });
+      return this.open(page);
+    },
+    async open(otherPage) {
+      return loadApp({ page: otherPage, storage: this.snapshotStorage(), confirmResult });
     }
   };
 }

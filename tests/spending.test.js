@@ -121,12 +121,6 @@ test("a chosen date range and interval redraw the charts, keeping empty periods"
   assert.deepEqual(chart(document, "#spending-by-category"), []);
 });
 
-test("the shopping list links to the charts instead of showing them", async () => {
-  const { document } = await loadApp();
-
-  assert.ok(document.querySelector('a[href="spending.html"]'));
-  assert.equal(document.querySelector(".bar-chart"), null);
-});
 
 function tick(document, group, label) {
   [...document.querySelectorAll(`${group} label`)]

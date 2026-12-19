@@ -41,20 +41,21 @@ test("the category shows on the list and history, and the form resets to Grocery
   addItemViaForm(app.document, "Milk");
   tickFirst(app.document);
 
-  const reloaded = await app.reload();
+  const reloaded = await app.open("history");
   assert.deepEqual(categoryCells(reloaded.document).sort(), ["Grocery", "Medical"]);
 });
 
 test("the category is autofilled from history and can be edited there", async () => {
-  const { document } = await loadApp();
-  addInCategory(document, "Aspirin", "Medical");
-  tickFirst(document);
+  const app = await loadApp();
+  addInCategory(app.document, "Aspirin", "Medical");
+  tickFirst(app.document);
 
-  const input = document.querySelector("#item-input");
+  const input = app.document.querySelector("#item-input");
   input.value = "aspirin";
-  input.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
-  assert.equal(document.querySelector("#item-category").value, "Medical");
+  input.dispatchEvent(new app.document.defaultView.Event("change", { bubbles: true }));
+  assert.equal(app.document.querySelector("#item-category").value, "Medical");
 
+  const { document } = await app.open("history");
   click(findButton(document, "Edit Aspirin in history"));
   const form = document.querySelector("#history-list form");
   form.querySelector('[name="category"]').value = "Other";

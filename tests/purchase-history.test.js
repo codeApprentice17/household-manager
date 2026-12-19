@@ -38,24 +38,23 @@ test("ticking an item moves it to the history, and both lists survive a reload",
   tick(app.document, "Tea");
 
   assert.deepEqual(itemNames(app.document), ["Bread"]);
-  assert.deepEqual(historyNames(app.document), ["Tea"]);
-  const cells = [...app.document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
+  const history = await app.open("history");
+  assert.deepEqual(historyNames(history.document), ["Tea"]);
+  const cells = [...history.document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
   assert.deepEqual(cells.slice(1, 7), ["Tea", "", "Grocery", "1", "Aldi", "$3.50"]);
   assert.equal(findButton(app.document, "Move completed to history"), null);
 
   const reloaded = await app.reload();
   assert.deepEqual(itemNames(reloaded.document), ["Bread"]);
-  assert.deepEqual(historyNames(reloaded.document), ["Tea"]);
 });
 
 test("items already marked complete move to the history on load", async () => {
   const app = await loadApp({ storage: seedItems(ITEMS) });
 
   assert.deepEqual(itemNames(app.document), ["Bread"]);
-  assert.deepEqual(historyNames(app.document), ["Milk", "Eggs"]);
   assert.equal(JSON.parse(app.window.localStorage.getItem(STORAGE_KEY)).length, 1);
 
-  const reloaded = await app.reload();
+  const reloaded = await app.open("history");
   assert.deepEqual(historyNames(reloaded.document), ["Milk", "Eggs"]);
 });
 
@@ -65,7 +64,7 @@ const ENTRIES = [
 ];
 
 function loadHistory() {
-  return loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(ENTRIES) } });
+  return loadApp({ page: "history", storage: { [HISTORY_KEY]: JSON.stringify(ENTRIES) } });
 }
 
 function saved(app) {
@@ -225,25 +224,30 @@ test("leaves the form alone for an unknown name", async () => {
 });
 
 test("suggestions follow new purchases and deletions", async () => {
-  const { document } = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
-  type(document, "milk");
-  assert.deepEqual(suggestionNames(document), []);
+  const app = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
+  type(app.document, "milk");
+  assert.deepEqual(suggestionNames(app.document), []);
 
-  tick(document, "Milk");
-  type(document, "milk");
-  assert.deepEqual(suggestionNames(document), ["Milk"]);
+  tick(app.document, "Milk");
+  type(app.document, "milk");
+  assert.deepEqual(suggestionNames(app.document), ["Milk"]);
 
-  click(findButton(document, "Delete Milk from history"));
-  type(document, "milk");
-  assert.deepEqual(suggestionNames(document), []);
+  const history = await app.open("history");
+  click(findButton(history.document, "Delete Milk from history"));
+  const back = await history.open("list");
+  type(back.document, "milk");
+  assert.deepEqual(suggestionNames(back.document), []);
 });
 
 test("the history is a table with a header row, hidden while empty", async () => {
-  const { document } = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
-  const table = document.querySelector("#history-table");
-  assert.equal(table.hidden, true);
+  const app = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
+  const empty = await app.open("history");
+  assert.equal(empty.document.querySelector("#history-table").hidden, true);
 
-  tick(document, "Milk");
+  const list = await empty.open("list");
+  tick(list.document, "Milk");
+  const { document } = await list.open("history");
+  const table = document.querySelector("#history-table");
 
   assert.equal(table.hidden, false);
   assert.deepEqual(
@@ -254,7 +258,7 @@ test("the history is a table with a header row, hidden while empty", async () =>
 });
 
 test("rows are sorted latest first, also after a date is edited", async () => {
-  const app = await loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+  const app = await loadApp({ page: "history", storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
   assert.deepEqual(historyNames(app.document), ["milk", "Eggs", "Milk"]);
 
   click(findButton(app.document, "Edit Eggs in history"));
@@ -266,7 +270,8 @@ test("rows are sorted latest first, also after a date is edited", async () => {
 });
 
 test("items can be added with Trader Joe's or with no store, and moved to history", async () => {
-  const { document } = await loadApp();
+  const app = await loadApp();
+  const { document } = app;
 
   addItemViaForm(document, "Hummus", "1", "Trader Joe's");
   addItemViaForm(document, "Salt", "1", "");
@@ -275,7 +280,8 @@ test("items can be added with Trader Joe's or with no store, and moved to histor
   assert.deepEqual(headings.map((el) => el.textContent), ["Trader Joe's", "No store"]);
 
   tick(document, "Salt");
-  assert.equal(document.querySelector("#history-list tr td:nth-child(6)").textContent, "No store");
+  const history = await app.open("history");
+  assert.equal(history.document.querySelector("#history-list tr td:nth-child(6)").textContent, "No store");
 });
 
 test("a history entry's store can be cleared", async () => {

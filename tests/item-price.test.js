@@ -53,14 +53,15 @@ test("the total is the unit price times the quantity", () => {
 });
 
 test("the list shows the unit price and the history shows the total", async () => {
-  const { document } = await loadApp();
-  document.querySelector("#item-price").value = "1.25";
-  addItemViaForm(document, "Milk", "4");
+  const app = await loadApp();
+  app.document.querySelector("#item-price").value = "1.25";
+  addItemViaForm(app.document, "Milk", "4");
 
-  assert.deepEqual(priceTexts(document), ["$1.25 each"]);
-  assert.equal(document.querySelector("#shopping-list .total"), null);
+  assert.deepEqual(priceTexts(app.document), ["$1.25 each"]);
+  assert.equal(app.document.querySelector("#shopping-list .total"), null);
 
-  document.querySelector("#shopping-list input[type='checkbox']").click();
+  app.document.querySelector("#shopping-list input[type='checkbox']").click();
+  const { document } = await app.open("history");
   const cells = () => [...document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
   assert.equal(cells()[6], "$5.00");
   assert.equal(cells().includes("$1.25"), false);

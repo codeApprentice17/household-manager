@@ -11,7 +11,7 @@ const HISTORY = [
 ];
 
 function load() {
-  return loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(HISTORY) } });
+  return loadApp({ page: "history", storage: { [HISTORY_KEY]: JSON.stringify(HISTORY) } });
 }
 
 function names(document) {

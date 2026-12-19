@@ -401,3 +401,78 @@ button {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Bottom toolbar, fixed like a native app's tab bar and clear of the home indicator */
+body {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.tab-bar {
+  position: fixed;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: white;
+  border-top: 1px solid #ddd;
+}
+
+.tab-bar a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  max-width: 10rem;
+  min-height: 3.5rem;
+  padding: 0.4rem;
+  color: #666;
+  font-size: 0.8rem;
+  text-decoration: none;
+}
+
+.tab-bar a[aria-current="page"] {
+  color: #1c5cab;
+  font-weight: bold;
+}
+
+.tab-bar svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The history table is wider than a phone, so it scrolls sideways on its own */
+.table-scroll {
+  overflow-x: auto;
+}
+
+@media (max-width: 36rem) {
+  body {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    padding-top: 0.5rem;
+  }
+
+  .container {
+    padding: 1rem;
+  }
+
+  #shopping-list li {
+    flex-wrap: wrap;
+  }
+
+  #shopping-list li .item-content {
+    flex-wrap: wrap;
+  }
+
+  .bar-chart li {
+    grid-template-columns: 7rem 1fr 4.5rem;
+  }
+}

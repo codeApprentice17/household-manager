@@ -1,6 +1,7 @@
 import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes } from "./common.js";
 import { setUpSidebar } from "./sidebar.js";
+import { readPurchases, describeImport } from "./import.js";
 
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
@@ -158,6 +159,38 @@ for (const heading of sortHeadings) {
     renderHistory();
   });
 }
+
+const importButton = document.querySelector("#import-button");
+const importFile = document.querySelector("#import-file");
+const importStatus = document.querySelector("#import-status");
+
+importButton.addEventListener("click", () => importFile.click());
+importFile.addEventListener("change", async () => {
+  const file = importFile.files[0];
+  if (!file) {
+    return;
+  }
+  importStatus.textContent = "";
+  try {
+    const text = await file.text();
+    // Read again so that nothing saved meanwhile is overwritten
+    history = loadList(HISTORY_KEY);
+    const result = readPurchases(text, history);
+    const summary = describeImport(result);
+    if (result.entries.length === 0) {
+      importStatus.textContent = summary;
+    } else if (window.confirm(summary)) {
+      history = [...result.entries, ...history];
+      saveHistory();
+      renderHistory();
+      importStatus.textContent = `Imported ${result.entries.length}.`;
+    }
+  } catch (error) {
+    importStatus.textContent = error.message;
+  }
+  // So that choosing the same file again is noticed
+  importFile.value = "";
+});
 
 // Another page or tab may have changed the history since this one read it
 function refresh() {

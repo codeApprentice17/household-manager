@@ -35,6 +35,11 @@
     </aside>
     <main class="container">
         <h1 id="history-heading">Purchase History</h1>
+      <div class="import">
+        <button id="import-button" type="button">Import CSV</button>
+        <input id="import-file" type="file" accept=".csv,text/csv" hidden>
+        <p id="import-status" role="status"></p>
+      </div>
       <div class="table-scroll">
       <table id="history-table" aria-labelledby="history-heading">
         <thead>

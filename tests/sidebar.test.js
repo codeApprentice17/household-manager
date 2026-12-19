@@ -12,7 +12,7 @@ for (const page of ["history", "spending"]) {
 
     assert.equal(panel.hidden, false);
     assert.ok(panel.querySelector("input[type='checkbox']"), "the filters are inside the sidebar");
-    assert.equal(document.querySelector("main input"), null);
+    assert.equal(document.querySelector("main input:not([type='file'])"), null);
     assert.equal(panel.nextElementSibling, document.querySelector("main"));
   });
 }

@@ -781,3 +781,16 @@ body.signed-out {
 #sign-out[hidden] {
   display: none;
 }
+
+.import {
+  margin-bottom: 0.75rem;
+}
+
+#import-status {
+  margin: 0.4rem 0 0;
+  white-space: pre-line;
+}
+
+#import-status:empty {
+  display: none;
+}

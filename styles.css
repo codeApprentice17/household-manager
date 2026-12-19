@@ -25,11 +25,13 @@ h1 {
 
 .form-row {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
 input[type="text"] {
-  flex: 1;
+  flex: 1 0 100%;
   min-width: 0;
   padding: 0.6rem;
   font: inherit;
@@ -39,6 +41,16 @@ input[type="number"] {
   width: 4rem;
   padding: 0.6rem;
   font: inherit;
+}
+
+.price-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#item-price {
+  width: 6rem;
 }
 
 select {
@@ -53,6 +65,7 @@ button {
 }
 
 #delete-all {
+  margin-top: 0.75rem;
   margin-bottom: 1rem;
 }
 
@@ -113,7 +126,8 @@ button {
 }
 
 #shopping-list li .quantity,
-#shopping-list li .store {
+#shopping-list li .store,
+#shopping-list li .price {
   color: #555;
   font-size: 0.9em;
   white-space: nowrap;

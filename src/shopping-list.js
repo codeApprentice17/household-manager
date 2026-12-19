@@ -1,6 +1,6 @@
 export const VALID_STORES = ["Costco", "Aldi", "Walmart"];
 
-export function createItem(text, quantity = 1, store = "", id = crypto.randomUUID()) {
+export function createItem(text, quantity = 1, store = "", id = crypto.randomUUID(), price = "") {
   const name = text.trim();
   const qty = Number(quantity);
 
@@ -16,7 +16,18 @@ export function createItem(text, quantity = 1, store = "", id = crypto.randomUUI
     throw new Error("Store must be one of: Costco, Aldi, Walmart.");
   }
 
-  return { id, name, completed: false, quantity: qty, store };
+  const item = { id, name, completed: false, quantity: qty, store };
+  const priceText = String(price).trim();
+
+  // Price is optional; items without one have no price property
+  if (priceText) {
+    if (!/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(priceText)) {
+      throw new Error("Price must be zero or more, with at most two decimal places.");
+    }
+    item.price = Number(priceText);
+  }
+
+  return item;
 }
 
 export function toggleItem(items, id) {

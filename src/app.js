@@ -5,6 +5,7 @@ const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
 const quantityInput = document.querySelector("#item-quantity");
 const storeSelect = document.querySelector("#item-store");
+const priceInput = document.querySelector("#item-price");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const deleteAllButton = document.querySelector("#delete-all");
@@ -22,6 +23,13 @@ let items = loadItems();
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+
+function createPriceElement(price) {
+  const element = document.createElement("span");
+  element.classList.add("price");
+  element.textContent = `$${price.toFixed(2)}`;
+  return element;
 }
 
 function render() {
@@ -98,6 +106,9 @@ function render() {
       storeSpan.textContent = item.store ?? "";
 
       content.append(name, quantity, storeSpan);
+      if (typeof item.price === "number") {
+        content.append(createPriceElement(item.price));
+      }
       row.append(checkbox, content);
 
       const deleteButton = document.createElement("button");
@@ -152,6 +163,9 @@ function render() {
       storeSpan.textContent = "";
 
       content.append(name, quantity, storeSpan);
+      if (typeof item.price === "number") {
+        content.append(createPriceElement(item.price));
+      }
       row.append(checkbox, content);
 
       const deleteButton = document.createElement("button");
@@ -174,11 +188,12 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   try {
-    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value)];
+    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value)];
     saveItems();
     input.value = "";
     quantityInput.value = "1";
     storeSelect.value = "";
+    priceInput.value = "";
     render();
     input.focus();
   } catch {

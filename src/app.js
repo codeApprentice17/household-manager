@@ -27,6 +27,7 @@ function loadList(key) {
 let items = loadList(STORAGE_KEY);
 let history = loadList(HISTORY_KEY);
 let editingId = null;
+let editingItemId = null;
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -87,9 +88,16 @@ function closeEditor(id) {
   historyList.querySelector(`[data-id="${id}"] button`)?.focus();
 }
 
-function createEditForm(entry) {
+function closeItemEditor(id) {
+  editingItemId = null;
+  render();
+  list.querySelector(`[data-id="${id}"] button`)?.focus();
+}
+
+// Calls onSave with the validated details; entries with a purchase date can edit it too
+function createEditForm(entry, { onSave, onCancel }) {
   const editForm = document.createElement("form");
-  editForm.classList.add("history-form");
+  editForm.classList.add("edit-form");
 
   const storeControl = document.createElement("select");
   for (const [value, text] of [["", "No store"], ...VALID_STORES.map((store) => [store, store])]) {
@@ -99,7 +107,7 @@ function createEditForm(entry) {
     storeControl.append(option);
   }
 
-  const originalDate = toLocalInputValue(entry.purchasedAt);
+  const originalDate = entry.purchasedAt ? toLocalInputValue(entry.purchasedAt) : null;
 
   const save = document.createElement("button");
   save.type = "submit";
@@ -110,11 +118,12 @@ function createEditForm(entry) {
     createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
     createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
     createField("Store", storeControl, "store", entry.store ?? ""),
-    createField("Price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? ""),
-    createField("Purchased", createInput("datetime-local", { required: true }), "purchasedAt", originalDate),
-    save,
-    createButton("Cancel", "Cancel editing", () => closeEditor(entry.id))
+    createField("Price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? "")
   );
+  if (originalDate) {
+    editForm.append(createField("Purchased", createInput("datetime-local", { required: true }), "purchasedAt", originalDate));
+  }
+  editForm.append(save, createButton("Cancel", "Cancel editing", onCancel));
 
   editForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -123,14 +132,15 @@ function createEditForm(entry) {
     );
 
     try {
-      const { completed, ...details } = createItem(values.name, values.quantity, values.store, entry.id, values.price, values.brand);
-      // Keep the exact original timestamp unless the date was changed
-      const purchasedAt = values.purchasedAt === originalDate
-        ? entry.purchasedAt
-        : new Date(values.purchasedAt).toISOString();
-      history = history.map((other) => (other.id === entry.id ? { ...details, purchasedAt } : other));
-      saveHistory();
-      closeEditor(entry.id);
+      const details = createItem(values.name, values.quantity, values.store, entry.id, values.price, values.brand);
+      if (originalDate) {
+        delete details.completed;
+        // Keep the exact original timestamp unless the date was changed
+        details.purchasedAt = values.purchasedAt === originalDate
+          ? entry.purchasedAt
+          : new Date(values.purchasedAt).toISOString();
+      }
+      onSave(details);
     } catch {
       editForm.querySelector("input").focus();
     }
@@ -223,7 +233,14 @@ function renderHistory() {
       // The editor spans the whole table width
       const cell = document.createElement("td");
       cell.colSpan = historyTable.querySelectorAll("thead th").length;
-      cell.append(createEditForm(entry));
+      cell.append(createEditForm(entry, {
+        onSave: (details) => {
+          history = history.map((other) => (other.id === entry.id ? details : other));
+          saveHistory();
+          closeEditor(entry.id);
+        },
+        onCancel: () => closeEditor(entry.id)
+      }));
       row.append(cell);
       historyList.append(row);
       continue;
@@ -272,165 +289,98 @@ function renderHistory() {
   }
 }
 
+function createItemRow(item) {
+  const row = document.createElement("li");
+  row.dataset.id = item.id;
+
+  if (item.id === editingItemId) {
+    row.append(createEditForm(item, {
+      onSave: (details) => {
+        items = items.map((other) => (other.id === item.id ? details : other));
+        saveItems();
+        closeItemEditor(item.id);
+      },
+      onCancel: () => closeItemEditor(item.id)
+    }));
+    return row;
+  }
+
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = item.completed;
+  checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
+  checkbox.addEventListener("change", () => {
+    items = toggleItem(items, item.id);
+    moveCompletedToHistory();
+    render();
+    renderHistory();
+  });
+
+  const content = document.createElement("span");
+  content.classList.add("item-content");
+
+  const addText = (className, text) => {
+    const element = document.createElement("span");
+    element.classList.add(className);
+    element.textContent = text;
+    content.append(element);
+  };
+
+  addText("item-name", item.name);
+  if (item.brand) {
+    addText("brand", item.brand);
+  }
+  addText("quantity", `Qty: ${item.quantity ?? 1}`);
+  addText("store", item.store ?? "");
+  if (typeof item.price === "number") {
+    content.append(createPriceElement(item.price));
+  }
+
+  const editButton = createButton("Edit", `Edit ${item.name}`, () => {
+    editingItemId = item.id;
+    render();
+    list.querySelector("form input")?.focus();
+  });
+
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.textContent = `Delete ${item.name}`;
+  deleteButton.classList.add("delete-button");
+  deleteButton.addEventListener("click", () => {
+    items = items.filter((other) => other.id !== item.id);
+    saveItems();
+    render();
+  });
+
+  editButton.classList.add("edit-button");
+
+  row.append(checkbox, content, editButton, deleteButton);
+  return row;
+}
+
 function render() {
+  // Reuse an open editor so that redrawing the list does not discard typing
+  const openRow = list.querySelector("form")?.parentElement;
   list.replaceChildren();
   emptyMessage.hidden = items.length > 0;
 
-  // Group items by store
-  const itemsByStore = new Map();
-  const noStoreItems = [];
-
-  for (const item of items) {
-    if (!item.store) {
-      noStoreItems.push(item);
-    } else {
-      if (!itemsByStore.has(item.store)) {
-        itemsByStore.set(item.store, []);
-      }
-      itemsByStore.get(item.store).push(item);
-    }
-  }
-
-  // Sort items within each store alphabetically (case-insensitive)
-  for (const [store, storeItems] of itemsByStore) {
-    storeItems.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
-  }
-  noStoreItems.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
-
-  // Render sections in store order (Costco, Aldi, Walmart), then "No store"
-  for (const store of VALID_STORES) {
-    const storeItems = itemsByStore.get(store);
-    if (!storeItems || storeItems.length === 0) {
+  // Store sections in store order, then "No store"
+  for (const store of [...VALID_STORES, ""]) {
+    const storeItems = items
+      .filter((item) => (item.store || "") === store)
+      .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    if (storeItems.length === 0) {
       continue;
     }
 
-    // Create section heading
     const heading = document.createElement("li");
     heading.classList.add("section-heading");
-    heading.textContent = store;
+    heading.textContent = store || "No store";
     list.append(heading);
 
-    // Render items for this store
     for (const item of storeItems) {
-      const row = document.createElement("li");
-      row.classList.toggle("completed", item.completed);
-
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = item.completed;
-      checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
-      checkbox.addEventListener("change", () => {
-        items = toggleItem(items, item.id);
-        moveCompletedToHistory();
-        render();
-        renderHistory();
-      });
-
-      const content = document.createElement("span");
-      content.classList.add("item-content");
-      
-      const name = document.createElement("span");
-      name.textContent = item.name;
-      name.classList.add("item-name");
-
-      const quantity = document.createElement("span");
-      quantity.classList.add("quantity");
-      quantity.textContent = `Qty: ${item.quantity ?? 1}`;
-
-      const storeSpan = document.createElement("span");
-      storeSpan.classList.add("store");
-      storeSpan.textContent = item.store ?? "";
-
-      content.append(name);
-      if (item.brand) {
-        const brand = document.createElement("span");
-        brand.classList.add("brand");
-        brand.textContent = item.brand;
-        content.append(brand);
-      }
-      content.append(quantity, storeSpan);
-      if (typeof item.price === "number") {
-        content.append(createPriceElement(item.price));
-      }
-      row.append(checkbox, content);
-
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = `Delete ${item.name}`;
-      deleteButton.classList.add("delete-button");
-      deleteButton.addEventListener("click", () => {
-        items = items.filter(i => i.id !== item.id);
-        saveItems();
-        render();
-      });
-
-      row.append(deleteButton);
-      list.append(row);
-    }
-  }
-
-  // Render "No store" section if there are items without a store
-  if (noStoreItems.length > 0) {
-    const heading = document.createElement("li");
-    heading.classList.add("section-heading");
-    heading.textContent = "No store";
-    list.append(heading);
-
-    for (const item of noStoreItems) {
-      const row = document.createElement("li");
-      row.classList.toggle("completed", item.completed);
-
-      const checkbox = document.createElement("input");
-      checkbox.type = "checkbox";
-      checkbox.checked = item.completed;
-      checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
-      checkbox.addEventListener("change", () => {
-        items = toggleItem(items, item.id);
-        moveCompletedToHistory();
-        render();
-        renderHistory();
-      });
-
-      const content = document.createElement("span");
-      content.classList.add("item-content");
-      
-      const name = document.createElement("span");
-      name.textContent = item.name;
-      name.classList.add("item-name");
-
-      const quantity = document.createElement("span");
-      quantity.classList.add("quantity");
-      quantity.textContent = `Qty: ${item.quantity ?? 1}`;
-
-      const storeSpan = document.createElement("span");
-      storeSpan.classList.add("store");
-      storeSpan.textContent = "";
-
-      content.append(name);
-      if (item.brand) {
-        const brand = document.createElement("span");
-        brand.classList.add("brand");
-        brand.textContent = item.brand;
-        content.append(brand);
-      }
-      content.append(quantity, storeSpan);
-      if (typeof item.price === "number") {
-        content.append(createPriceElement(item.price));
-      }
-      row.append(checkbox, content);
-
-      const deleteButton = document.createElement("button");
-      deleteButton.type = "button";
-      deleteButton.textContent = `Delete ${item.name}`;
-      deleteButton.classList.add("delete-button");
-      deleteButton.addEventListener("click", () => {
-        items = items.filter(i => i.id !== item.id);
-        saveItems();
-        render();
-      });
-
-      row.append(deleteButton);
-      list.append(row);
+      const reuse = item.id === editingItemId && openRow?.dataset.id === item.id;
+      list.append(reuse ? openRow : createItemRow(item));
     }
   }
 }

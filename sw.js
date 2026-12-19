@@ -47,6 +47,7 @@ const FILES = [
   "src/ui/dom.js",
   "src/ui/edit-form.js",
   "src/ui/facts-panel.js",
+  "src/ui/nav.js",
   "src/ui/save-file.js",
   "src/ui/sidebar.js",
   // The sign-in and database library, so the installed app still starts offline

@@ -9,6 +9,7 @@ const PAGES = {
   list: { html: "index.html", script: "pages/list-page.js" },
   pantry: { html: "pantry.html", script: "pages/pantry-page.js" },
   recipes: { html: "recipes.html", script: "pages/recipes-page.js" },
+  account: { html: "account.html" },
   shared: { html: "shared.html", script: "pages/shared-page.js" },
   history: { html: "history.html", script: "pages/history-page.js" },
   spending: { html: "spending.html", script: "pages/spending-page.js" }
@@ -56,7 +57,11 @@ export async function loadApp({ page = "list", storage = {}, confirmResult = tru
   }
 
   loadCount += 1;
-  await import(`${pathToFileURL(path.join(ROOT, "src", script)).href}?load=${loadCount}`);
+  // The toolbar first, as on the pages that have one
+  const scripts = [...(window.document.querySelector("nav.tab-bar") ? ["ui/nav.js"] : []), ...(script ? [script] : [])];
+  for (const file of scripts) {
+    await import(`${pathToFileURL(path.join(ROOT, "src", file)).href}?load=${loadCount}`);
+  }
 
   return {
     window,

@@ -40,3 +40,5 @@ npm test
 ```
 
 Tests use Node's built-in test runner, with jsdom standing in for the browser. ESLint checks the code (`eslint.config.js`). GitHub Actions runs both on every pull request and on pushes to `develop` and `main` (see `.github/workflows/ci.yml`). Merges to `develop` are then deployed to a temporary test link, and merges to `main` to the live app; the one-time setup is in [SETUP.md](SETUP.md).
+
+Before changing the code, read [DEVELOPMENT.md](DEVELOPMENT.md).

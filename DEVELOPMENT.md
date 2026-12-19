@@ -1,0 +1,98 @@
+# Development guide
+
+How features in this app have been designed, built, checked and released. It is for people and coding
+agents alike. [CLAUDE.md](CLAUDE.md) holds the branch and release rules; this explains how to do the work
+well inside them. [README.md](README.md) covers running the app and its layout, and [SETUP.md](SETUP.md)
+covers Firebase and deployment.
+
+## 1. Understand the request
+
+- Read the code the request touches before answering or changing anything. Say what the app does today
+  ("the pantry name box has no autocomplete yet") before saying what you will add.
+- A small, clear request: build it.
+- A feature with real choices (a new page, new saved data, renaming a tab): propose it first and wait.
+  Give the design briefly, then the choices you made that the owner might change, then the limits.
+  Cash flow and meal planning were both agreed this way.
+- When asked for ideas, rank them by use to the person, check that each gap really exists, and say which
+  you would do first. Drop what the owner turns down.
+- Stay within what was asked. Offer extras in a sentence instead of building them.
+- The owner does not want security reviews of this project.
+
+## 2. Build it
+
+- Work on a `feature/...` branch off an up-to-date `develop`. One feature to a branch.
+- Plain HTML, CSS and JavaScript modules. No build step, no framework, and no new dependency without asking.
+- Put code where its kind already lives: rules and calculations in `src/data/`, page behaviour in
+  `src/pages/`, shared controls in `src/ui/`, sign-in and sync in `src/cloud/`.
+- Reuse before writing: `ui/dom.js`, `ui/autocomplete.js`, `ui/barcode.js`, `data/format.js`,
+  `data/storage.js`. Storage keys go in `data/keys.js`, and renaming one loses saved data.
+- Calculations take today's date and the lists as arguments, so they can be tested without a page.
+- Calendar days, such as an expiry or pay date, are `YYYY-MM-DD` strings; moments are ISO timestamps.
+  Money is added up in cents.
+- Match the surrounding style. Comments say why, in plain words.
+- Messages to the user say what happened and what to do. Nothing relies on color alone.
+- Think about a phone first. Most use is on one.
+
+### Checklists
+
+A new page:
+- Copy the `<head>` of an existing page. Add the `<nav class="tab-bar">`, and if it shares a tab, the
+  `<nav class="section-nav">`. `ui/nav.js` fills both.
+- Add it to `PAGES` in `tests/helpers.js` and `tests/pwa.test.js`, and to `tests/navigation.test.js`.
+
+Any new file:
+- Add it to `FILES` in `sw.js` (a test fails otherwise). Bump `CACHE` when saved files change.
+- A new stylesheet in `styles/` is imported in `styles.css`, before `navigation.css` and `responsive.css`.
+
+A new synced list:
+- A key in `data/keys.js`, an entry in `LISTS` in `cloud/sync.js`, and the collection name in
+  `firestore.rules` so household members can use it.
+- Update what the app says households share (`cloud/household.js` and `SETUP.md`).
+- Entries need an `id`. Leave out empty fields.
+- Older copies of the app and the live app share the database. Give new kinds of record a new list
+  rather than adding them to one that older code would misread. Repeating income is kept apart from
+  recurring purchases for this reason: the old app would have charged a paycheck as an expense.
+
+## 3. Check it
+
+- Add tests with the change: the rules in `src/data/` directly, and the page through `loadApp` in
+  `tests/helpers.js`.
+- `npm run lint` and `npm test` must both pass. For date logic, also run
+  `TZ=Pacific/Auckland npm test`.
+- Look at the page in a real browser at phone width (375px) and at desktop width. Check for sideways
+  scrolling, clipped labels and boxes too small for their contents. Tests do not catch these.
+- Put any test data back the way it was afterwards.
+- For a refactor, compare the pages' appearance before and after, not only the tests.
+- When something fails, find the cause before changing things, and test the explanation. A sign-in that
+  "rejected the password" turned out to be the API key refusing the test link's address.
+
+## 4. Hand it over
+
+- Let the owner try it on their machine (`python3 -m http.server 8000`, then a hard reload) before
+  committing. `localhost` uses the live data, so say so.
+- Say what changed, how to try it, what you checked and **what you could not check** (camera scanning,
+  real emails, syncing between devices, offline use). Never report something as working that was not run.
+- After approval: commit with a message that says what the change does, push, and give the pull request
+  link and a short description.
+
+## 5. Release
+
+1. Pull request into `develop`; merge once `Tests` passes. That publishes the test link.
+2. Fast-forward local `develop`, confirm it has everything from the branch, then delete the branch here
+   and on origin.
+3. Check the workflow run succeeded and the test link serves the change.
+4. Only when the owner asks: pull request from `develop` into `main`, merged with a merge commit.
+   Check first what it will carry, especially changes to `firestore.rules`.
+5. Check the live run succeeded and that the live files match `main`.
+
+If a branch holds many small step commits, such as a refactor, squash it when merging into `develop`.
+
+## Things that catch people out
+
+- The test link and `localhost` use the **live** accounts and database.
+- Database rules deploy only from `main`. Until then, household members cannot use a new list on the
+  test link.
+- The Firebase API key accepts only listed web addresses, set in Google Cloud. A new address (another
+  test link, a new domain) has to be added there, or sign-in fails. That is the owner's setting to change.
+- The app keeps a copy for offline use. After a release, reload once or twice.
+- Some embedded browsers cannot register a service worker, so test offline use in a normal one.

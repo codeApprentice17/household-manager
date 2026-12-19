@@ -19,7 +19,7 @@ npx firebase-tools login
 ```
 
 ```bash
-npx firebase-tools deploy --project YOUR_PROJECT_ID
+npx firebase-tools deploy
 ```
 
 This uploads the security rules and the app. The app is then at `https://YOUR_PROJECT_ID.web.app`.

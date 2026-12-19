@@ -1,8 +1,5 @@
-// Sign-in gate and syncing. Does nothing until a Firebase project is set in firebase-config.js.
-import { firebaseConfig } from "./firebase-config.js";
+// Sign-in gate and syncing, for whatever backend it is given
 import { LISTS, OWNER_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
-
-const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 
 function element(tag, properties = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties);
@@ -110,45 +107,5 @@ export function startCloud(backend) {
         window.dispatchEvent(new window.Event("storage"));
       })
     );
-  });
-}
-
-async function firebaseBackend(config) {
-  const [app, auth, store] = await Promise.all(["app", "auth", "firestore"].map((part) => import(`${SDK}firebase-${part}.js`)));
-  const firebase = app.initializeApp(config);
-  const session = auth.getAuth(firebase);
-  const database = store.getFirestore(firebase);
-  const collection = (userId, name) => store.collection(database, "users", userId, name);
-
-  return {
-    onUser: (callback) => auth.onAuthStateChanged(session, callback),
-    signIn: (email, password) => auth.signInWithEmailAndPassword(session, email, password),
-    signOut: () => auth.signOut(session),
-    watch: (userId, name, callback) =>
-      store.onSnapshot(
-        collection(userId, name),
-        { includeMetadataChanges: true },
-        (snapshot) => {
-          // A cached snapshot can be empty or partial, and must not replace what is on the device
-          if (!snapshot.metadata.fromCache) {
-            callback(snapshot.docs.map((doc) => doc.data()));
-          }
-        },
-        (error) => console.warn("Could not read from the cloud:", error)
-      ),
-    write: (userId, name, id, entry) => {
-      const reference = store.doc(collection(userId, name), id);
-      return entry ? store.setDoc(reference, entry) : store.deleteDoc(reference);
-    }
-  };
-}
-
-if (firebaseConfig) {
-  firebaseBackend(firebaseConfig).then(startCloud, (error) => {
-    console.warn("Cloud sync is unavailable:", error);
-    // Without the library a new device cannot sign in; a signed-in one keeps working from its own copy
-    if (!localStorage.getItem(OWNER_KEY)) {
-      document.querySelector("main").replaceChildren("Connect to the internet and reload to sign in.");
-    }
   });
 }

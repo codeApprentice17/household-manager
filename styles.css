@@ -447,7 +447,7 @@ body {
   text-decoration: none;
 }
 
-.tab-bar a[aria-current="page"] {
+.tab-bar a[aria-current] {
   color: #1c5cab;
   font-weight: bold;
 }
@@ -1189,6 +1189,16 @@ body:not(.signed-out) #verify-panel {
 
 .recipe-actions button {
   min-height: 2.75rem;
+}
+
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: 0.5rem;
+  color: #1c5cab;
+  font-weight: bold;
+  text-decoration: none;
 }
 
 .scan-button {

@@ -2,7 +2,7 @@
   "firestore": { "rules": "firestore.rules" },
   "hosting": {
     "public": ".",
-    "ignore": ["**/.*", "**/.*/**", "**/node_modules/**", "tests/**", "**/*.md", "package*.json", "opencode.json", "firebase.json", "firestore.rules"],
+    "ignore": ["**/.*", "**/.*/**", "**/node_modules/**", "tests/**", "**/*.md", "package*.json", "eslint.config.js", "opencode.json", "firebase.json", "firestore.rules"],
     "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
   }
 }

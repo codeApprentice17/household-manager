@@ -1,4 +1,4 @@
-import { filterHistory, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
+import { filterHistory, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "./spending.js";
 import { setUpSidebar } from "./sidebar.js";
 import { loadList, saveList } from "./common.js";

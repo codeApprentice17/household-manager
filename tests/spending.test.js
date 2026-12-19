@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { budgetStatus } from "../src/budgets.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../src/spending.js";
-import { loadApp } from "./helpers.js";
 
 const HISTORY_KEY = "shopping-list-history";
 

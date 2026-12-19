@@ -7,6 +7,7 @@ const quantityInput = document.querySelector("#item-quantity");
 const storeSelect = document.querySelector("#item-store");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
+const deleteAllButton = document.querySelector("#delete-all");
 
 function loadItems() {
   try {
@@ -26,6 +27,11 @@ function saveItems() {
 function render() {
   list.replaceChildren();
   emptyMessage.hidden = items.length > 0;
+
+  // Update delete all button state
+  if (deleteAllButton) {
+    deleteAllButton.disabled = items.length === 0;
+  }
 
   // Group items by store
   const itemsByStore = new Map();
@@ -93,6 +99,18 @@ function render() {
 
       content.append(name, quantity, storeSpan);
       row.append(checkbox, content);
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = `Delete ${item.name}`;
+      deleteButton.classList.add("delete-button");
+      deleteButton.addEventListener("click", () => {
+        items = items.filter(i => i.id !== item.id);
+        saveItems();
+        render();
+      });
+
+      row.append(deleteButton);
       list.append(row);
     }
   }
@@ -135,6 +153,18 @@ function render() {
 
       content.append(name, quantity, storeSpan);
       row.append(checkbox, content);
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.textContent = `Delete ${item.name}`;
+      deleteButton.classList.add("delete-button");
+      deleteButton.addEventListener("click", () => {
+        items = items.filter(i => i.id !== item.id);
+        saveItems();
+        render();
+      });
+
+      row.append(deleteButton);
       list.append(row);
     }
   }
@@ -155,5 +185,13 @@ form.addEventListener("submit", (event) => {
     input.focus();
   }
 });
+
+if (deleteAllButton) {
+  deleteAllButton.addEventListener("click", () => {
+    items = [];
+    saveItems();
+    render();
+  });
+}
 
 render();

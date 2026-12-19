@@ -10,22 +10,10 @@ function element(tag, properties = {}, ...children) {
 
 // "actions" are what the buttons do; "show" redraws the panel for what was looked up
 export function createHouseholdPanel(actions) {
-  const toggle = element("button", { id: "household-toggle", type: "button", hidden: true }, "Household");
   const content = element("div", { id: "household-content" });
   const message = element("p", { id: "household-message" });
   message.setAttribute("role", "status");
   const panel = element("section", { id: "household-panel", hidden: true }, element("h2", {}, "Household"), content, message);
-  toggle.setAttribute("aria-controls", "household-panel");
-  toggle.setAttribute("aria-expanded", "false");
-
-  toggle.addEventListener("click", () => {
-    panel.hidden = !panel.hidden;
-    toggle.setAttribute("aria-expanded", String(!panel.hidden));
-    if (!panel.hidden) {
-      message.textContent = "";
-      actions.reload();
-    }
-  });
 
   async function run(action) {
     message.textContent = "";
@@ -64,15 +52,13 @@ export function createHouseholdPanel(actions) {
         await actions.setMembers([...members, invited]);
         typed = "";
         input.value = "";
-        message.textContent = `Invited ${invited}. No email is sent: ask them to sign in with that address, open Household and choose Join.`;
+        message.textContent = `Invited ${invited}. No email is sent: ask them to sign in with that address, open Account and choose Join.`;
       });
     });
     return form;
   }
 
   function show(email, { joined, invitations, members }) {
-    toggle.textContent = !joined && invitations.length > 0 ? `Household (${invitations.length} invitation${invitations.length === 1 ? "" : "s"})` : "Household";
-
     if (joined) {
       content.replaceChildren(
         element("p", {}, `You are sharing ${joined.owner}'s household. What you see here is shared with everyone in it.`),
@@ -130,16 +116,13 @@ export function createHouseholdPanel(actions) {
   }
 
   return {
-    toggle,
     panel,
     show,
     fail(text) {
       message.textContent = text;
     },
     reset() {
-      toggle.hidden = true;
       panel.hidden = true;
-      toggle.setAttribute("aria-expanded", "false");
       content.replaceChildren();
       message.textContent = "";
       typed = "";

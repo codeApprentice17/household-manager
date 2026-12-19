@@ -11,7 +11,9 @@ const unverified = { ...verified, emailVerified: false };
 
 // A page with the given stored data, and a stand-in for Firebase
 async function setUp(stored = {}) {
-  const { window } = new JSDOM("<body><main></main></body>", { url: "http://localhost/" });
+  // As on the Account page, which holds the household and profile
+  const page = '<body><main><a class="account-link" href="account.html">Account</a><div id="account"></div></main></body>';
+  const { window } = new JSDOM(page, { url: "http://localhost/" });
   for (const [key, value] of Object.entries(stored)) {
     window.localStorage.setItem(key, JSON.stringify(value));
   }
@@ -45,6 +47,15 @@ async function setUp(stored = {}) {
     },
     sendVerification: async () => void (backend.emails += 1),
     refresh: async () => (backend.isVerified ? verified : unverified),
+    names: [],
+    updateName: async (name) => void backend.names.push(name),
+    passwords: [],
+    changePassword: async (current, next) => {
+      if (current !== "test-password") {
+        throw Object.assign(new Error("wrong"), { code: "auth/invalid-credential" });
+      }
+      backend.passwords.push(next);
+    },
     household: { joined: null, invitations: [], members: [] },
     getHousehold: async () => structuredClone(backend.household),
     setMembers: async (user, members) => void (backend.household.members = members),
@@ -201,7 +212,7 @@ test("an email that already has an account is explained", async () => {
 
 const invitation = { id: "owner-9", owner: "owner@example.test" };
 const click = async (document, label) => {
-  [...document.querySelectorAll("#household-panel button, #household-toggle")].find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label).click();
+  [...document.querySelectorAll("#household-panel button")].find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label).click();
   await tick();
 };
 
@@ -209,9 +220,6 @@ test("inviting and removing people updates the household", async () => {
   const { window, document, backend } = await setUp();
   backend.setUser(verified);
   await tick();
-  document.querySelector("#household-toggle").click();
-  await tick();
-
   document.querySelector("#household-email").value = " Sam@Example.test ";
   document.querySelector("#household-invite").dispatchEvent(new window.Event("submit", { cancelable: true }));
   await tick();
@@ -228,7 +236,7 @@ test("joining a household switches to its lists without copying your own into it
   backend.household.invitations = [invitation];
   backend.setUser(verified);
   await tick();
-  assert.equal(document.querySelector("#household-toggle").textContent, "Household (1 invitation)");
+  assert.equal(document.querySelector(".account-link").textContent, "Account (1 invitation)");
   assert.equal(backend.watched.items, "user-1");
 
   await click(document, "Join owner@example.test's household");
@@ -274,4 +282,41 @@ test("due charges wait for the server's copy of every list", async () => {
   await tick();
   assert.deepEqual(list(HISTORY), []);
   assert.deepEqual(list("shopping-list-recurring"), []);
+});
+
+test("the account page shows who is signed in and saves a display name", async () => {
+  const { window, document, backend } = await setUp();
+  backend.setUser({ ...verified, displayName: "Sam" });
+  await tick();
+  assert.equal(document.querySelector("#profile-email").textContent, "Signed in as a@example.test");
+  assert.equal(document.querySelector("#profile-name").value, "Sam");
+
+  document.querySelector("#profile-name").value = " Alex ";
+  document.querySelector("#profile-name-form").dispatchEvent(new window.Event("submit", { cancelable: true }));
+  await tick();
+  assert.deepEqual(backend.names, ["Alex"]);
+
+  backend.setUser(null);
+  assert.equal(document.querySelector("#profile-panel").hidden, true);
+  assert.equal(document.querySelector("#profile-name").value, "");
+});
+
+test("changing the password needs the current one and a matching new one", async () => {
+  const { window, document, backend } = await setUp();
+  backend.setUser(verified);
+  await tick();
+  const change = async (current, next, repeat) => {
+    for (const [id, value] of Object.entries({ current, new: next, repeat })) {
+      document.querySelector(`#password-${id}`).value = value;
+    }
+    document.querySelector("#password-form").dispatchEvent(new window.Event("submit", { cancelable: true }));
+    await tick();
+    return document.querySelector("#password-message").textContent;
+  };
+
+  assert.match(await change("test-password", "another-test-password", "different"), /do not match/);
+  assert.match(await change("wrong", "another-test-password", "another-test-password"), /current password is not right/);
+  assert.deepEqual(backend.passwords, []);
+  assert.equal(await change("test-password", "another-test-password", "another-test-password"), "Password changed.");
+  assert.deepEqual(backend.passwords, ["another-test-password"]);
 });

@@ -47,6 +47,13 @@ async function firebaseBackend(config) {
       return user;
     },
     signOut: () => auth.signOut(session),
+    updateName: (displayName) => auth.updateProfile(session.currentUser, { displayName }),
+    // Firebase wants the current password again before it will change it
+    changePassword: async (current, next) => {
+      const user = session.currentUser;
+      await auth.reauthenticateWithCredential(user, auth.EmailAuthProvider.credential(user.email, current));
+      await auth.updatePassword(user, next);
+    },
     getHousehold,
     setMembers: (user, members) => store.setDoc(householdDoc(user.uid), { owner: user.email, members }),
     join: (user, ownerId) => store.setDoc(choiceDoc(user.uid), { id: ownerId }),

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { loadApp, seedItems, makeItem, itemNames } from "./helpers.js";
 
 const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", history: "history.html", spending: "spending.html" };
@@ -43,4 +44,13 @@ test("a page picks up changes saved elsewhere when it is shown again", async () 
   app.window.dispatchEvent(new app.window.Event("pageshow"));
 
   assert.deepEqual(itemNames(app.document), ["Tea"]);
+});
+
+test("every page links to the account page, which has the toolbar with no tab marked", () => {
+  for (const file of Object.values(PAGES)) {
+    assert.match(readFileSync(new URL(`../${file}`, import.meta.url), "utf8"), /class="account-link" href="account\.html"/, file);
+  }
+  const account = readFileSync(new URL("../account.html", import.meta.url), "utf8");
+  assert.match(account, /<div id="account"><\/div>/);
+  assert.equal(account.match(/<nav class="tab-bar"[\s\S]*<\/nav>/)[0].includes("aria-current"), false);
 });

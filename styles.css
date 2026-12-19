@@ -779,7 +779,8 @@ body.signed-out {
 
 #sign-out {
   display: block;
-  margin-top: 1.5rem;
+  min-height: 2.75rem;
+  margin-top: 2rem;
 }
 
 #sign-out[hidden] {
@@ -825,12 +826,6 @@ body:not(.signed-out) #verify-panel {
   text-decoration: underline;
 }
 
-#household-toggle {
-  display: block;
-  margin-top: 1.5rem;
-}
-
-#household-toggle[hidden],
 #household-panel[hidden] {
   display: none;
 }
@@ -1311,6 +1306,49 @@ body:not(.signed-out) #verify-panel {
 
 #export-recipes[hidden] {
   display: none;
+}
+
+.account-link {
+  display: flex;
+  justify-content: flex-end;
+  width: fit-content;
+  margin: -0.75rem 0 0 auto;
+  padding: 0.5rem 0 0.5rem 0.5rem;
+  color: #1c5cab;
+  font-size: 0.9em;
+}
+
+#profile-panel {
+  overflow-wrap: anywhere;
+}
+
+#profile-panel[hidden] {
+  display: none;
+}
+
+#profile-panel form,
+#profile-panel label {
+  display: flex;
+  flex-direction: column;
+}
+
+#profile-panel form {
+  gap: 0.6rem;
+}
+
+#profile-panel input {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#profile-panel button {
+  min-height: 2.75rem;
+}
+
+#profile-panel form p {
+  margin: 0;
+  color: #555;
 }
 
 .scan-button {

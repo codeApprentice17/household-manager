@@ -1,6 +1,7 @@
 // Sign-in gate and syncing, for whatever backend it is given
 import { LISTS, OWNER_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
+import { createProfilePanel } from "./account.js";
 import { addDueCharges } from "./recurring.js";
 
 // Which account last used this device
@@ -221,7 +222,8 @@ export function startCloud(backend) {
     localStorage.setItem(ACCOUNT_KEY, account.uid);
     showGate(false);
     signOut.hidden = false;
-    household.toggle.hidden = false;
+    profile.show(account);
+    // The household is shown once it has been looked up
     window.dispatchEvent(new window.Event("storage"));
     flush();
     // Charges are worked out only from the server's latest copy, so that a device left behind
@@ -259,6 +261,10 @@ export function startCloud(backend) {
       }
       useSpace(info.joined?.id ?? user.uid);
       household.show(user.email, info);
+      household.panel.hidden = false;
+      // Every page says when an invitation is waiting on the Account page
+      const waiting = info.joined ? 0 : info.invitations.length;
+      announce(waiting);
     } catch (error) {
       console.warn("Could not look up the household:", error);
       if (asked !== turn) {
@@ -268,6 +274,7 @@ export function startCloud(backend) {
       if (!userId && !localStorage.getItem(OWNER_KEY)) {
         useSpace(user.uid);
       }
+      household.panel.hidden = false;
       household.fail("Could not load your household. Check your connection.");
     }
   }
@@ -281,7 +288,6 @@ export function startCloud(backend) {
   }
 
   const household = createHouseholdPanel({
-    reload: lookUp,
     setMembers: async (members) => {
       await backend.setMembers(account, members);
       await lookUp();
@@ -289,13 +295,24 @@ export function startCloud(backend) {
     join: (id) => change(() => backend.join(account, id)),
     leave: (id) => change(() => backend.leave(account, id))
   });
-  document.querySelector("main").append(household.toggle, household.panel, signOut);
+  const profile = createProfilePanel(backend);
+  // Only the Account page has somewhere to put these
+  document.querySelector("#account")?.append(profile.panel, household.panel, signOut);
+
+  function announce(invitations) {
+    const link = document.querySelector(".account-link");
+    if (link) {
+      link.textContent = invitations ? `Account (${invitations} invitation${invitations === 1 ? "" : "s"})` : "Account";
+    }
+  }
   window.addEventListener("online", lookUp);
 
   function handleUser(user) {
     turn += 1;
     stopSyncing();
     household.reset();
+    profile.reset();
+    announce(0);
     // Nothing is shown, uploaded or downloaded for an address that is not verified
     const unverified = Boolean(user) && !user.emailVerified;
     account = user && !unverified ? user : null;

@@ -7,44 +7,152 @@ function element(tag, properties = {}, ...children) {
   return node;
 }
 
-function createLoginForm(backend) {
+const AUTH_ERRORS = {
+  "auth/network-request-failed": "No connection. Connect to the internet and try again.",
+  "auth/email-already-in-use": "There is already an account for that email. Sign in instead.",
+  "auth/invalid-email": "That does not look like an email address.",
+  "auth/weak-password": "Choose a longer password, at least 6 characters.",
+  "auth/password-does-not-meet-requirements": "That password does not meet the requirements. Try a longer one.",
+  "auth/operation-not-allowed": "Creating accounts is turned off.",
+  "auth/admin-restricted-operation": "Creating accounts is turned off.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again."
+};
+
+// One form for both signing in and creating an account
+function createLoginForm(backend, afterSignUp) {
   const email = element("input", { id: "login-email", type: "email", autocomplete: "username", required: true });
-  const password = element("input", { id: "login-password", type: "password", autocomplete: "current-password", required: true });
+  const password = element("input", { id: "login-password", type: "password", required: true });
+  const repeat = element("input", { id: "login-repeat", type: "password", autocomplete: "new-password" });
+  const repeatLabel = element("label", {}, "Repeat password", repeat);
+  const heading = element("h1");
   const message = element("p", { id: "login-message" });
   message.setAttribute("role", "alert");
-  const button = element("button", { type: "submit" }, "Sign in");
+  const button = element("button", { type: "submit" });
+  const toggle = element("button", { id: "login-toggle", type: "button", className: "link-button" });
   const form = element(
     "form",
     { id: "login-form", className: "container" },
-    element("h1", {}, "Sign in"),
+    heading,
     element("label", {}, "Email", email),
     element("label", {}, "Password", password),
+    repeatLabel,
     button,
-    message
+    message,
+    toggle
   );
+
+  let creating = false;
+  function setMode(create) {
+    creating = create;
+    heading.textContent = create ? "Create account" : "Sign in";
+    button.textContent = create ? "Create account" : "Sign in";
+    toggle.textContent = create ? "I already have an account" : "Create an account";
+    password.autocomplete = create ? "new-password" : "current-password";
+    repeatLabel.hidden = !create;
+    repeat.required = create;
+    repeat.value = "";
+    message.textContent = "";
+  }
+  setMode(false);
+  toggle.addEventListener("click", () => setMode(!creating));
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     message.textContent = "";
+    if (creating && password.value !== repeat.value) {
+      message.textContent = "The passwords do not match.";
+      return;
+    }
     button.disabled = true;
     try {
-      await backend.signIn(email.value, password.value);
-      form.reset();
+      if (creating) {
+        await backend.signUp(email.value, password.value);
+        form.reset();
+        setMode(false);
+        await afterSignUp();
+      } else {
+        await backend.signIn(email.value, password.value);
+        form.reset();
+      }
     } catch (error) {
       message.textContent =
-        error?.code === "auth/network-request-failed"
-          ? "No connection. Connect to the internet to sign in."
-          : "Could not sign in. Check the email and password.";
+        AUTH_ERRORS[error?.code] ?? (creating ? "Could not create the account." : "Could not sign in. Check the email and password.");
     }
     button.disabled = false;
   });
   return form;
 }
 
+// Shown to someone who is signed in but has not yet proved the email address is theirs
+function createVerifyPanel(backend, onChecked) {
+  const about = element("p", { id: "verify-about" });
+  const message = element("p", { id: "verify-message" });
+  message.setAttribute("role", "status");
+  const check = element("button", { id: "verify-check", type: "button" }, "I've verified, continue");
+  const send = element("button", { id: "verify-send", type: "button" }, "Send email");
+  const leave = element("button", { id: "verify-leave", type: "button", className: "link-button" }, "Use a different account");
+  const panel = element(
+    "section",
+    { id: "verify-panel", className: "container", hidden: true },
+    element("h1", {}, "Verify your email"),
+    about,
+    check,
+    send,
+    message,
+    leave
+  );
+
+  const run = (button, action, failure) =>
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      message.textContent = "";
+      try {
+        await action();
+      } catch (error) {
+        message.textContent = AUTH_ERRORS[error?.code] ?? failure;
+      }
+      button.disabled = false;
+    });
+
+  async function sendEmail() {
+    await backend.sendVerification();
+    message.textContent = "Email sent. Check your inbox and spam folder.";
+  }
+
+  run(send, sendEmail, "Could not send the email. Try again shortly.");
+  run(
+    check,
+    async () => {
+      const user = await backend.refresh();
+      onChecked(user);
+      if (user && !user.emailVerified) {
+        message.textContent = "Not verified yet. Open the link in the email first.";
+      }
+    },
+    "Could not check. Try again shortly."
+  );
+  run(leave, () => backend.signOut(), "Could not sign out.");
+
+  return {
+    panel,
+    show(email) {
+      about.textContent = `Open the link we email to ${email}, then continue. If you have no email from us, choose Send email.`;
+    },
+    async sendFirstEmail() {
+      try {
+        await sendEmail();
+      } catch {
+        message.textContent = "Could not send the email. Choose Send email to try again.";
+      }
+    }
+  };
+}
+
 export function startCloud(backend) {
-  const form = createLoginForm(backend);
+  const verify = createVerifyPanel(backend, (user) => handleUser(user));
+  const form = createLoginForm(backend, () => verify.sendFirstEmail());
   const signOut = element("button", { id: "sign-out", type: "button", hidden: true }, "Sign out");
-  document.body.prepend(form);
+  document.body.prepend(form, verify.panel);
   document.querySelector("main").append(signOut);
 
   // Someone already signed in on this device sees their data at once, even without a connection
@@ -87,11 +195,18 @@ export function startCloud(backend) {
     window.location.reload();
   });
 
-  backend.onUser((user) => {
+  function handleUser(user) {
     stopWatching.forEach((stop) => stop());
     stopWatching = [];
-    userId = user?.uid ?? null;
+    // Nothing is shown, uploaded or downloaded for an address that is not verified
+    const unverified = Boolean(user) && !user.emailVerified;
+    userId = user && !unverified ? user.uid : null;
     showGate(!userId);
+    form.hidden = unverified;
+    verify.panel.hidden = !unverified;
+    if (unverified) {
+      verify.show(user.email);
+    }
     signOut.hidden = !userId;
     if (!userId) {
       return;
@@ -107,5 +222,7 @@ export function startCloud(backend) {
         window.dispatchEvent(new window.Event("storage"));
       })
     );
-  });
+  }
+
+  backend.onUser(handleUser);
 }

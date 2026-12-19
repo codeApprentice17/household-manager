@@ -7,10 +7,11 @@ One-time setup with a free Firebase project.
 1. **Create a project.** Google Analytics is not needed.
 2. **Add a web app** (the `</>` button). Copy the `firebaseConfig` object it shows into `src/firebase-config.js`.
 3. **Authentication > Sign-in method:** enable **Email/Password**.
-4. **Authentication > Users > Add user:** create your own login.
-5. **Authentication > Settings > User actions:** turn off **Enable create (sign-up)**, so nobody else can make an account.
-6. **Authentication > Settings > Authorized domains:** make sure `localhost` is listed.
-7. **Firestore Database > Create database:** choose production mode.
+4. **Authentication > Settings > User actions:** turn on **Enable create (sign-up)** so accounts can be created in the app.
+   Anyone with the app's address can then make one. Each account only reaches its own data, and only after
+   verifying its email.
+5. **Authentication > Settings > Authorized domains:** make sure `localhost` is listed.
+6. **Firestore Database > Create database:** choose production mode.
 
 ## Publish (from this folder)
 
@@ -26,7 +27,7 @@ This uploads the security rules and the app. The app is then at `https://YOUR_PR
 
 ## On the iPhone
 
-Open that address in Safari, tap Share > **Add to Home Screen**, open the app and sign in.
+Open that address in Safari, tap Share > **Add to Home Screen**, open the app, then create an account or sign in.
 
 ## Existing data
 

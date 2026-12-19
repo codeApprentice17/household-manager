@@ -15,6 +15,20 @@ async function firebaseBackend(config) {
   return {
     onUser: (callback) => auth.onAuthStateChanged(session, callback),
     signIn: (email, password) => auth.signInWithEmailAndPassword(session, email, password),
+    signUp: (email, password) => auth.createUserWithEmailAndPassword(session, email, password),
+    sendVerification: () => auth.sendEmailVerification(session.currentUser),
+    // Asks the server again whether the address has been verified
+    refresh: async () => {
+      const user = session.currentUser;
+      if (user) {
+        await user.reload();
+        // The database rules read this from the token, which has to be issued again
+        if (user.emailVerified) {
+          await user.getIdToken(true);
+        }
+      }
+      return user;
+    },
     signOut: () => auth.signOut(session),
     watch: (userId, name, callback) =>
       store.onSnapshot(

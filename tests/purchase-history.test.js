@@ -258,3 +258,15 @@ test("the history is a table with a header row, hidden while empty", async () =>
   );
   assert.equal(table.querySelectorAll("tbody tr").length, 1);
 });
+
+test("rows are sorted latest first, also after a date is edited", async () => {
+  const app = await loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+  assert.deepEqual(historyNames(app.document), ["milk", "Eggs", "Milk"]);
+
+  click(findButton(app.document, "Edit Eggs in history"));
+  submitEdit(app.document, { purchasedAt: "2026-04-01T09:30" });
+
+  assert.deepEqual(historyNames(app.document), ["Eggs", "milk", "Milk"]);
+  const reloaded = await app.reload();
+  assert.deepEqual(historyNames(reloaded.document), ["Eggs", "milk", "Milk"]);
+});

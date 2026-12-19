@@ -206,7 +206,10 @@ function renderHistory() {
   historyEmptyMessage.hidden = history.length > 0;
   historyTable.hidden = history.length === 0;
 
-  for (const entry of history) {
+  // Latest first, even after a purchase date has been edited
+  const latestFirst = [...history].sort((a, b) => String(b.purchasedAt).localeCompare(String(a.purchasedAt)));
+
+  for (const entry of latestFirst) {
     if (entry.id === editingId && openRow?.dataset.id === entry.id) {
       historyList.append(openRow);
       continue;

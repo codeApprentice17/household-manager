@@ -5,13 +5,13 @@ import { JSDOM } from "jsdom";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGES = {
-  recurring: { html: "recurring.html", script: "recurring-page.js" },
-  list: { html: "index.html", script: "app.js" },
-  pantry: { html: "pantry.html", script: "pantry-page.js" },
-  recipes: { html: "recipes.html", script: "recipes-page.js" },
-  shared: { html: "shared.html", script: "shared-page.js" },
-  history: { html: "history.html", script: "history-page.js" },
-  spending: { html: "spending.html", script: "spending-page.js" }
+  recurring: { html: "recurring.html", script: "pages/recurring-page.js" },
+  list: { html: "index.html", script: "pages/list-page.js" },
+  pantry: { html: "pantry.html", script: "pages/pantry-page.js" },
+  recipes: { html: "recipes.html", script: "pages/recipes-page.js" },
+  shared: { html: "shared.html", script: "pages/shared-page.js" },
+  history: { html: "history.html", script: "pages/history-page.js" },
+  spending: { html: "spending.html", script: "pages/spending-page.js" }
 };
 
 export const STORAGE_KEY = "shopping-list-items";

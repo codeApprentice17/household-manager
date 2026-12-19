@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createItem } from "../src/shopping-list.js";
+import { createItem } from "../src/data/shopping-list.js";
 import { loadApp, addItemViaForm, findButton, click } from "./helpers.js";
 
 function addBranded(document, name, brand) {

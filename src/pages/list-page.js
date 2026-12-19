@@ -1,6 +1,6 @@
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, signed } from "./common.js";
-import { findByBarcode, lookUpProduct, wireScanner } from "./barcode.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, signed } from "../ui/common.js";
+import { findByBarcode, lookUpProduct, wireScanner } from "../ui/barcode.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");

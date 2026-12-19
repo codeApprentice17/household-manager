@@ -1,6 +1,6 @@
 // What someone sees on opening a shared recipe. No account is needed, and nothing is saved here.
-import { formatIngredient, nutritionLines, summary, webAddress } from "./recipes.js";
-import { decodeRecipe } from "./share.js";
+import { formatIngredient, nutritionLines, summary, webAddress } from "../data/recipes.js";
+import { decodeRecipe } from "../data/share.js";
 
 const view = document.querySelector("#shared-recipe");
 

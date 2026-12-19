@@ -1,8 +1,8 @@
-import { filterHistory, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "./spending.js";
-import { setUpSidebar } from "./sidebar.js";
-import { loadList, saveList } from "./common.js";
-import { BUDGETS_KEY, readLimit, budgetStatus } from "./budgets.js";
+import { filterHistory, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../data/spending.js";
+import { setUpSidebar } from "../ui/sidebar.js";
+import { loadList, saveList } from "../ui/common.js";
+import { BUDGETS_KEY, readLimit, budgetStatus } from "../data/budgets.js";
 
 const HISTORY_KEY = "shopping-list-history";
 // Enough to show every day of any one month

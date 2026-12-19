@@ -1,7 +1,7 @@
-import { createItem, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { loadList, saveList, formatPrice, createButton } from "./common.js";
-import { RECURRING_KEY, nextChargeDay, addDueCharges } from "./recurring.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { createItem, localDay, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { loadList, saveList, formatPrice, createButton } from "../ui/common.js";
+import { RECURRING_KEY, nextChargeDay, addDueCharges } from "../data/recurring.js";
+import { firebaseConfig } from "../cloud/firebase-config.js";
 
 const list = document.querySelector("#recurring-list");
 const emptyMessage = document.querySelector("#recurring-empty-message");

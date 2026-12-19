@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { budgetStatus } from "../src/budgets.js";
-import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../src/spending.js";
+import { budgetStatus } from "../src/data/budgets.js";
+import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../src/data/spending.js";
 
 const HISTORY_KEY = "shopping-list-history";
 
@@ -51,7 +51,7 @@ async function loadPage(history) {
     Object.defineProperty(globalThis, key, { value: key === "window" ? window : window[key], configurable: true, writable: true });
   }
   loadCount += 1;
-  await import(`../src/spending-page.js?load=${loadCount}`);
+  await import(`../src/pages/spending-page.js?load=${loadCount}`);
   return window.document;
 }
 

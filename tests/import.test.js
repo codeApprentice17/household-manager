@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp } from "./helpers.js";
-import { parseCsv, parseDate, readPurchases, describeImport } from "../src/import.js";
+import { parseCsv, parseDate, readPurchases, describeImport } from "../src/data/import.js";
 
 const HEADER = "ID,Date,Name,Price,Category,Brand,Store";
 const SAMPLE = `${HEADER}\n43F6B927,9/7,Milo,$5.68,Grocery,Nestle,Walmart`;

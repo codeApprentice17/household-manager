@@ -1,7 +1,7 @@
 // What a scanned product's facts look like on a page
-import { lookUpFacts } from "./product-facts.js";
+import { lookUpFacts } from "../data/product-facts.js";
 import { createInput } from "./common.js";
-import { NUTRIENTS, nutritionLines } from "./recipes.js";
+import { NUTRIENTS, nutritionLines } from "../data/recipes.js";
 
 function element(tag, text, className) {
   const node = document.createElement(tag);

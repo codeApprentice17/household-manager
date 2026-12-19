@@ -1,13 +1,13 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile, signed, currentName } from "./common.js";
-import { recipesToText } from "./export.js";
-import { encodeRecipe, decodeRecipe } from "./share.js";
-import { factsPanel, nutritionInputs } from "./facts-panel.js";
-import { PANTRY_KEY, pantryItems } from "./pantry.js";
-import { itemsToBuy } from "./shopping-list.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile, signed, currentName } from "../ui/common.js";
+import { recipesToText } from "../data/export.js";
+import { encodeRecipe, decodeRecipe } from "../data/share.js";
+import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
+import { PANTRY_KEY, pantryItems } from "../data/pantry.js";
+import { itemsToBuy } from "../data/shopping-list.js";
 import {
   RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry, shoppingName,
   nutritionLines
-} from "./recipes.js";
+} from "../data/recipes.js";
 
 const overview = document.querySelector("#recipe-overview");
 const list = document.querySelector("#recipe-list");

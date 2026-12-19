@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { purchaseCompleted } from "../src/shopping-list.js";
+import { purchaseCompleted } from "../src/data/shopping-list.js";
 import { STORAGE_KEY, loadApp, seedItems, makeItem, findButton, itemNames, click, addItemViaForm } from "./helpers.js";
 
 const HISTORY_KEY = "shopping-list-history";

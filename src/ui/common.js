@@ -1,7 +1,7 @@
 // Helpers shared by the pages. Nothing here touches the page when the module loads.
-import { createItem, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { firebaseConfig } from "./firebase-config.js";
-import { recordChanges, NAME_KEY } from "./sync.js";
+import { createItem, localDay, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { firebaseConfig } from "../cloud/firebase-config.js";
+import { recordChanges, NAME_KEY } from "../cloud/sync.js";
 import { findByBarcode, lookUpProduct, wireScanner, createScannerControls } from "./barcode.js";
 
 export const STORAGE_KEY = "shopping-list-items";

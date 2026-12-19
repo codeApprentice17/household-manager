@@ -2,7 +2,7 @@
 import { LISTS, OWNER_KEY, NAME_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
-import { addDueCharges } from "./recurring.js";
+import { addDueCharges } from "../data/recurring.js";
 
 // Which account last used this device
 const ACCOUNT_KEY = "shopping-list-account";

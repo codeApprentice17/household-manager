@@ -1,9 +1,9 @@
-import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes, saveFile } from "./common.js";
-import { setUpSidebar } from "./sidebar.js";
-import { readPurchases, describeImport } from "./import.js";
-import { historyToCsv } from "./export.js";
-import { localDay } from "./shopping-list.js";
+import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes, saveFile } from "../ui/common.js";
+import { setUpSidebar } from "../ui/sidebar.js";
+import { readPurchases, describeImport } from "../data/import.js";
+import { historyToCsv } from "../data/export.js";
+import { localDay } from "../data/shopping-list.js";
 
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");

@@ -1,9 +1,9 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, signed, currentName } from "./common.js";
-import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "./pantry.js";
-import { itemsToBuy } from "./shopping-list.js";
-import { createScannerControls, findByBarcode, lookUpProduct, wireScanner } from "./barcode.js";
-import { factsPanel, nutritionInputs } from "./facts-panel.js";
-import { readNutrition } from "./recipes.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, signed, currentName } from "../ui/common.js";
+import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "../data/pantry.js";
+import { itemsToBuy } from "../data/shopping-list.js";
+import { createScannerControls, findByBarcode, lookUpProduct, wireScanner } from "../ui/barcode.js";
+import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
+import { readNutrition } from "../data/recipes.js";
 
 const lists = {
   stocked: document.querySelector("#pantry-list"),

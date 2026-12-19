@@ -30,11 +30,13 @@ async function setUp(stored = {}) {
     onUser: (callback) => (backend.setUser = callback),
     signIn: async (email, password) => {
       if (password !== "test-password") {
-        throw new Error("wrong");
+        throw Object.assign(new Error("wrong"), { code: "auth/invalid-credential" });
       }
       backend.setUser(verified);
     },
     signOut: async () => backend.setUser(null),
+    resets: [],
+    resetPassword: async (email) => void backend.resets.push(email),
     accounts: [],
     emails: 0,
     isVerified: false,
@@ -100,6 +102,39 @@ test("the app is hidden until sign-in, and a wrong password says so", async () =
   submit();
   await tick();
   assert.equal(document.body.classList.contains("signed-out"), false);
+});
+
+test("a forgotten password can be reset by email", async () => {
+  const { document, window, backend } = await setUp();
+  backend.setUser(null);
+  const forgot = document.querySelector("#login-forgot");
+  const message = () => document.querySelector("#login-message").textContent;
+
+  forgot.click();
+  assert.match(message(), /Enter your email/);
+  assert.deepEqual(backend.resets, []);
+
+  document.querySelector("#login-email").value = " a@example.test ";
+  forgot.click();
+  await tick();
+  assert.deepEqual(backend.resets, ["a@example.test"]);
+  assert.match(message(), /If there is an account for a@example\.test/);
+
+  // Only when signing in, not while creating an account
+  document.querySelector("#login-toggle").dispatchEvent(new window.Event("click"));
+  assert.equal(forgot.hidden, true);
+});
+
+test("a failure that is not about the password does not blame it", async () => {
+  const { document, window, backend } = await setUp();
+  backend.setUser(null);
+  backend.signIn = async () => {
+    throw Object.assign(new Error("blocked"), { code: "auth/internal-error" });
+  };
+  document.querySelector("#login-form").dispatchEvent(new window.Event("submit", { cancelable: true }));
+  await tick();
+  const message = document.querySelector("#login-message").textContent;
+  assert.equal(message, "Could not sign in. Try again shortly. (auth/internal-error)");
 });
 
 test("data already on the device is uploaded at the first sign-in", async () => {

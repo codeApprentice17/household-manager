@@ -1,6 +1,9 @@
 export const VALID_STORES = ["Costco", "Aldi", "Walmart", "Trader Joe's"];
 
-export function createItem(text, quantity = 1, store = "", id = crypto.randomUUID(), price = "", brand = "") {
+// The first category is the default
+export const CATEGORIES = ["Grocery", "Auto", "Dining out", "Home", "Medical", "Utilities", "Other"];
+
+export function createItem(text, quantity = 1, store = "", id = crypto.randomUUID(), price = "", brand = "", category = CATEGORIES[0]) {
   const name = text.trim();
   const qty = Number(quantity);
 
@@ -32,6 +35,14 @@ export function createItem(text, quantity = 1, store = "", id = crypto.randomUUI
   const brandName = String(brand).trim();
   if (brandName) {
     item.brand = brandName;
+  }
+
+  if (!CATEGORIES.includes(category)) {
+    throw new Error(`Category must be one of: ${CATEGORIES.join(", ")}.`);
+  }
+  // Like items saved before categories existed, a Grocery item has no category property
+  if (category !== CATEGORIES[0]) {
+    item.category = category;
   }
 
   return item;

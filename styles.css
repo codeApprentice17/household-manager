@@ -11,7 +11,7 @@ body {
 }
 
 .container {
-  max-width: 46rem;
+  max-width: 50rem;
   margin: 0 auto;
   padding: 1.5rem;
   background: white;
@@ -166,6 +166,7 @@ button {
 }
 
 #shopping-list li .brand,
+#shopping-list li .category,
 #shopping-list li .quantity,
 #shopping-list li .store,
 #shopping-list li .price {

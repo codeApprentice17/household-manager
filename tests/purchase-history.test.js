@@ -40,7 +40,7 @@ test("ticking an item moves it to the history, and both lists survive a reload",
   assert.deepEqual(itemNames(app.document), ["Bread"]);
   assert.deepEqual(historyNames(app.document), ["Tea"]);
   const cells = [...app.document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
-  assert.deepEqual(cells.slice(0, 5), ["Tea", "", "1", "Aldi", "$3.50"]);
+  assert.deepEqual(cells.slice(0, 6), ["Tea", "", "Grocery", "1", "Aldi", "$3.50"]);
   assert.equal(findButton(app.document, "Move completed to history"), null);
 
   const reloaded = await app.reload();
@@ -246,7 +246,7 @@ test("the history is a table with a header row, hidden while empty", async () =>
   assert.equal(table.hidden, false);
   assert.deepEqual(
     [...table.querySelectorAll("thead th")].map((th) => th.textContent),
-    ["Item", "Brand", "Qty", "Store", "Total", "Purchased", "Actions"]
+    ["Item", "Brand", "Category", "Qty", "Store", "Total", "Purchased", "Actions"]
   );
   assert.equal(table.querySelectorAll("tbody tr").length, 1);
 });
@@ -273,7 +273,7 @@ test("items can be added with Trader Joe's or with no store, and moved to histor
   assert.deepEqual(headings.map((el) => el.textContent), ["Trader Joe's", "No store"]);
 
   tick(document, "Salt");
-  assert.equal(document.querySelector("#history-list tr td:nth-child(4)").textContent, "No store");
+  assert.equal(document.querySelector("#history-list tr td:nth-child(5)").textContent, "No store");
 });
 
 test("a history entry's store can be cleared", async () => {

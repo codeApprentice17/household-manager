@@ -1,4 +1,4 @@
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, VALID_STORES } from "./shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
 const HISTORY_KEY = "shopping-list-history";
@@ -8,6 +8,7 @@ const quantityInput = document.querySelector("#item-quantity");
 const storeSelect = document.querySelector("#item-store");
 const priceInput = document.querySelector("#item-price");
 const brandInput = document.querySelector("#item-brand");
+const categorySelect = document.querySelector("#item-category");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const historyList = document.querySelector("#history-list");
@@ -79,6 +80,17 @@ function createInput(type, attributes = {}) {
   return element;
 }
 
+function createSelect(choices) {
+  const select = document.createElement("select");
+  for (const [value, text] of choices) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+  return select;
+}
+
 function closeEditor(id) {
   editingId = null;
   renderHistory();
@@ -96,13 +108,8 @@ function createEditForm(entry, { onSave, onCancel }) {
   const editForm = document.createElement("form");
   editForm.classList.add("edit-form");
 
-  const storeControl = document.createElement("select");
-  for (const [value, text] of [["", "No store"], ...VALID_STORES.map((store) => [store, store])]) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = text;
-    storeControl.append(option);
-  }
+  const storeControl = createSelect([["", "No store"], ...VALID_STORES.map((store) => [store, store])]);
+  const categoryControl = createSelect(CATEGORIES.map((category) => [category, category]));
 
   const originalDate = entry.purchasedAt ? toLocalInputValue(entry.purchasedAt) : null;
 
@@ -113,6 +120,7 @@ function createEditForm(entry, { onSave, onCancel }) {
   editForm.append(
     createField("Name", createInput("text", { required: true }), "name", entry.name),
     createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
+    createField("Category", categoryControl, "category", entry.category ?? CATEGORIES[0]),
     createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
     createField("Store", storeControl, "store", entry.store ?? ""),
     createField("Unit price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? "")
@@ -129,7 +137,7 @@ function createEditForm(entry, { onSave, onCancel }) {
     );
 
     try {
-      const details = createItem(values.name, values.quantity, values.store, entry.id, values.price, values.brand);
+      const details = createItem(values.name, values.quantity, values.store, entry.id, values.price, values.brand, values.category);
       if (originalDate) {
         delete details.completed;
         // Keep the exact original timestamp unless the date was changed
@@ -153,6 +161,7 @@ function fillFrom(previous) {
   storeSelect.value = previous.store ?? "";
   priceInput.value = previous.price ?? "";
   brandInput.value = previous.brand ?? "";
+  categorySelect.value = previous.category ?? CATEGORIES[0];
 }
 
 function hideSuggestions() {
@@ -253,6 +262,7 @@ function renderHistory() {
     const cells = [
       entry.name,
       entry.brand ?? "",
+      entry.category ?? CATEGORIES[0],
       String(entry.quantity ?? 1),
       entry.store || "No store",
       typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price",
@@ -326,6 +336,10 @@ function createItemRow(item) {
   addText("item-name", item.name);
   if (item.brand) {
     addText("brand", item.brand);
+  }
+  // Grocery is the default, so only other categories are labelled
+  if (item.category) {
+    addText("category", item.category);
   }
   addText("quantity", `Qty: ${item.quantity ?? 1}`);
   addText("store", item.store ?? "");
@@ -418,7 +432,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   try {
-    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value)];
+    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value)];
     saveItems();
     input.value = "";
     hideSuggestions();
@@ -426,6 +440,7 @@ form.addEventListener("submit", (event) => {
     storeSelect.value = "";
     priceInput.value = "";
     brandInput.value = "";
+    categorySelect.value = CATEGORIES[0];
     render();
     input.focus();
   } catch {

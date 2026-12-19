@@ -13,7 +13,8 @@
       <form id="item-form">
         <label for="item-input">New item</label>
         <div class="form-row">
-          <input id="item-input" name="item" type="text" autocomplete="off" required>
+          <input id="item-input" name="item" type="text" autocomplete="off" list="item-suggestions" required>
+          <datalist id="item-suggestions"></datalist>
           <label for="item-quantity">Quantity</label>
           <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
           <label for="item-store">Store</label>

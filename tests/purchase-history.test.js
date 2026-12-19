@@ -127,3 +127,59 @@ test("cancelling or entering invalid values changes nothing", async () => {
   assert.deepEqual(historyNames(app.document), ["Milk", "Eggs"]);
   assert.deepEqual(saved(app), ENTRIES);
 });
+
+const PAST = [
+  { id: "a", name: "Milk", quantity: 1, store: "Aldi", price: 2, purchasedAt: "2026-01-01T00:00:00.000Z" },
+  { id: "b", name: "milk", quantity: 2, store: "Costco", price: 3.5, purchasedAt: "2026-03-01T00:00:00.000Z" },
+  { id: "c", name: "Eggs", quantity: 12, store: "Walmart", purchasedAt: "2026-02-01T00:00:00.000Z" }
+];
+
+function enterName(document, name) {
+  const input = document.querySelector("#item-input");
+  input.value = name;
+  input.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
+}
+
+function formValues(document) {
+  return ["#item-quantity", "#item-store", "#item-price"].map((id) => document.querySelector(id).value);
+}
+
+function suggestionNames(document) {
+  return [...document.querySelectorAll("#item-suggestions option")].map((option) => option.value);
+}
+
+test("suggests each purchased name once", async () => {
+  const { document } = await loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+
+  assert.equal(document.querySelector("#item-input").getAttribute("list"), "item-suggestions");
+  assert.deepEqual(suggestionNames(document), ["milk", "Eggs"]);
+});
+
+test("fills the details of the most recent purchase", async () => {
+  const { document } = await loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+
+  enterName(document, " MILK ");
+  assert.deepEqual(formValues(document), ["2", "Costco", "3.5"]);
+
+  enterName(document, "Eggs");
+  assert.deepEqual(formValues(document), ["12", "Walmart", ""]);
+});
+
+test("leaves the form alone for an unknown name", async () => {
+  const { document } = await loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+
+  enterName(document, "Mil");
+
+  assert.deepEqual(formValues(document), ["1", "", ""]);
+});
+
+test("suggestions follow new purchases and deletions", async () => {
+  const { document } = await loadApp({ storage: seedItems(ITEMS) });
+  assert.deepEqual(suggestionNames(document), []);
+
+  click(findButton(document, BUTTON));
+  assert.deepEqual(suggestionNames(document).sort(), ["Eggs", "Milk"]);
+
+  click(findButton(document, "Delete Milk from history"));
+  assert.deepEqual(suggestionNames(document), ["Eggs"]);
+});

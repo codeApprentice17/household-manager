@@ -1,4 +1,4 @@
-import { createItem, toggleItem, purchaseCompleted, VALID_STORES } from "./shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
 const HISTORY_KEY = "shopping-list-history";
@@ -12,6 +12,7 @@ const emptyMessage = document.querySelector("#empty-message");
 const deleteAllButton = document.querySelector("#delete-all");
 const purchaseButton = document.querySelector("#purchase-completed");
 const historyList = document.querySelector("#history-list");
+const suggestions = document.querySelector("#item-suggestions");
 const historyEmptyMessage = document.querySelector("#history-empty-message");
 
 function loadList(key) {
@@ -131,7 +132,19 @@ function createEditForm(entry) {
   return editForm;
 }
 
+function renderSuggestions() {
+  suggestions.replaceChildren(
+    ...[...latestPurchases(history).values()].map((entry) => {
+      const option = document.createElement("option");
+      option.value = entry.name;
+      return option;
+    })
+  );
+}
+
 function renderHistory() {
+  renderSuggestions();
+
   // Reuse an open editor so that redrawing the list does not discard typing
   const openRow = historyList.querySelector("form")?.parentElement;
   historyList.replaceChildren();
@@ -342,6 +355,19 @@ function render() {
     }
   }
 }
+
+// Fill in the last purchase's details once a known name has been entered.
+// "change" rather than "input", so typing past a shorter name fills nothing.
+input.addEventListener("change", () => {
+  const previous = latestPurchases(history).get(input.value.trim().toLowerCase());
+  if (!previous) {
+    return;
+  }
+
+  quantityInput.value = previous.quantity ?? 1;
+  storeSelect.value = previous.store ?? "";
+  priceInput.value = previous.price ?? "";
+});
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();

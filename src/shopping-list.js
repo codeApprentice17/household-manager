@@ -47,3 +47,18 @@ export function purchaseCompleted(items, history, purchasedAt = new Date().toISO
     history: [...purchased, ...history]
   };
 }
+
+// The most recent purchase of each item name, ignoring case and outer spaces
+export function latestPurchases(history) {
+  const latest = new Map();
+  const newestFirst = [...history].sort((a, b) => String(b.purchasedAt).localeCompare(String(a.purchasedAt)));
+
+  for (const entry of newestFirst) {
+    const key = entry.name.trim().toLowerCase();
+    if (!latest.has(key)) {
+      latest.set(key, entry);
+    }
+  }
+
+  return latest;
+}

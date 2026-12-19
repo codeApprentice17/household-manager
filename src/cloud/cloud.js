@@ -1,4 +1,5 @@
 // Sign-in gate and syncing, for whatever backend it is given
+import { element } from "../ui/dom.js";
 import { LISTS, OWNER_KEY, NAME_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
@@ -14,12 +15,6 @@ function rememberName(name) {
   } else {
     localStorage.removeItem(NAME_KEY);
   }
-}
-
-function element(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
 }
 
 const AUTH_ERRORS = {

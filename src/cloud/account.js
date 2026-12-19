@@ -1,9 +1,5 @@
 // The profile part of the Account page: who is signed in, their display name and their password
-function element(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
+import { element } from "../ui/dom.js";
 
 const PASSWORD_ERRORS = {
   "auth/invalid-credential": "Your current password is not right.",

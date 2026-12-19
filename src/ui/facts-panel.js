@@ -1,16 +1,7 @@
 // What a scanned product's facts look like on a page
+import { createInput, textElement } from "./dom.js";
 import { lookUpFacts } from "../data/product-facts.js";
-import { createInput } from "./common.js";
 import { NUTRIENTS, nutritionLines } from "../data/recipes.js";
-
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (className) {
-    node.className = className;
-  }
-  return node;
-}
 
 // What has been looked up so far
 const lookups = new Map();
@@ -27,14 +18,14 @@ function factsFor(code) {
 
 function factsParts(name, facts) {
   if (!facts) {
-    return [element("p", `Open Food Facts has no nutrition facts or labels for ${name}.`)];
+    return [textElement("p", `Open Food Facts has no nutrition facts or labels for ${name}.`)];
   }
-  const parts = [element("strong", facts.product || name)];
+  const parts = [textElement("strong", facts.product || name)];
   const amounts = (heading, rows) => {
     if (rows.length > 0) {
-      const list = element("ul", "");
-      list.append(...rows.map(([label, amount]) => element("li", `${label}: ${amount}`)));
-      parts.push(element("p", heading, "facts-heading"), list);
+      const list = textElement("ul", "");
+      list.append(...rows.map(([label, amount]) => textElement("li", `${label}: ${amount}`)));
+      parts.push(textElement("p", heading, "facts-heading"), list);
     }
   };
   amounts(facts.servingSize ? `Per serving (${facts.servingSize})` : "Per serving", facts.perServing);
@@ -47,10 +38,10 @@ function factsParts(name, facts) {
     ["Processing (NOVA, 1 is least)", facts.nova || ""]
   ]) {
     if (value) {
-      parts.push(element("p", `${label}: ${value}`));
+      parts.push(textElement("p", `${label}: ${value}`));
     }
   }
-  parts.push(element("p", "From Open Food Facts, filled in by volunteers. Check the package, especially for allergens.", "hint"));
+  parts.push(textElement("p", "From Open Food Facts, filled in by volunteers. Check the package, especially for allergens.", "hint"));
   return parts;
 }
 
@@ -68,14 +59,14 @@ export function nutritionInputs(container) {
 }
 
 function ownParts({ nutrition, servingSize }) {
-  const list = element("ul", "");
-  list.append(...nutritionLines(nutrition).map(([label, amount]) => element("li", `${label}: ${amount}`)));
-  return [element("p", servingSize ? `Entered by you, per serving (${servingSize})` : "Entered by you, per serving", "facts-heading"), list];
+  const list = textElement("ul", "");
+  list.append(...nutritionLines(nutrition).map(([label, amount]) => textElement("li", `${label}: ${amount}`)));
+  return [textElement("p", servingSize ? `Entered by you, per serving (${servingSize})` : "Entered by you, per serving", "facts-heading"), list];
 }
 
 // What is known about an item: what the user typed in, then what the database says about its barcode
 export function factsPanel(name, { barcode, nutrition, servingSize }) {
-  const panel = element("div", "", "product-facts");
+  const panel = textElement("div", "", "product-facts");
   panel.setAttribute("role", "status");
   const own = () => (nutrition ? ownParts({ nutrition, servingSize }) : []);
   if (!barcode) {
@@ -83,10 +74,10 @@ export function factsPanel(name, { barcode, nutrition, servingSize }) {
     return panel;
   }
   const show = (...parts) => panel.replaceChildren(...own(), ...parts);
-  show(element("p", "Looking up the facts..."));
+  show(textElement("p", "Looking up the facts..."));
   factsFor(barcode).then(
     (facts) => show(...factsParts(name, facts)),
-    () => show(element("p", "Could not reach the product database. Close this and try again."))
+    () => show(textElement("p", "Could not reach the product database. Close this and try again."))
   );
   return panel;
 }

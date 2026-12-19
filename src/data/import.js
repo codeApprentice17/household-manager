@@ -1,5 +1,6 @@
 // Reads purchase history from a CSV file with the headers ID, Date, Name, Price, Category, Brand, Store,
 // and optionally Quantity and Barcode, which the app's own export adds
+import { formatDate, PRICE_PATTERN } from "./format.js";
 import { createItem, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 
 // Splits CSV text into rows of fields. Quoted fields may hold commas, quotes ("") and line breaks.
@@ -115,7 +116,7 @@ export function readPurchases(text, history, now = new Date()) {
     known.add(id);
 
     let price = cell("price").replace(/[$,\s]/g, "");
-    if (price && !/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(price)) {
+    if (price && !PRICE_PATTERN.test(price)) {
       result.badPrices += 1;
       price = "";
     }
@@ -151,11 +152,10 @@ const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
 
 // What the user is asked to agree to before anything is saved
 export function describeImport({ entries, duplicates, badRows, badPrices, unknownStores, unknownCategories }) {
-  const day = (iso) => new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" });
   const dates = entries.map((entry) => entry.purchasedAt).sort();
   const lines = [];
   if (entries.length > 0) {
-    lines.push(`Import ${count(entries.length, "purchase")} dated ${day(dates[0])} to ${day(dates.at(-1))}?`);
+    lines.push(`Import ${count(entries.length, "purchase")} dated ${formatDate(dates[0])} to ${formatDate(dates.at(-1))}?`);
   } else {
     lines.push("There is nothing new to import.");
   }

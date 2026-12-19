@@ -1,4 +1,6 @@
 // Reading product barcodes with the camera and finding out what they are
+import { element } from "./dom.js";
+
 const LIBRARY = "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js";
 const DATABASE = "https://world.openfoodfacts.org/api/v2/product/";
 
@@ -197,11 +199,6 @@ export function wireScanner({ button, panel, video, number, lookup, close: close
 
 // The same controls as the add item form has in index.html, built for an edit form
 export function createScannerControls() {
-  const element = (tag, properties = {}, ...children) => {
-    const node = Object.assign(document.createElement(tag), properties);
-    node.append(...children);
-    return node;
-  };
   const button = element("button", { type: "button", className: "scan-button" }, "Scan barcode");
   const video = element("video", { className: "scanner-video", muted: true, autoplay: true });
   video.setAttribute("playsinline", "");

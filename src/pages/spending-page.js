@@ -1,10 +1,10 @@
+import { formatPrice, dayToDate } from "../data/format.js";
 import { filterHistory, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../data/spending.js";
 import { setUpSidebar } from "../ui/sidebar.js";
-import { loadList, saveList } from "../ui/common.js";
+import { HISTORY_KEY, loadList, saveList } from "../ui/common.js";
 import { BUDGETS_KEY, readLimit, budgetStatus } from "../data/budgets.js";
 
-const HISTORY_KEY = "shopping-list-history";
 // Enough to show every day of any one month
 const MAX_PERIODS = 62;
 
@@ -23,28 +23,14 @@ const storeFilter = document.querySelector("#spending-stores");
 const clearButton = document.querySelector("#spending-clear");
 const presetButtons = [...document.querySelectorAll("#spending-presets button")];
 
-function loadHistory() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) ?? "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch {
-    return [];
-  }
-}
-
-function formatPrice(amount) {
-  return `$${amount.toFixed(2)}`;
-}
-
 function periodLabel(start, interval) {
-  const [year, month, day] = start.split("-").map(Number);
   const formats = {
     day: { month: "short", day: "numeric", year: "numeric" },
     week: { month: "short", day: "numeric", year: "numeric" },
     month: { month: "short", year: "numeric" },
     year: { year: "numeric" }
   };
-  const label = new Date(year, month - 1, day).toLocaleDateString(undefined, formats[interval]);
+  const label = dayToDate(start).toLocaleDateString(undefined, formats[interval]);
   return interval === "week" ? `Week of ${label}` : label;
 }
 
@@ -103,7 +89,7 @@ const editBudgets = document.querySelector("#edit-budgets");
 
 // Always the current calendar month, whatever the filters show
 function renderBudgets() {
-  const rows = budgetStatus(loadHistory(), loadList(BUDGETS_KEY));
+  const rows = budgetStatus(loadList(HISTORY_KEY), loadList(BUDGETS_KEY));
   const month = new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" });
   budgetNote.textContent = rows.length > 0 ? `${month}, all purchases. The filters do not apply.` : "No budgets set.";
   editBudgets.textContent = rows.length > 0 ? "Edit budgets" : "Set budgets";
@@ -185,7 +171,7 @@ function render() {
   const categories = tickedValues(categoryFilter);
   const stores = tickedValues(storeFilter);
   const ticked = categories.length + stores.length > 0;
-  const entries = backwards ? [] : filterHistory(loadHistory(), { from, to, categories, stores });
+  const entries = backwards ? [] : filterHistory(loadList(HISTORY_KEY), { from, to, categories, stores });
   clearButton.disabled = !ticked;
   showFilterCount(categories.length + stores.length);
   const interval = intervalSelect.value;

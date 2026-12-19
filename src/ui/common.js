@@ -1,4 +1,5 @@
 // Helpers shared by the pages. Nothing here touches the page when the module loads.
+import { createButton, createInput } from "./dom.js";
 import { createItem, localDay, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 import { recordChanges, NAME_KEY } from "../cloud/sync.js";
@@ -31,19 +32,6 @@ export function signed(entry) {
   return name ? { ...entry, addedBy: name } : entry;
 }
 
-export function formatPrice(amount) {
-  return `$${amount.toFixed(2)}`;
-}
-
-export function createButton(text, label, onClick) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = text;
-  button.setAttribute("aria-label", label);
-  button.addEventListener("click", onClick);
-  return button;
-}
-
 // The same time of day on another date (YYYY-MM-DD), in the user's time zone
 function moveToDay(isoDate, day) {
   const [year, month, date] = day.split("-").map(Number);
@@ -58,13 +46,6 @@ function createField(labelText, control, name, value) {
   control.value = value;
   label.append(labelText, control);
   return label;
-}
-
-export function createInput(type, attributes = {}) {
-  const element = document.createElement("input");
-  element.type = type;
-  Object.assign(element, attributes);
-  return element;
 }
 
 function createSelect(choices) {

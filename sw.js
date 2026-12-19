@@ -20,6 +20,7 @@ const FILES = [
   "src/cloud/sync.js",
   "src/data/budgets.js",
   "src/data/export.js",
+  "src/data/format.js",
   "src/data/import.js",
   "src/data/pantry.js",
   "src/data/product-facts.js",
@@ -38,6 +39,7 @@ const FILES = [
   "src/pwa.js",
   "src/ui/barcode.js",
   "src/ui/common.js",
+  "src/ui/dom.js",
   "src/ui/facts-panel.js",
   "src/ui/sidebar.js",
   // The sign-in and database library, so the installed app still starts offline

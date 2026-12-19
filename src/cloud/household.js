@@ -1,12 +1,8 @@
 // Sharing data between accounts. A household is named after the account that invited the others:
 // its members read and write that account's lists, and their own lists are left as they are.
-const MAX_MEMBERS = 20;
+import { element } from "../ui/dom.js";
 
-function element(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
+const MAX_MEMBERS = 20;
 
 // "actions" are what the buttons do; "show" redraws the panel for what was looked up
 export function createHouseholdPanel(actions) {

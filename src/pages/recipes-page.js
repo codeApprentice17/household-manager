@@ -1,4 +1,5 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile, signed, currentName } from "../ui/common.js";
+import { createButton, createInput, textElement } from "../ui/dom.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, saveFile, signed, currentName } from "../ui/common.js";
 import { recipesToText } from "../data/export.js";
 import { encodeRecipe, decodeRecipe } from "../data/share.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
@@ -41,15 +42,6 @@ let added = null;
 // The link made for the recipe being looked at
 let shared = null;
 
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (className) {
-    node.className = className;
-  }
-  return node;
-}
-
 // Used-up items are not in the house
 const stockedNames = () =>
   pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY))
@@ -82,7 +74,7 @@ function shoppingParts(recipe, missing) {
     parts[0].classList.add("add-missing");
   }
   const note = added?.id === recipe.id ? added.text : parts.length === 0 ? "The missing ingredients are on your shopping list." : "";
-  const status = element("p", note, "recipe-added");
+  const status = textElement("p", note, "recipe-added");
   status.setAttribute("role", "status");
   parts.push(status);
   return parts;
@@ -137,7 +129,7 @@ function tickList(tag, recipe, kind, checks) {
     const box = createInput("checkbox", { checked: ticked.has(key) });
     box.addEventListener("change", () => (box.checked ? ticked.add(key) : ticked.delete(key)));
     const label = document.createElement("label");
-    label.append(box, element("span", text));
+    label.append(box, textElement("span", text));
     const item = document.createElement("li");
     item.append(label);
     const check = checks?.[index];
@@ -145,7 +137,7 @@ function tickList(tag, recipe, kind, checks) {
       const note = check.found
         ? check.found.toLowerCase() === check.name.toLowerCase() ? "In pantry" : `In pantry: ${check.found}`
         : "Not in pantry";
-      item.append(element("small", note, check.found ? "in-pantry" : "not-in-pantry"));
+      item.append(textElement("small", note, check.found ? "in-pantry" : "not-in-pantry"));
     }
     const match = matches[index];
     if (match?.found) {
@@ -180,7 +172,7 @@ function shareParts(recipe) {
     const field = createInput("text", { value: shared.link, readOnly: true });
     field.setAttribute("aria-label", "Link to this recipe");
     field.addEventListener("focus", () => field.select());
-    const note = element("p", shared.note, "recipe-added");
+    const note = textElement("p", shared.note, "recipe-added");
     note.setAttribute("role", "status");
     parts.push(field, note);
   }
@@ -190,37 +182,37 @@ function shareParts(recipe) {
 function recipeParts(recipe, names) {
   const parts = [
     createButton("‹ All recipes", "All recipes", () => show(null)),
-    element("h2", recipe.name)
+    textElement("h2", recipe.name)
   ];
   if (summary(recipe)) {
-    parts.push(element("p", summary(recipe), "recipe-summary"));
+    parts.push(textElement("p", summary(recipe), "recipe-summary"));
   }
   const checks = checkPantry(recipe.ingredients ?? [], names);
   if (checks.length > 0) {
     const { ready, long } = verdict(checks);
-    parts.push(element("p", long, `pantry-check ${ready ? "in-pantry" : "not-in-pantry"}`));
+    parts.push(textElement("p", long, `pantry-check ${ready ? "in-pantry" : "not-in-pantry"}`));
     if (!ready) {
       parts.push(...shoppingParts(recipe, checks.filter((check) => !check.found).map((check) => check.name)));
     }
   }
   for (const [kind, heading, tag] of [["ingredients", "Ingredients", "ul"], ["steps", "Steps", "ol"]]) {
     if (recipe[kind]?.length) {
-      parts.push(element("h3", heading), tickList(tag, recipe, kind, kind === "ingredients" ? checks : null));
+      parts.push(textElement("h3", heading), tickList(tag, recipe, kind, kind === "ingredients" ? checks : null));
     }
   }
   if (recipe.nutrition) {
-    const facts = element("ul", "", "recipe-facts");
-    facts.append(...nutritionLines(recipe.nutrition).map(([name, amount]) => element("li", `${name}: ${amount}`)));
-    parts.push(element("h3", "Nutrition per serving"), facts);
+    const facts = textElement("ul", "", "recipe-facts");
+    facts.append(...nutritionLines(recipe.nutrition).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
+    parts.push(textElement("h3", "Nutrition per serving"), facts);
   }
   if (recipe.notes) {
-    parts.push(element("h3", "Notes"), element("p", recipe.notes, "recipe-notes"));
+    parts.push(textElement("h3", "Notes"), textElement("p", recipe.notes, "recipe-notes"));
   }
   if (recipe.source) {
-    const source = element("p", "Source: ", "recipe-source");
+    const source = textElement("p", "Source: ", "recipe-source");
     const address = webAddress(recipe.source);
     if (address) {
-      const link = element("a", address);
+      const link = textElement("a", address);
       Object.assign(link, { href: address, target: "_blank", rel: "noopener noreferrer" });
       source.append(link);
     } else {
@@ -237,7 +229,7 @@ function recipeParts(recipe, names) {
     }
   });
   remove.classList.add("delete-button");
-  const actions = element("div", "", "recipe-actions");
+  const actions = textElement("div", "", "recipe-actions");
   actions.append(edit, remove);
   parts.push(actions);
   return parts;
@@ -264,10 +256,10 @@ function render() {
   list.replaceChildren(
     ...matches.map(({ recipe, checks }) => {
       const button = createButton("", `Open ${recipe.name}`, () => show(recipe.id));
-      button.append(element("strong", recipe.name), element("span", summary(recipe)));
+      button.append(textElement("strong", recipe.name), textElement("span", summary(recipe)));
       if (checks.length > 0) {
         const { ready, short } = verdict(checks);
-        button.append(element("small", short, ready ? "in-pantry" : "not-in-pantry"));
+        button.append(textElement("small", short, ready ? "in-pantry" : "not-in-pantry"));
       }
       const item = document.createElement("li");
       item.append(button);
@@ -292,7 +284,7 @@ let suggestionLists = 0;
 
 // Offers pantry items under an ingredient's name box as it is typed in
 function suggestFromPantry(input) {
-  const options = element("ul", "", "suggestions");
+  const options = textElement("ul", "", "suggestions");
   options.id = `ingredient-suggestions-${(suggestionLists += 1)}`;
   options.setAttribute("role", "listbox");
   options.setAttribute("aria-label", "Pantry items");
@@ -322,7 +314,7 @@ function suggestFromPantry(input) {
       .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed))
       .slice(0, 6);
     matches.forEach((name, index) => {
-      const option = element("li", name);
+      const option = textElement("li", name);
       option.id = `${options.id}-${index}`;
       option.setAttribute("role", "option");
       option.setAttribute("aria-selected", "false");
@@ -358,19 +350,19 @@ function suggestFromPantry(input) {
     }
   });
 
-  const field = element("div", "", "suggest-name");
+  const field = textElement("div", "", "suggest-name");
   field.append(input, options);
   return field;
 }
 
 function addRow({ quantity = "", unit = "", name = "" } = {}) {
-  const row = element("div", "", "recipe-ingredient");
+  const row = textElement("div", "", "recipe-ingredient");
   const amount = createInput("text", { value: quantity, placeholder: "Qty", autocomplete: "off" });
   amount.dataset.part = "quantity";
   const measure = document.createElement("select");
   measure.dataset.part = "unit";
   for (const [value, text] of [["", "Unit"], ...UNITS.map((each) => [each, each])]) {
-    const option = element("option", text);
+    const option = textElement("option", text);
     option.value = value;
     measure.append(option);
   }

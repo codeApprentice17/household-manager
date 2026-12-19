@@ -1,4 +1,5 @@
 // A monthly spending limit per category, and how this calendar month stands against it
+import { PRICE_PATTERN } from "./format.js";
 import { localDay, CATEGORIES } from "./shopping-list.js";
 import { spendingByCategory } from "./spending.js";
 
@@ -10,7 +11,7 @@ export function readLimit(category, text) {
   if (!value) {
     return null;
   }
-  if (!/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(value) || !(Number(value) > 0)) {
+  if (!PRICE_PATTERN.test(value) || !(Number(value) > 0)) {
     throw new Error(`${category}: enter an amount above zero, with at most two decimal places, or leave it empty.`);
   }
   return Number(value);

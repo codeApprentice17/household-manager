@@ -1,3 +1,4 @@
+import { dayToDate } from "./format.js";
 import { totalPrice, localDay, CATEGORIES } from "./shopping-list.js";
 
 // Sums what was spent per group, in cents so that amounts add up exactly.
@@ -44,8 +45,7 @@ function periodStart(date, interval) {
 }
 
 function nextPeriod(day, interval) {
-  const [year, month, date] = day.split("-").map(Number);
-  const next = new Date(year, month - 1, date, 12);
+  const next = dayToDate(day);
   if (interval === "day") {
     next.setDate(next.getDate() + 1);
   } else if (interval === "week") {

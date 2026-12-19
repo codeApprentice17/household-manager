@@ -1,5 +1,7 @@
+import { createButton } from "../ui/dom.js";
+import { formatPrice, formatDate } from "../data/format.js";
 import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
-import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes, saveFile } from "../ui/common.js";
+import { HISTORY_KEY, loadList, saveList, createEditForm, tickedValues, addCheckboxes, saveFile } from "../ui/common.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { readPurchases, describeImport } from "../data/import.js";
 import { historyToCsv } from "../data/export.js";
@@ -95,7 +97,7 @@ function renderHistory() {
 
     const date = document.createElement("time");
     date.dateTime = entry.purchasedAt;
-    date.textContent = new Date(entry.purchasedAt).toLocaleDateString(undefined, { dateStyle: "medium" });
+    date.textContent = formatDate(entry.purchasedAt);
 
     const cells = [
       date,

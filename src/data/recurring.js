@@ -1,4 +1,5 @@
 // Subscriptions and other charges that repeat. Each one adds an entry to the purchase history when it falls due.
+import { dayToDate } from "./format.js";
 import { createItem, localDay } from "./shopping-list.js";
 import { HISTORY_KEY, loadList, saveList } from "../ui/common.js";
 
@@ -46,8 +47,7 @@ export function dueCharges(plans, history, today = localDay(new Date())) {
       const id = `recurring-${plan.id}-${day}`;
       if (!known.has(id)) {
         const { completed, ...details } = createItem(plan.name, 1, plan.store, id, plan.price, "", plan.category);
-        const [year, month, date] = day.split("-").map(Number);
-        entries.push({ ...details, purchasedAt: new Date(year, month - 1, date, 12).toISOString() });
+        entries.push({ ...details, purchasedAt: dayToDate(day).toISOString() });
       }
       paidThrough = day;
       added += 1;

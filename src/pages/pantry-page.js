@@ -1,4 +1,6 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, signed, currentName } from "../ui/common.js";
+import { formatDate, formatDay } from "../data/format.js";
+import { createButton, createInput } from "../ui/dom.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, signed, currentName } from "../ui/common.js";
 import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "../data/pantry.js";
 import { itemsToBuy } from "../data/shopping-list.js";
 import { createScannerControls, findByBarcode, lookUpProduct, wireScanner } from "../ui/barcode.js";
@@ -137,16 +139,11 @@ function restockButton(item) {
   return button;
 }
 
-const showDate = (day) => {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, { dateStyle: "medium" });
-};
-
 function expiryNote(item) {
   const state = expiryState(item.expires);
   const note = document.createElement("span");
   note.className = `expiry ${state}`;
-  note.textContent = `${state === "expired" ? "Expired" : "Expires"} ${showDate(item.expires)}`;
+  note.textContent = `${state === "expired" ? "Expired" : "Expires"} ${formatDay(item.expires)}`;
   return note;
 }
 
@@ -160,7 +157,7 @@ function createRow(item) {
   name.append(open);
   const details = document.createElement("span");
   const bought = item.lastBought
-    ? `last bought ${new Date(item.lastBought).toLocaleDateString(undefined, { dateStyle: "medium" })}`
+    ? `last bought ${formatDate(item.lastBought)}`
     : item.addedBy ? `added by ${item.addedBy}` : "added by hand";
   details.textContent = [item.brand, bought].filter(Boolean).join(" · ");
 
@@ -209,7 +206,7 @@ function detailParts(item) {
   const facts = [
     item.brand && `Brand: ${item.brand}`,
     `Quantity: ${item.quantity}`,
-    item.lastBought ? `Last bought ${new Date(item.lastBought).toLocaleDateString(undefined, { dateStyle: "medium" })}` : item.addedBy ? `Added by ${item.addedBy}` : "Added by hand",
+    item.lastBought ? `Last bought ${formatDate(item.lastBought)}` : item.addedBy ? `Added by ${item.addedBy}` : "Added by hand",
     item.barcode && `Barcode: ${item.barcode}`
   ].filter(Boolean);
   const edit = createButton("Edit", `Edit ${item.name}`, () => {

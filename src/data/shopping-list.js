@@ -1,3 +1,5 @@
+import { PRICE_PATTERN } from "./format.js";
+
 export const VALID_STORES = ["Costco", "Aldi", "Walmart", "Trader Joe's"];
 
 // The first category is the default
@@ -25,7 +27,7 @@ export function createItem(text, quantity = 1, store = "", id = crypto.randomUUI
 
   // Price is optional; items without one have no price property
   if (priceText) {
-    if (!/^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(priceText)) {
+    if (!PRICE_PATTERN.test(priceText)) {
       throw new Error("Price must be zero or more, with at most two decimal places.");
     }
     item.price = Number(priceText);

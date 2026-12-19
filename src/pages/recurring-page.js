@@ -1,5 +1,7 @@
+import { createButton } from "../ui/dom.js";
+import { formatPrice, formatDay } from "../data/format.js";
 import { createItem, localDay, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
-import { loadList, saveList, formatPrice, createButton } from "../ui/common.js";
+import { loadList, saveList } from "../ui/common.js";
 import { RECURRING_KEY, nextChargeDay, addDueCharges } from "../data/recurring.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
@@ -23,11 +25,6 @@ function addOptions(select, choices) {
     select.append(option);
   }
 }
-
-const showDay = (day) => {
-  const [year, month, date] = day.split("-").map(Number);
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, { dateStyle: "medium" });
-};
 
 const interval = ({ every, unit }) => (every === 1 ? `every ${unit}` : `every ${every} ${unit}s`);
 
@@ -64,7 +61,7 @@ function render() {
       const name = document.createElement("strong");
       name.textContent = plan.name;
       const details = document.createElement("span");
-      details.textContent = `${formatPrice(plan.price)} ${interval(plan)} · next ${showDay(nextChargeDay(plan))}`;
+      details.textContent = `${formatPrice(plan.price)} ${interval(plan)} · next ${formatDay(nextChargeDay(plan))}`;
 
       const editButton = createButton("Edit", `Edit ${plan.name}`, () => openForm(plan));
       editButton.classList.add("edit-button");

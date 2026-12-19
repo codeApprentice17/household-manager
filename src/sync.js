@@ -3,7 +3,7 @@
 const OUTBOX_KEY = "shopping-list-outbox";
 export const OWNER_KEY = "shopping-list-owner";
 // Storage key of each list, and the name of its collection in the cloud
-export const LISTS = { "shopping-list-items": "items", "shopping-list-history": "history", "shopping-list-recurring": "recurring", "shopping-list-pantry": "pantry" };
+export const LISTS = { "shopping-list-items": "items", "shopping-list-history": "history", "shopping-list-recurring": "recurring", "shopping-list-pantry": "pantry", "shopping-list-recipes": "recipes" };
 
 // Set by cloud.js to send changes as soon as they are made
 let notify = () => {};

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Recipes</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/cloud-boot.js"></script>
+    <script type="module" src="src/recipes-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Recipes</h1>
+      <div id="recipe-overview">
+        <button id="show-recipe-form" type="button" aria-controls="recipe-form">+ Add recipe</button>
+        <input id="recipe-search" type="search" placeholder="Search by name or ingredient" aria-label="Search recipes" hidden>
+        <ul id="recipe-list" aria-label="Recipes"></ul>
+        <p id="recipe-empty-message">No recipes yet.</p>
+        <p id="recipe-no-match" hidden>No recipes match.</p>
+      </div>
+      <article id="recipe-view" hidden></article>
+      <form id="recipe-form" aria-label="Recipe" novalidate hidden>
+        <label>Name <input id="recipe-name" autocomplete="off"></label>
+        <label>Servings <input id="recipe-servings" type="number" min="1" step="1" inputmode="numeric"></label>
+        <div class="recipe-time">
+          <label>Prep time <input id="recipe-prep" type="number" min="0" step="any" inputmode="decimal"></label>
+          <select id="recipe-prep-unit" aria-label="Prep time unit"><option value="min">minutes</option><option value="hr">hours</option></select>
+        </div>
+        <div class="recipe-time">
+          <label>Cook time <input id="recipe-cook" type="number" min="0" step="any" inputmode="decimal"></label>
+          <select id="recipe-cook-unit" aria-label="Cook time unit"><option value="min">minutes</option><option value="hr">hours</option></select>
+        </div>
+        <fieldset>
+          <legend>Ingredients</legend>
+          <div id="recipe-ingredient-rows"></div>
+          <button id="add-ingredient" type="button">+ Ingredient</button>
+          <details id="recipe-paste">
+            <summary>Paste a list</summary>
+            <textarea id="recipe-paste-text" rows="5" aria-label="Ingredients to paste, one per line" placeholder="2 cups flour&#10;1 tsp salt"></textarea>
+            <button id="recipe-paste-add" type="button">Add these</button>
+          </details>
+        </fieldset>
+        <label>Steps, one per line <textarea id="recipe-steps" rows="8" placeholder="Heat the oven to 350°F.&#10;Mix the dry ingredients."></textarea></label>
+        <label>Source link (optional) <input id="recipe-source" type="url" autocomplete="off"></label>
+        <label>Notes (optional) <textarea id="recipe-notes" rows="3"></textarea></label>
+        <div class="recurring-every">
+          <button type="submit">Add recipe</button>
+          <button id="cancel-recipe" type="button">Cancel</button>
+        </div>
+        <p id="recipe-message" role="alert"></p>
+      </form>
+    </main>
+    <nav class="tab-bar" aria-label="Main">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        List
+      </a>
+      <a href="pantry.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 7v2M9 15v2"/></svg>
+        Pantry
+      </a>
+      <a href="recipes.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>
+        Recipes
+      </a>
+      <a href="history.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        History
+      </a>
+      <a href="spending.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+        Spending
+      </a>
+      <a href="recurring.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4"/></svg>
+        Recurring
+      </a>
+    </nav>
+  </body>
+</html>

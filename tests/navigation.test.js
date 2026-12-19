@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, seedItems, makeItem, itemNames } from "./helpers.js";
 
-const PAGES = { list: "index.html", pantry: "pantry.html", history: "history.html", spending: "spending.html", recurring: "recurring.html" };
+const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", history: "history.html", spending: "spending.html", recurring: "recurring.html" };
 
 test("every page has the toolbar, marking the page it is on", async () => {
   for (const [page, file] of Object.entries(PAGES)) {
@@ -10,7 +10,7 @@ test("every page has the toolbar, marking the page it is on", async () => {
     const links = [...document.querySelectorAll("nav.tab-bar a")];
 
     assert.deepEqual(links.map((link) => link.getAttribute("href")), Object.values(PAGES));
-    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "History", "Spending", "Recurring"]);
+    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "Recipes", "History", "Spending", "Recurring"]);
     const current = links.filter((link) => link.getAttribute("aria-current") === "page");
     assert.deepEqual(current.map((link) => link.getAttribute("href")), [file]);
   }

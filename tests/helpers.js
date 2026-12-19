@@ -8,6 +8,7 @@ const PAGES = {
   recurring: { html: "recurring.html", script: "recurring-page.js" },
   list: { html: "index.html", script: "app.js" },
   pantry: { html: "pantry.html", script: "pantry-page.js" },
+  recipes: { html: "recipes.html", script: "recipes-page.js" },
   history: { html: "history.html", script: "history-page.js" },
   spending: { html: "spending.html", script: "spending-page.js" }
 };

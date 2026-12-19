@@ -83,7 +83,8 @@ input[type="number"] {
   width: 100%;
 }
 
-#item-suggestions {
+#item-suggestions,
+.suggestions {
   position: absolute;
   z-index: 1;
   top: 100%;
@@ -98,13 +99,16 @@ input[type="number"] {
   box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
 }
 
-#item-suggestions li {
+#item-suggestions li,
+.suggestions li {
   padding: 0.5rem 0.6rem;
   cursor: pointer;
 }
 
 #item-suggestions li:hover,
-#item-suggestions li[aria-selected="true"] {
+#item-suggestions li[aria-selected="true"],
+.suggestions li:hover,
+.suggestions li[aria-selected="true"] {
   background: #e8f0fe;
 }
 
@@ -983,6 +987,207 @@ body:not(.signed-out) #verify-panel {
 #pantry-remove-all {
   display: block;
   margin: 1rem auto 0;
+  min-height: 2.75rem;
+}
+
+#show-recipe-form {
+  width: 100%;
+  background: #1c5cab;
+  border: 1px solid #1c5cab;
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+#recipe-overview[hidden],
+#recipe-view[hidden],
+#recipe-form[hidden],
+#recipe-search[hidden] {
+  display: none;
+}
+
+#recipe-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+#recipe-form,
+#recipe-form label {
+  display: flex;
+  flex-direction: column;
+}
+
+#recipe-form {
+  gap: 0.75rem;
+}
+
+#recipe-search,
+#recipe-form input,
+#recipe-form select,
+#recipe-form textarea {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#recipe-form input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+
+#recipe-form textarea {
+  resize: vertical;
+}
+
+#recipe-form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid #ddd;
+}
+
+.recipe-time {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.recipe-time label {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Quantity, unit and remove on one line, the name under them */
+.recipe-ingredient {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.recipe-ingredient button {
+  grid-area: 1 / 3;
+  min-height: 2.75rem;
+}
+
+.suggest-name {
+  position: relative;
+  grid-column: 1 / -1;
+}
+
+.suggestions[hidden] {
+  display: none;
+}
+
+#recipe-paste textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+#recipe-message {
+  margin: 0;
+  color: #555;
+  font-size: 0.9em;
+}
+
+#recipe-list {
+  padding: 0;
+  list-style: none;
+}
+
+#recipe-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.7rem 0;
+  background: none;
+  border: none;
+  border-bottom: 1px solid #eee;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+
+#recipe-list span,
+.recipe-summary,
+.recipe-source {
+  color: #555;
+  font-size: 0.9em;
+}
+
+#recipe-view {
+  overflow-wrap: anywhere;
+}
+
+#recipe-view ul,
+#recipe-view ol {
+  padding-left: 0;
+  list-style-position: inside;
+}
+
+#recipe-view ul {
+  list-style: none;
+}
+
+#recipe-view li {
+  padding: 0.35rem 0;
+}
+
+#recipe-view ul label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+#recipe-view ol label {
+  display: inline;
+}
+
+#recipe-view ol input {
+  margin-right: 0.6rem;
+}
+
+.in-pantry {
+  color: #1e6b30;
+}
+
+.not-in-pantry {
+  color: #a3401a;
+}
+
+.pantry-check {
+  font-weight: bold;
+}
+
+#recipe-view li small {
+  display: block;
+  margin-left: 2rem;
+}
+
+#recipe-view input:checked + span {
+  color: #777;
+  text-decoration: line-through;
+}
+
+.recipe-notes {
+  white-space: pre-line;
+}
+
+.recipe-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+.recipe-actions button {
   min-height: 2.75rem;
 }
 

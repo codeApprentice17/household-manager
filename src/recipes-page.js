@@ -1,0 +1,380 @@
+import { HISTORY_KEY, loadList, saveList, createButton, createInput } from "./common.js";
+import { PANTRY_KEY, pantryItems } from "./pantry.js";
+import {
+  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry
+} from "./recipes.js";
+
+const overview = document.querySelector("#recipe-overview");
+const list = document.querySelector("#recipe-list");
+const emptyMessage = document.querySelector("#recipe-empty-message");
+const search = document.querySelector("#recipe-search");
+const noMatch = document.querySelector("#recipe-no-match");
+const view = document.querySelector("#recipe-view");
+const form = document.querySelector("#recipe-form");
+const fields = Object.fromEntries(
+  ["name", "servings", "prep", "cook", "steps", "source", "notes"].map((name) => [name, document.querySelector(`#recipe-${name}`)])
+);
+const timeUnits = {
+  prep: document.querySelector("#recipe-prep-unit"),
+  cook: document.querySelector("#recipe-cook-unit")
+};
+const ingredientRows = document.querySelector("#recipe-ingredient-rows");
+const paste = document.querySelector("#recipe-paste");
+const pasteText = document.querySelector("#recipe-paste-text");
+const submitButton = form.querySelector("button[type='submit']");
+const message = document.querySelector("#recipe-message");
+
+let openId = null;
+let editingId = null;
+// Ingredients and steps ticked off while cooking; not saved
+const ticked = new Set();
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) {
+    node.className = className;
+  }
+  return node;
+}
+
+// Used-up items are not in the house
+const stockedNames = () =>
+  pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY))
+    .filter((item) => item.quantity > 0)
+    .map((item) => item.name);
+
+function verdict(checks) {
+  const missing = checks.filter((check) => !check.found);
+  return missing.length === 0
+    ? { ready: true, short: "Can make", long: "You can make this: every ingredient is in your pantry." }
+    : {
+        ready: false,
+        short: `Missing ${missing.length}`,
+        long: `Missing ${missing.length} of ${checks.length} from your pantry: ${missing.map((check) => check.name).join(", ")}.`
+      };
+}
+
+function tickList(tag, recipe, kind, checks) {
+  const items = document.createElement(tag);
+  items.className = `recipe-${kind}`;
+  recipe[kind].forEach((entry, index) => {
+    const text = kind === "ingredients" ? formatIngredient(entry) : entry;
+    const key = `${recipe.id}\n${kind}\n${text}`;
+    const box = createInput("checkbox", { checked: ticked.has(key) });
+    box.addEventListener("change", () => (box.checked ? ticked.add(key) : ticked.delete(key)));
+    const label = document.createElement("label");
+    label.append(box, element("span", text));
+    const item = document.createElement("li");
+    item.append(label);
+    const check = checks?.[index];
+    if (check) {
+      const note = check.found
+        ? check.found.toLowerCase() === check.name.toLowerCase() ? "In pantry" : `In pantry: ${check.found}`
+        : "Not in pantry";
+      item.append(element("small", note, check.found ? "in-pantry" : "not-in-pantry"));
+    }
+    items.append(item);
+  });
+  return items;
+}
+
+function recipeParts(recipe, names) {
+  const parts = [
+    createButton("‹ All recipes", "All recipes", () => show(null)),
+    element("h2", recipe.name)
+  ];
+  if (summary(recipe)) {
+    parts.push(element("p", summary(recipe), "recipe-summary"));
+  }
+  const checks = checkPantry(recipe.ingredients ?? [], names);
+  if (checks.length > 0) {
+    const { ready, long } = verdict(checks);
+    parts.push(element("p", long, `pantry-check ${ready ? "in-pantry" : "not-in-pantry"}`));
+  }
+  for (const [kind, heading, tag] of [["ingredients", "Ingredients", "ul"], ["steps", "Steps", "ol"]]) {
+    if (recipe[kind]?.length) {
+      parts.push(element("h3", heading), tickList(tag, recipe, kind, kind === "ingredients" ? checks : null));
+    }
+  }
+  if (recipe.notes) {
+    parts.push(element("h3", "Notes"), element("p", recipe.notes, "recipe-notes"));
+  }
+  if (recipe.source) {
+    const source = element("p", "Source: ", "recipe-source");
+    const address = webAddress(recipe.source);
+    if (address) {
+      const link = element("a", address);
+      Object.assign(link, { href: address, target: "_blank", rel: "noopener noreferrer" });
+      source.append(link);
+    } else {
+      source.append(recipe.source);
+    }
+    parts.push(source);
+  }
+  const edit = createButton("Edit", `Edit ${recipe.name}`, () => openForm(recipe));
+  const remove = createButton("Delete", `Delete ${recipe.name}`, () => {
+    if (window.confirm(`Delete the recipe "${recipe.name}"?`)) {
+      saveList(RECIPES_KEY, loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id));
+      show(null);
+    }
+  });
+  remove.classList.add("delete-button");
+  const actions = element("div", "", "recipe-actions");
+  actions.append(edit, remove);
+  parts.push(actions);
+  return parts;
+}
+
+function render() {
+  const recipes = loadList(RECIPES_KEY).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  const open = recipes.find((recipe) => recipe.id === openId);
+  const editing = !form.hidden;
+
+  view.hidden = editing || !open;
+  overview.hidden = editing || Boolean(open);
+  const names = stockedNames();
+  view.replaceChildren(...(open ? recipeParts(open, names) : []));
+
+  const needle = search.value.trim().toLowerCase();
+  const matches = recipes.filter((recipe) => `${recipe.name}\n${(recipe.ingredients ?? []).map(formatIngredient).join("\n")}`.toLowerCase().includes(needle));
+  list.replaceChildren(
+    ...matches.map((recipe) => {
+      const button = createButton("", `Open ${recipe.name}`, () => show(recipe.id));
+      button.append(element("strong", recipe.name), element("span", summary(recipe)));
+      const checks = checkPantry(recipe.ingredients ?? [], names);
+      if (checks.length > 0) {
+        const { ready, short } = verdict(checks);
+        button.append(element("small", short, ready ? "in-pantry" : "not-in-pantry"));
+      }
+      const item = document.createElement("li");
+      item.append(button);
+      return item;
+    })
+  );
+  search.hidden = recipes.length === 0;
+  emptyMessage.hidden = recipes.length > 0;
+  noMatch.hidden = recipes.length === 0 || matches.length > 0;
+}
+
+function show(id) {
+  openId = id;
+  render();
+  document.querySelector("main").scrollIntoView?.();
+}
+
+let suggestionLists = 0;
+
+// Offers pantry items under an ingredient's name box as it is typed in
+function suggestFromPantry(input) {
+  const options = element("ul", "", "suggestions");
+  options.id = `ingredient-suggestions-${(suggestionLists += 1)}`;
+  options.setAttribute("role", "listbox");
+  options.setAttribute("aria-label", "Pantry items");
+  options.hidden = true;
+  for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-controls", options.id], ["aria-expanded", "false"]]) {
+    input.setAttribute(name, value);
+  }
+  let active = -1;
+
+  const hide = () => {
+    options.replaceChildren();
+    options.hidden = true;
+    active = -1;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+  };
+
+  input.addEventListener("input", () => {
+    hide();
+    const typed = input.value.trim().toLowerCase();
+    if (!typed) {
+      return;
+    }
+    // Names that start with the typed text come first, then names that contain it
+    const matches = stockedNames()
+      .filter((name) => name.toLowerCase().includes(typed) && name.toLowerCase() !== typed)
+      .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed))
+      .slice(0, 6);
+    matches.forEach((name, index) => {
+      const option = element("li", name);
+      option.id = `${options.id}-${index}`;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      // Keep focus in the name box, so the list is not closed before the click lands
+      option.addEventListener("mousedown", (event) => event.preventDefault());
+      option.addEventListener("click", () => {
+        input.value = name;
+        hide();
+      });
+      options.append(option);
+    });
+    options.hidden = matches.length === 0;
+    input.setAttribute("aria-expanded", String(matches.length > 0));
+  });
+  input.addEventListener("blur", hide);
+  input.addEventListener("keydown", (event) => {
+    if (options.hidden) {
+      return;
+    }
+    const all = [...options.children];
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      active = (active < 0 && step < 0 ? all.length - 1 : active + step + all.length) % all.length;
+      all.forEach((option, i) => option.setAttribute("aria-selected", String(i === active)));
+      input.setAttribute("aria-activedescendant", all[active].id);
+    } else if (event.key === "Enter" && active >= 0) {
+      event.preventDefault();
+      all[active].click();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      hide();
+    }
+  });
+
+  const field = element("div", "", "suggest-name");
+  field.append(input, options);
+  return field;
+}
+
+function addRow({ quantity = "", unit = "", name = "" } = {}) {
+  const row = element("div", "", "recipe-ingredient");
+  const amount = createInput("text", { value: quantity, placeholder: "Qty", autocomplete: "off" });
+  amount.dataset.part = "quantity";
+  const measure = document.createElement("select");
+  measure.dataset.part = "unit";
+  for (const [value, text] of [["", "Unit"], ...UNITS.map((each) => [each, each])]) {
+    const option = element("option", text);
+    option.value = value;
+    measure.append(option);
+  }
+  measure.value = unit;
+  const item = createInput("text", { value: name, placeholder: "Item name", autocomplete: "off" });
+  item.dataset.part = "name";
+  const remove = createButton("×", "Remove ingredient", () => {
+    row.remove();
+    numberRows();
+  });
+  row.append(amount, measure, suggestFromPantry(item), remove);
+  ingredientRows.append(row);
+  numberRows();
+  return row;
+}
+
+// Screen readers hear which ingredient a box belongs to
+function numberRows() {
+  [...ingredientRows.children].forEach((row, index) => {
+    const n = index + 1;
+    row.querySelector('[data-part="quantity"]').setAttribute("aria-label", `Ingredient ${n} quantity`);
+    row.querySelector('[data-part="unit"]').setAttribute("aria-label", `Ingredient ${n} unit`);
+    row.querySelector('[data-part="name"]').setAttribute("aria-label", `Ingredient ${n} name`);
+    row.querySelector("button").setAttribute("aria-label", `Remove ingredient ${n}`);
+  });
+}
+
+const readRows = () =>
+  [...ingredientRows.children].map((row) =>
+    Object.fromEntries([...row.querySelectorAll("[data-part]")].map((control) => [control.dataset.part, control.value]))
+  );
+
+function openForm(recipe) {
+  editingId = recipe?.id ?? null;
+  form.reset();
+  for (const name of ["name", "servings", "source", "notes"]) {
+    fields[name].value = recipe?.[name] ?? "";
+  }
+  fields.steps.value = (recipe?.steps ?? []).join("\n");
+  for (const [name, unit] of Object.entries(timeUnits)) {
+    // Times saved before they had a unit are plain text such as "20 min"
+    const saved = recipe?.[name];
+    const time = typeof saved === "string" ? { amount: parseFloat(saved) || "", unit: /h/i.test(saved) ? "hr" : "min" } : saved;
+    fields[name].value = time?.amount ?? "";
+    unit.value = time?.unit ?? "min";
+  }
+  ingredientRows.replaceChildren();
+  for (const ingredient of recipe?.ingredients ?? []) {
+    addRow(typeof ingredient === "string" ? parseIngredient(ingredient) : ingredient);
+  }
+  if (ingredientRows.children.length === 0) {
+    addRow();
+  }
+  paste.open = false;
+  submitButton.textContent = recipe ? "Save" : "Add recipe";
+  message.textContent = "";
+  form.hidden = false;
+  render();
+  fields.name.focus();
+}
+
+function closeForm() {
+  editingId = null;
+  form.hidden = true;
+  render();
+}
+
+document.querySelector("#show-recipe-form").addEventListener("click", () => openForm());
+document.querySelector("#cancel-recipe").addEventListener("click", closeForm);
+search.addEventListener("input", render);
+document.querySelector("#add-ingredient").addEventListener("click", () => addRow().querySelector("input").focus());
+document.querySelector("#recipe-paste-add").addEventListener("click", () => {
+  const lines = toLines(pasteText.value);
+  if (lines.length === 0) {
+    return;
+  }
+  // Rows nothing was typed in make way for the pasted ones
+  const typed = readRows();
+  [...ingredientRows.children].forEach((row, index) => {
+    const { quantity, unit, name } = typed[index];
+    if (!quantity && !unit && !name) {
+      row.remove();
+    }
+  });
+  lines.forEach((line) => addRow(parseIngredient(line)));
+  pasteText.value = "";
+  paste.open = false;
+  message.textContent = "";
+});
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  // A number box reports text it cannot read as empty, which must not pass for "left blank"
+  const unreadable = [fields.servings, fields.prep, fields.cook].find((field) => field.validity.badInput);
+  if (unreadable) {
+    message.textContent = "Servings and times must be numbers.";
+    unreadable.focus();
+    return;
+  }
+  if (pasteText.value.trim()) {
+    message.textContent = "Choose Add these to include your pasted list, or clear it.";
+    paste.open = true;
+    pasteText.focus();
+    return;
+  }
+
+  let recipe;
+  try {
+    const values = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
+    values.prepUnit = timeUnits.prep.value;
+    values.cookUnit = timeUnits.cook.value;
+    values.ingredients = readRows();
+    recipe = createRecipe(values, editingId ?? undefined);
+  } catch (error) {
+    message.textContent = error.message;
+    const { field } = error;
+    const control =
+      typeof field === "object"
+        ? ingredientRows.children[field.row].querySelector(`[data-part="${field.part}"]`)
+        : fields[field] ?? ingredientRows.querySelector("input");
+    control?.focus();
+    return;
+  }
+  const others = loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id);
+  saveList(RECIPES_KEY, [...others, recipe]);
+  openId = recipe.id;
+  closeForm();
+});
+
+window.addEventListener("storage", render);
+window.addEventListener("pageshow", render);
+render();

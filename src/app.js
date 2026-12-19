@@ -9,7 +9,6 @@ const storeSelect = document.querySelector("#item-store");
 const priceInput = document.querySelector("#item-price");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
-const deleteAllButton = document.querySelector("#delete-all");
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
 const suggestions = document.querySelector("#item-suggestions");
@@ -273,11 +272,6 @@ function render() {
   list.replaceChildren();
   emptyMessage.hidden = items.length > 0;
 
-  // Update delete all button state
-  if (deleteAllButton) {
-    deleteAllButton.disabled = items.length === 0;
-  }
-
   // Group items by store
   const itemsByStore = new Map();
   const noStoreItems = [];
@@ -470,14 +464,6 @@ form.addEventListener("submit", (event) => {
     input.focus();
   }
 });
-
-if (deleteAllButton) {
-  deleteAllButton.addEventListener("click", () => {
-    items = [];
-    saveItems();
-    render();
-  });
-}
 
 // Items ticked before they moved automatically are still on the saved list
 if (items.some((item) => item.completed)) {

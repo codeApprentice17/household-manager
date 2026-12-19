@@ -59,14 +59,6 @@ test("items already marked complete move to the history on load", async () => {
   assert.deepEqual(historyNames(reloaded.document), ["Milk", "Eggs"]);
 });
 
-test("'Delete all' leaves the purchase history alone", async () => {
-  const { document } = await loadApp({ storage: seedItems(ITEMS) });
-
-  click(findButton(document, "Delete all"));
-
-  assert.deepEqual(historyNames(document), ["Milk", "Eggs"]);
-});
-
 const ENTRIES = [
   { id: "item-1", name: "Milk", quantity: 2, store: "Costco", price: 3.5, purchasedAt: "2026-01-15T12:00:30.000Z" },
   { id: "item-3", name: "Eggs", quantity: 1, store: "Walmart", purchasedAt: WHEN }

@@ -48,6 +48,21 @@
     </aside>
     <main class="container" id="spending">
       <h1>Spending</h1>
+      <section id="budgets" aria-labelledby="budgets-heading">
+        <h2 id="budgets-heading">Monthly budgets</h2>
+        <p id="budgets-note" class="hint"></p>
+        <ul id="budget-list" aria-label="Budgets this month"></ul>
+        <button id="edit-budgets" type="button" aria-controls="budget-form">Set budgets</button>
+        <form id="budget-form" aria-label="Monthly budgets" novalidate hidden>
+          <div id="budget-fields"></div>
+          <p class="hint">Leave a category empty for no budget.</p>
+          <div class="recurring-every">
+            <button type="submit">Save</button>
+            <button id="cancel-budgets" type="button">Cancel</button>
+          </div>
+          <p id="budget-message" role="alert"></p>
+        </form>
+      </section>
       <p id="spending-caption"></p>
       <p id="spending-summary" role="status"></p>
       <h2>Over time</h2>

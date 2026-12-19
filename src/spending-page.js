@@ -1,6 +1,8 @@
 import { filterHistory, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "./spending.js";
 import { setUpSidebar } from "./sidebar.js";
+import { loadList, saveList } from "./common.js";
+import { BUDGETS_KEY, readLimit, budgetStatus } from "./budgets.js";
 
 const HISTORY_KEY = "shopping-list-history";
 // Enough to show every day of any one month
@@ -92,7 +94,91 @@ function addCheckboxes(group, choices) {
   }
 }
 
+const budgetList = document.querySelector("#budget-list");
+const budgetNote = document.querySelector("#budgets-note");
+const budgetForm = document.querySelector("#budget-form");
+const budgetFields = document.querySelector("#budget-fields");
+const budgetMessage = document.querySelector("#budget-message");
+const editBudgets = document.querySelector("#edit-budgets");
+
+// Always the current calendar month, whatever the filters show
+function renderBudgets() {
+  const rows = budgetStatus(loadHistory(), loadList(BUDGETS_KEY));
+  const month = new Date().toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  budgetNote.textContent = rows.length > 0 ? `${month}, all purchases. The filters do not apply.` : "No budgets set.";
+  editBudgets.textContent = rows.length > 0 ? "Edit budgets" : "Set budgets";
+  budgetList.replaceChildren(
+    ...rows.map(({ category, limit, spent, left }) => {
+      const item = document.createElement("li");
+      item.classList.toggle("over", left < 0);
+      const name = document.createElement("strong");
+      name.textContent = category;
+      const amounts = document.createElement("span");
+      amounts.textContent = `${formatPrice(spent)} of ${formatPrice(limit)}`;
+      // The wording says it too, so going over does not rest on color
+      const remaining = document.createElement("span");
+      remaining.classList.add("budget-left");
+      remaining.textContent = left < 0 ? `⚠ Over by ${formatPrice(-left)}` : `${formatPrice(left)} left`;
+      const track = document.createElement("span");
+      track.classList.add("budget-track");
+      track.setAttribute("aria-hidden", "true");
+      const bar = document.createElement("span");
+      bar.style.width = `${Math.min(100, (spent / limit) * 100)}%`;
+      track.append(bar);
+      item.append(name, amounts, track, remaining);
+      return item;
+    })
+  );
+}
+
+function showBudgetForm(show) {
+  budgetForm.hidden = !show;
+  editBudgets.hidden = show;
+}
+
+editBudgets.addEventListener("click", () => {
+  const limits = new Map(loadList(BUDGETS_KEY).map((budget) => [budget.id, budget.amount]));
+  budgetFields.replaceChildren(
+    ...CATEGORIES.map((category) => {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      Object.assign(input, { type: "number", min: "0", step: "0.01", inputMode: "decimal", value: limits.get(category) ?? "" });
+      input.dataset.category = category;
+      label.append(`${category} ($)`, input);
+      return label;
+    })
+  );
+  budgetMessage.textContent = "";
+  showBudgetForm(true);
+  budgetFields.querySelector("input").focus();
+});
+
+document.querySelector("#cancel-budgets").addEventListener("click", () => showBudgetForm(false));
+
+budgetForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const budgets = [];
+  for (const input of budgetFields.querySelectorAll("input")) {
+    const { category } = input.dataset;
+    try {
+      // Text a number box cannot read shows up as empty, which would silently remove the budget
+      const amount = readLimit(category, input.validity.badInput ? "?" : input.value);
+      if (amount !== null) {
+        budgets.push({ id: category, amount });
+      }
+    } catch (error) {
+      budgetMessage.textContent = error.message;
+      input.focus();
+      return;
+    }
+  }
+  saveList(BUDGETS_KEY, budgets);
+  showBudgetForm(false);
+  renderBudgets();
+});
+
 function render() {
+  renderBudgets();
   const from = fromInput.value;
   const to = toInput.value;
   const backwards = Boolean(from && to && from > to);

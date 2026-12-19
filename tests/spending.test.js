@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
+import { budgetStatus } from "../src/budgets.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../src/spending.js";
 import { loadApp } from "./helpers.js";
 
@@ -148,4 +149,42 @@ test("ticked categories and stores limit the charts to purchases matching any of
   tick(document, "#spending-stores", "Walmart");
   assert.equal(summary.textContent, "No purchases in this date range match these filters.");
   assert.deepEqual(chart(document, "#spending-by-store"), []);
+});
+
+test("budget status covers this calendar month only", () => {
+  const entry = (purchasedAt, price, extra = {}) => ({ id: purchasedAt + price, name: "x", quantity: 1, price, purchasedAt, ...extra });
+  const rows = budgetStatus(
+    [entry("2026-12-02T12:00:00.000Z", 30.1), entry("2026-12-03T12:00:00.000Z", 0.2), entry("2026-11-30T12:00:00.000Z", 99), entry("2026-12-04T12:00:00.000Z", 60, { category: "Auto" })],
+    [{ id: "Auto", amount: 50 }, { id: "Grocery", amount: 100 }],
+    "2026-12-19"
+  );
+  assert.deepEqual(rows, [
+    { category: "Grocery", limit: 100, spent: 30.3, left: 69.7 },
+    { category: "Auto", limit: 50, spent: 60, left: -10 }
+  ]);
+});
+
+test("budgets are set, checked, shown and removed", async () => {
+  const now = new Date().toISOString();
+  const document = await loadPage([{ id: "1", name: "Milk", quantity: 1, price: 12, store: "", purchasedAt: now }]);
+  const window = document.defaultView;
+  const click = (selector) => document.querySelector(selector).dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
+  const submit = () => document.querySelector("#budget-form").dispatchEvent(new window.Event("submit", { cancelable: true }));
+  const grocery = () => document.querySelector('#budget-fields input[data-category="Grocery"]');
+
+  click("#edit-budgets");
+  grocery().value = "0";
+  submit();
+  assert.match(document.querySelector("#budget-message").textContent, /Grocery: enter an amount above zero/);
+
+  grocery().value = "10";
+  submit();
+  assert.match(document.querySelector("#budget-list").textContent, /Grocery\$12\.00 of \$10\.00⚠ Over by \$2\.00/);
+  assert.equal(document.querySelector("#budget-list li").classList.contains("over"), true);
+
+  click("#edit-budgets");
+  grocery().value = "";
+  submit();
+  assert.equal(document.querySelectorAll("#budget-list li").length, 0);
+  assert.equal(document.querySelector("#budgets-note").textContent, "No budgets set.");
 });

@@ -29,7 +29,7 @@ This uploads the security rules and the app. The app is then at `https://YOUR_PR
 
 In the app, choose **Household** at the bottom of a page and invite someone by the email they sign in with.
 They open **Household** and choose **Join**. No invitation email is sent. Members read and change the
-inviter's shopping list, history, pantry, recipes and recurring purchases; their own stay as they were and return when they leave.
+inviter's shopping list, history, pantry, recipes, budgets and recurring purchases; their own stay as they were and return when they leave.
 
 ## On the iPhone
 

@@ -1016,6 +1016,12 @@ body:not(.signed-out) #verify-panel {
   display: none;
 }
 
+#pantry-search[hidden],
+#pantry-no-match[hidden] {
+  display: none;
+}
+
+#pantry-search,
 #recipe-search {
   box-sizing: border-box;
   width: 100%;
@@ -1032,6 +1038,7 @@ body:not(.signed-out) #verify-panel {
   gap: 0.75rem;
 }
 
+#pantry-search,
 #recipe-search,
 #recipe-form input,
 #recipe-form select,

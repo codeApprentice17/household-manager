@@ -162,3 +162,35 @@ test("an expiry date is shown, highlighted, and dropped when the item runs out",
   assert.equal(app.document.querySelector(".expiry"), null);
   assert.equal("expires" in JSON.parse(app.window.localStorage.getItem("shopping-list-pantry"))[0], false);
 });
+
+test("searching narrows the pantry by name or brand, used-up items included", async () => {
+  const app = await loadApp({
+    page: "pantry",
+    storage: withHistory(bought("1", "Brown rice", { brand: "Tilda" }), bought("2", "Milk", { brand: "Nestle" }), bought("3", "Rice vinegar"))
+  });
+  const search = app.document.querySelector("#pantry-search");
+  const type = (value) => {
+    search.value = value;
+    search.dispatchEvent(new app.window.Event("input"));
+  };
+
+  type(" RICE ");
+  assert.deepEqual(rows(app.document), ["Brown rice x1", "Rice vinegar x1"]);
+  click(findButton(app.document, "One less Rice vinegar"));
+  assert.deepEqual(rows(app.document), ["Brown rice x1"]);
+  assert.deepEqual(rows(app.document, "#pantry-used-up-list"), ["Rice vinegar x0"]);
+
+  type("nestle");
+  assert.deepEqual(rows(app.document), ["Milk x1"]);
+  assert.equal(app.document.querySelector("#pantry-used-up").hidden, true);
+
+  type("quinoa");
+  assert.deepEqual(rows(app.document), []);
+  assert.equal(app.document.querySelector("#pantry-no-match").hidden, false);
+  assert.equal(app.document.querySelector("#pantry-empty-message").hidden, true);
+
+  click(findButton(app.document, "+ Add item"));
+  fill(app, { name: "Oats", quantity: "1" });
+  assert.equal(search.value, "");
+  assert.deepEqual(rows(app.document), ["Brown rice x1", "Milk x1", "Oats x1"]);
+});

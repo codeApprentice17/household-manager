@@ -18,6 +18,8 @@ const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#pantry-message");
 const status = document.querySelector("#pantry-status");
 const soonMessage = document.querySelector("#pantry-soon");
+const search = document.querySelector("#pantry-search");
+const noMatch = document.querySelector("#pantry-no-match");
 
 let editingId = null;
 
@@ -132,8 +134,16 @@ function render() {
   const focused = document.activeElement?.closest("li[data-id]") && document.activeElement.getAttribute("aria-label");
 
   const items = currentItems();
-  const stocked = items.filter((item) => item.quantity > 0);
-  const empty = items.filter((item) => item.quantity === 0);
+  search.hidden = items.length === 0;
+  // A hidden box must not go on filtering what is added next
+  if (search.hidden) {
+    search.value = "";
+  }
+  const needle = search.value.trim().toLowerCase();
+  const found = items.filter((item) => [item.name, item.brand].some((text) => text.toLowerCase().includes(needle)));
+  noMatch.hidden = items.length === 0 || found.length > 0;
+  const stocked = found.filter((item) => item.quantity > 0);
+  const empty = found.filter((item) => item.quantity === 0);
   lists.stocked.replaceChildren(...stocked.map(createRow));
   lists.empty.replaceChildren(...empty.map(createRow));
   usedUp.hidden = empty.length === 0;
@@ -173,6 +183,8 @@ form.addEventListener("submit", (event) => {
   if (editingId === null) {
     const added = addItem(history, records, { ...values, addedBy: currentName() });
     closeForm();
+    // So that what was just added is not filtered out of sight
+    search.value = "";
     save(added.records);
     status.textContent = added.existed ? `Added to ${added.name}, already in the pantry.` : `Added ${added.name}.`;
     return;
@@ -203,6 +215,7 @@ removeAllButton.addEventListener("click", () => {
   }
 });
 
+search.addEventListener("input", render);
 window.addEventListener("storage", render);
 window.addEventListener("pageshow", render);
 render();

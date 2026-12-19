@@ -1,4 +1,4 @@
-import { filterHistory, localDay } from "./shopping-list.js";
+import { filterHistory, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "./spending.js";
 
 const HISTORY_KEY = "shopping-list-history";
@@ -13,6 +13,9 @@ const summary = document.querySelector("#spending-summary");
 const periodChart = document.querySelector("#spending-by-period");
 const categoryChart = document.querySelector("#spending-by-category");
 const storeChart = document.querySelector("#spending-by-store");
+const categoryFilter = document.querySelector("#spending-categories");
+const storeFilter = document.querySelector("#spending-stores");
+const clearButton = document.querySelector("#spending-clear");
 const presetButtons = [...document.querySelectorAll("#spending-presets button")];
 
 function loadHistory() {
@@ -71,11 +74,30 @@ function renderBars(chart, rows) {
   );
 }
 
+function tickedValues(group) {
+  return [...group.querySelectorAll("input:checked")].map((box) => box.value);
+}
+
+function addCheckboxes(group, choices) {
+  for (const [value, text] of choices) {
+    const label = document.createElement("label");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = value;
+    label.append(box, text);
+    group.append(label);
+  }
+}
+
 function render() {
   const from = fromInput.value;
   const to = toInput.value;
   const backwards = Boolean(from && to && from > to);
-  const entries = backwards ? [] : filterHistory(loadHistory(), { from, to });
+  const categories = tickedValues(categoryFilter);
+  const stores = tickedValues(storeFilter);
+  const ticked = categories.length + stores.length > 0;
+  const entries = backwards ? [] : filterHistory(loadHistory(), { from, to, categories, stores });
+  clearButton.disabled = !ticked;
   const interval = intervalSelect.value;
 
   // Mark the preset, if any, that matches what is showing
@@ -92,7 +114,7 @@ function render() {
   if (backwards) {
     summary.textContent = "The From date is after the To date.";
   } else if (entries.length === 0) {
-    summary.textContent = "No purchases in this date range.";
+    summary.textContent = ticked ? "No purchases in this date range match these filters." : "No purchases in this date range.";
   } else {
     const notes = [`Total spent: ${formatPrice(total)}`];
     if (unpriced > 0) {
@@ -122,6 +144,17 @@ for (const button of presetButtons) {
     render();
   });
 }
+
+addCheckboxes(categoryFilter, CATEGORIES.map((category) => [category, category]));
+addCheckboxes(storeFilter, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
+
+// Unticks the boxes only; the date range and interval stay as they are
+clearButton.addEventListener("click", () => {
+  for (const box of form.querySelectorAll("input[type='checkbox']")) {
+    box.checked = false;
+  }
+  render();
+});
 
 applyPreset("this-month");
 

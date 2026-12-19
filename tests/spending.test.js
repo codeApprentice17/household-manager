@@ -127,3 +127,31 @@ test("the shopping list links to the charts instead of showing them", async () =
   assert.ok(document.querySelector('a[href="spending.html"]'));
   assert.equal(document.querySelector(".bar-chart"), null);
 });
+
+function tick(document, group, label) {
+  [...document.querySelectorAll(`${group} label`)]
+    .find((element) => element.textContent === label)
+    .querySelector("input")
+    .click();
+}
+
+test("ticked categories and stores limit the charts to purchases matching any of them", async () => {
+  const document = await loadPage(HISTORY);
+  set(document, "#spending-from", "2026-01-01");
+  set(document, "#spending-to", "2026-12-31");
+  const summary = document.querySelector("#spending-summary");
+
+  tick(document, "#spending-categories", "Medical");
+  assert.equal(summary.textContent, "Total spent: $9.00.");
+
+  tick(document, "#spending-stores", "Costco");
+  assert.equal(summary.textContent, "Total spent: $13.30.");
+
+  document.querySelector("#spending-clear").click();
+  assert.equal(document.querySelectorAll("#spending-range input:checked").length, 0);
+  assert.equal(document.querySelector("#spending-from").value, "2026-01-01");
+
+  tick(document, "#spending-stores", "Walmart");
+  assert.equal(summary.textContent, "No purchases in this date range match these filters.");
+  assert.deepEqual(chart(document, "#spending-by-store"), []);
+});

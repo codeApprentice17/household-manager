@@ -314,14 +314,26 @@ button {
   color: #666;
 }
 
-#spending h3 {
+#spending h2 {
   margin: 1.25rem 0 0.5rem;
-  font-size: 1em;
+  font-size: 1.1em;
 }
 
-#spending-interval {
-  margin-left: 0.5rem;
+#spending-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+#spending-range label {
+  display: flex;
+  flex-direction: column;
+}
+
+#spending-range input,
+#spending-range select {
   padding: 0.4rem;
+  font: inherit;
 }
 
 .bar-chart {

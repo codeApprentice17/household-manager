@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { spendingByPeriod, spendingByCategory, spendingByStore } from "../src/spending.js";
-import { loadApp, findButton, click } from "./helpers.js";
+import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
+import { spendingByPeriod, spendingByCategory, spendingByStore, pastMonth } from "../src/spending.js";
+import { loadApp } from "./helpers.js";
 
 const HISTORY_KEY = "shopping-list-history";
 
@@ -12,17 +14,6 @@ const HISTORY = [
   { id: "c", name: "Bread", quantity: 2, store: "Costco", price: 2, purchasedAt: "2026-03-10T12:00:00.000Z" },
   { id: "d", name: "Gift", quantity: 1, store: "Aldi", purchasedAt: "2027-02-01T12:00:00.000Z" }
 ];
-
-function load() {
-  return loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(HISTORY) } });
-}
-
-function chart(document, id) {
-  return [...document.querySelectorAll(`${id} li`)].map((row) => [
-    row.querySelector(".bar-label").textContent,
-    row.querySelector(".bar-value").textContent
-  ]);
-}
 
 test("totals by category and store use quantity and skip unpriced entries", () => {
   assert.deepEqual(spendingByCategory(HISTORY), [{ name: "Medical", amount: 9 }, { name: "Grocery", amount: 4.3 }]);
@@ -42,33 +33,73 @@ test("totals by period run oldest first and keep empty periods", () => {
   assert.deepEqual(spendingByPeriod([], "day"), []);
 });
 
-test("the page shows the three charts and the total", async () => {
-  const { document } = await load();
+let loadCount = 0;
 
+function chart(document, id) {
+  return [...document.querySelectorAll(`${id} li`)].map((row) => [
+    row.querySelector(".bar-label").textContent,
+    row.querySelector(".bar-value").textContent
+  ]);
+}
+
+// Loads spending.html with the given history, then runs its script against it
+async function loadPage(history) {
+  const html = readFileSync(new URL("../spending.html", import.meta.url), "utf8");
+  const { window } = new JSDOM(html, { url: "http://localhost/" });
+  window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  for (const key of ["window", "document", "localStorage"]) {
+    Object.defineProperty(globalThis, key, { value: key === "window" ? window : window[key], configurable: true, writable: true });
+  }
+  loadCount += 1;
+  await import(`../src/spending-page.js?load=${loadCount}`);
+  return window.document;
+}
+
+function set(document, id, value) {
+  const control = document.querySelector(id);
+  control.value = value;
+  control.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
+}
+
+test("the past month ends today and copes with shorter months", () => {
+  assert.deepEqual(pastMonth(new Date(2026, 11, 19)), { from: "2026-11-19", to: "2026-12-19" });
+  assert.deepEqual(pastMonth(new Date(2026, 2, 31)), { from: "2026-02-28", to: "2026-03-31" });
+  assert.deepEqual(pastMonth(new Date(2026, 0, 15)), { from: "2025-12-15", to: "2026-01-15" });
+});
+
+test("the page starts on the past month and counts only that", async () => {
+  const recent = new Date().toISOString();
+  const document = await loadPage([
+    { id: "r", name: "Tea", quantity: 2, store: "Aldi", price: 1.5, purchasedAt: recent },
+    { id: "o", name: "Old", quantity: 1, store: "Costco", price: 100, purchasedAt: "2020-01-05T12:00:00.000Z" }
+  ]);
+
+  const range = pastMonth(new Date());
+  assert.equal(document.querySelector("#spending-from").value, range.from);
+  assert.equal(document.querySelector("#spending-to").value, range.to);
+  assert.equal(document.querySelector("#spending-summary").textContent, "Total spent: $3.00.");
+  assert.deepEqual(chart(document, "#spending-by-store"), [["Aldi", "$3.00"]]);
+});
+
+test("a chosen date range and interval redraw the charts, keeping empty periods", async () => {
+  const document = await loadPage(HISTORY);
+  assert.equal(document.querySelector("#spending-summary").textContent, "No purchases in this date range.");
+
+  set(document, "#spending-from", "2026-01-01");
+  set(document, "#spending-to", "2026-04-30");
+  set(document, "#spending-interval", "month");
+
+  assert.deepEqual(chart(document, "#spending-by-period").map(([, amount]) => amount), ["$9.30", "$0.00", "$4.00", "$0.00"]);
   assert.deepEqual(chart(document, "#spending-by-category"), [["Medical", "$9.00"], ["Grocery", "$4.30"]]);
-  assert.deepEqual(chart(document, "#spending-by-store"), [["No store", "$9.00"], ["Costco", "$4.30"]]);
-  assert.equal(chart(document, "#spending-by-period").length, 3);
-  assert.match(document.querySelector("#spending-summary").textContent, /Total spent: \$13\.30; 1 purchase has no price/);
+
+  set(document, "#spending-from", "2026-05-01");
+  assert.equal(document.querySelector("#spending-summary").textContent, "The From date is after the To date.");
+  assert.deepEqual(chart(document, "#spending-by-category"), []);
 });
 
-test("the charts follow the interval, the filters and deletions", async () => {
-  const { document } = await load();
-  const interval = document.querySelector("#spending-interval");
-
-  interval.value = "year";
-  interval.dispatchEvent(new document.defaultView.Event("change", { bubbles: true }));
-  assert.equal(chart(document, "#spending-by-period").length, 1);
-
-  const costco = [...document.querySelectorAll("#filter-stores label")].find((label) => label.textContent === "Costco");
-  costco.querySelector("input").click();
-  assert.deepEqual(chart(document, "#spending-by-category"), [["Grocery", "$4.30"]]);
-
-  click(findButton(document, "Delete Bread from history"));
-  assert.deepEqual(chart(document, "#spending-by-category"), [["Grocery", "$0.30"]]);
-});
-
-test("the spending section is hidden while there is no history", async () => {
+test("the shopping list links to the charts instead of showing them", async () => {
   const { document } = await loadApp();
 
-  assert.equal(document.querySelector("#spending").hidden, true);
+  assert.ok(document.querySelector('a[href="spending.html"]'));
+  assert.equal(document.querySelector(".bar-chart"), null);
 });

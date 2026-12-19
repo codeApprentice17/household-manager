@@ -51,6 +51,7 @@
       <ul id="shopping-list" aria-label="Shopping list"></ul>
       <p id="empty-message">Your list is empty.</p>
       <h2 id="history-heading">Purchase history</h2>
+      <p><a href="spending.html">View spending charts →</a></p>
       <form id="history-filters" aria-label="Filter purchase history">
         <label>Search item or brand <input id="filter-text" type="search" autocomplete="off"></label>
         <fieldset id="filter-categories"><legend>Category</legend></fieldset>
@@ -75,23 +76,6 @@
         <tbody id="history-list"></tbody>
       </table>
       <p id="history-empty-message">No purchases yet.</p>
-      <section id="spending" aria-labelledby="spending-heading">
-        <h2 id="spending-heading">Spending</h2>
-        <p id="spending-summary"></p>
-        <h3>Over time</h3>
-        <label for="spending-interval">Time interval</label>
-        <select id="spending-interval">
-          <option value="day">Day</option>
-          <option value="week">Week</option>
-          <option value="month" selected>Month</option>
-          <option value="year">Year</option>
-        </select>
-        <ul id="spending-by-period" class="bar-chart" aria-label="Spending over time"></ul>
-        <h3>By category</h3>
-        <ul id="spending-by-category" class="bar-chart" aria-label="Spending by category"></ul>
-        <h3>By store</h3>
-        <ul id="spending-by-store" class="bar-chart" aria-label="Spending by store"></ul>
-      </section>
     </main>
   </body>
 </html>

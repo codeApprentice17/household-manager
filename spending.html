@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Spending</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/spending-page.js"></script>
+  </head>
+  <body>
+    <main class="container" id="spending">
+      <p><a href="index.html">← Back to shopping list</a></p>
+      <h1>Spending</h1>
+      <form id="spending-range" aria-label="Date range">
+        <label>From <input id="spending-from" type="date"></label>
+        <label>To <input id="spending-to" type="date"></label>
+        <label>Time interval
+          <select id="spending-interval">
+            <option value="day">Day</option>
+            <option value="week" selected>Week</option>
+            <option value="month">Month</option>
+            <option value="year">Year</option>
+          </select>
+        </label>
+      </form>
+      <p id="spending-summary" role="status"></p>
+      <h2>Over time</h2>
+      <ul id="spending-by-period" class="bar-chart" aria-label="Spending over time"></ul>
+      <h2>By category</h2>
+      <ul id="spending-by-category" class="bar-chart" aria-label="Spending by category"></ul>
+      <h2>By store</h2>
+      <ul id="spending-by-store" class="bar-chart" aria-label="Spending by store"></ul>
+    </main>
+  </body>
+</html>

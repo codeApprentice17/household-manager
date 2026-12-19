@@ -58,16 +58,30 @@ function nextPeriod(day, interval) {
   return localDay(next);
 }
 
-// Oldest first, including periods with no spending so that gaps stay visible
-export function spendingByPeriod(history, interval = "month") {
+// One month back from today, staying in that month if it is shorter (31 March gives 28 February)
+export function pastMonth(today) {
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const lastDay = new Date(year, month, 0).getDate();
+  const from = new Date(year, month - 1, Math.min(today.getDate(), lastDay), 12);
+  return { from: localDay(from), to: localDay(today) };
+}
+
+// Oldest first, including periods with no spending so that gaps stay visible.
+// A date range extends the periods to its ends.
+export function spendingByPeriod(history, interval = "month", { from, to } = {}) {
   const totals = sumBy(history, (entry) => periodStart(new Date(entry.purchasedAt), interval));
   const starts = [...totals.keys()].sort();
   if (starts.length === 0) {
     return [];
   }
 
+  const startOfDay = (day) => periodStart(new Date(`${day}T12:00:00`), interval);
+  const first = from ? startOfDay(from) : starts[0];
+  const last = to ? startOfDay(to) : starts.at(-1);
+
   const periods = [];
-  for (let start = starts[0]; start <= starts.at(-1); start = nextPeriod(start, interval)) {
+  for (let start = first; start <= last; start = nextPeriod(start, interval)) {
     periods.push({ start, amount: (totals.get(start) ?? 0) / 100 });
   }
   return periods;

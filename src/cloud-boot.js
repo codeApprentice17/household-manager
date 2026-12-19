@@ -11,6 +11,23 @@ async function firebaseBackend(config) {
   const session = auth.getAuth(firebase);
   const database = store.getFirestore(firebase);
   const collection = (userId, name) => store.collection(database, "users", userId, name);
+  const householdDoc = (ownerId) => store.doc(database, "households", ownerId);
+  // Which household, if any, this account has chosen to join
+  const choiceDoc = (userId) => store.doc(database, "users", userId, "profile", "household");
+
+  async function getHousehold(user) {
+    const [choice, own, listed] = await Promise.all([
+      store.getDocFromServer(choiceDoc(user.uid)),
+      store.getDocFromServer(householdDoc(user.uid)),
+      store.getDocsFromServer(store.query(store.collection(database, "households"), store.where("members", "array-contains", user.email)))
+    ]);
+    const invitations = listed.docs.filter((doc) => doc.id !== user.uid).map((doc) => ({ id: doc.id, owner: doc.data().owner }));
+    return {
+      joined: invitations.find((invitation) => invitation.id === choice.data()?.id) ?? null,
+      invitations,
+      members: own.data()?.members ?? []
+    };
+  }
 
   return {
     onUser: (callback) => auth.onAuthStateChanged(session, callback),
@@ -30,7 +47,14 @@ async function firebaseBackend(config) {
       return user;
     },
     signOut: () => auth.signOut(session),
-    watch: (userId, name, callback) =>
+    getHousehold,
+    setMembers: (user, members) => store.setDoc(householdDoc(user.uid), { owner: user.email, members }),
+    join: (user, ownerId) => store.setDoc(choiceDoc(user.uid), { id: ownerId }),
+    leave: async (user, ownerId) => {
+      await store.updateDoc(householdDoc(ownerId), { members: store.arrayRemove(user.email) });
+      await store.deleteDoc(choiceDoc(user.uid));
+    },
+    watch: (userId, name, callback, refused) =>
       store.onSnapshot(
         collection(userId, name),
         { includeMetadataChanges: true },
@@ -40,7 +64,10 @@ async function firebaseBackend(config) {
             callback(snapshot.docs.map((doc) => doc.data()));
           }
         },
-        (error) => console.warn("Could not read from the cloud:", error)
+        (error) => {
+          console.warn("Could not read from the cloud:", error);
+          refused?.();
+        }
       ),
     write: (userId, name, id, entry) => {
       const reference = store.doc(collection(userId, name), id);

@@ -45,7 +45,16 @@ async function setUp(stored = {}) {
     },
     sendVerification: async () => void (backend.emails += 1),
     refresh: async () => (backend.isVerified ? verified : unverified),
-    watch: (userId, name, callback) => {
+    household: { joined: null, invitations: [], members: [] },
+    getHousehold: async () => structuredClone(backend.household),
+    setMembers: async (user, members) => void (backend.household.members = members),
+    join: async (user, id) => void (backend.household.joined = backend.household.invitations.find((invitation) => invitation.id === id)),
+    leave: async () => void (backend.household = { joined: null, invitations: [], members: [] }),
+    watched: {},
+    refused: {},
+    watch: (userId, name, callback, refused) => {
+      backend.watched[name] = userId;
+      backend.refused[name] = refused;
       watchers[name] = callback;
       return () => delete watchers[name];
     },
@@ -188,4 +197,64 @@ test("an email that already has an account is explained", async () => {
   document.querySelector("#login-toggle").click();
   await fill(document, window, { "login-email": "a@example.test", "login-password": "test-password", "login-repeat": "test-password" });
   assert.match(document.querySelector("#login-message").textContent, /already an account/);
+});
+
+const invitation = { id: "owner-9", owner: "owner@example.test" };
+const click = async (document, label) => {
+  [...document.querySelectorAll("#household-panel button, #household-toggle")].find((button) => (button.getAttribute("aria-label") ?? button.textContent) === label).click();
+  await tick();
+};
+
+test("inviting and removing people updates the household", async () => {
+  const { window, document, backend } = await setUp();
+  backend.setUser(verified);
+  await tick();
+  document.querySelector("#household-toggle").click();
+  await tick();
+
+  document.querySelector("#household-email").value = " Sam@Example.test ";
+  document.querySelector("#household-invite").dispatchEvent(new window.Event("submit", { cancelable: true }));
+  await tick();
+  assert.deepEqual(backend.household.members, ["sam@example.test"]);
+  assert.match(document.querySelector("#household-message").textContent, /No email is sent/);
+
+  await click(document, "Remove sam@example.test");
+  assert.deepEqual(backend.household.members, []);
+});
+
+test("joining a household switches to its lists without copying your own into it", async () => {
+  const { window, document, backend, server, watchers, list } = await setUp({ [ITEMS]: [milk] });
+  window.confirm = () => true;
+  backend.household.invitations = [invitation];
+  backend.setUser(verified);
+  await tick();
+  assert.equal(document.querySelector("#household-toggle").textContent, "Household (1 invitation)");
+  assert.equal(backend.watched.items, "user-1");
+
+  await click(document, "Join owner@example.test's household");
+  assert.equal(backend.watched.items, "owner-9");
+  assert.deepEqual(list(ITEMS), []);
+  assert.deepEqual([...server.keys()], ["user-1/items/a"]);
+
+  watchers.items([eggs]);
+  assert.deepEqual(list(ITEMS), [eggs]);
+
+  await click(document, "Leave household");
+  assert.equal(backend.watched.items, "user-1");
+  assert.deepEqual(list(ITEMS), []);
+});
+
+test("a member who is removed goes back to their own lists", async () => {
+  const { backend, watchers, list } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  watchers.items([eggs]);
+  assert.equal(backend.watched.items, "owner-9");
+
+  backend.household = { joined: null, invitations: [], members: [] };
+  backend.refused.items();
+  await tick();
+  assert.equal(backend.watched.items, "user-1");
+  assert.deepEqual(list(ITEMS), []);
 });

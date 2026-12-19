@@ -820,3 +820,49 @@ body:not(.signed-out) #verify-panel {
   color: #1c5cab;
   text-decoration: underline;
 }
+
+#household-toggle {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+#household-toggle[hidden],
+#household-panel[hidden] {
+  display: none;
+}
+
+#household-panel {
+  overflow-wrap: anywhere;
+}
+
+#household-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+#household-invite label {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+#household-email {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#household-members {
+  padding: 0;
+  list-style: none;
+}
+
+#household-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+}

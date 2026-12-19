@@ -25,6 +25,12 @@ npx firebase-tools deploy
 
 This uploads the security rules and the app. The app is then at `https://YOUR_PROJECT_ID.web.app`.
 
+## Households
+
+In the app, choose **Household** at the bottom of a page and invite someone by the email they sign in with.
+They open **Household** and choose **Join**. No invitation email is sent. Members read and change the
+inviter's list and history; their own lists stay as they were and return when they leave.
+
 ## On the iPhone
 
 Open that address in Safari, tap Share > **Add to Home Screen**, open the app, then create an account or sign in.

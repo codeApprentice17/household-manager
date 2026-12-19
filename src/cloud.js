@@ -1,5 +1,9 @@
 // Sign-in gate and syncing, for whatever backend it is given
 import { LISTS, OWNER_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
+import { createHouseholdPanel } from "./household.js";
+
+// Which account last used this device
+const ACCOUNT_KEY = "shopping-list-account";
 
 function element(tag, properties = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties);
@@ -153,7 +157,6 @@ export function startCloud(backend) {
   const form = createLoginForm(backend, () => verify.sendFirstEmail());
   const signOut = element("button", { id: "sign-out", type: "button", hidden: true }, "Sign out");
   document.body.prepend(form, verify.panel);
-  document.querySelector("main").append(signOut);
 
   // Someone already signed in on this device sees their data at once, even without a connection
   const showGate = (show) => document.body.classList.toggle("signed-out", show);
@@ -192,36 +195,119 @@ export function startCloud(backend) {
     }
     await backend.signOut();
     forgetLocalData();
+    localStorage.removeItem(ACCOUNT_KEY);
     window.location.reload();
   });
 
-  function handleUser(user) {
+  let account = null;
+  // Counts sign-in changes, so that a slow answer about an earlier account is ignored
+  let turn = 0;
+
+  function stopSyncing() {
     stopWatching.forEach((stop) => stop());
     stopWatching = [];
+    userId = null;
+  }
+
+  // Shows and syncs the lists of one account: the person's own, or their household's
+  function useSpace(space) {
+    if (userId === space) {
+      return;
+    }
+    stopSyncing();
+    userId = space;
+    claimDevice(space);
+    localStorage.setItem(ACCOUNT_KEY, account.uid);
+    showGate(false);
+    signOut.hidden = false;
+    household.toggle.hidden = false;
+    window.dispatchEvent(new window.Event("storage"));
+    flush();
+    stopWatching = Object.entries(LISTS).map(([key, name]) =>
+      backend.watch(
+        space,
+        name,
+        (entries) => {
+          applyRemote(key, entries);
+          // The pages redraw on this event
+          window.dispatchEvent(new window.Event("storage"));
+        },
+        // Being removed from a household shows up as a refusal to read
+        () => space !== account?.uid && lookUp()
+      )
+    );
+  }
+
+  async function lookUp() {
+    const user = account;
+    const asked = turn;
+    if (!user) {
+      return;
+    }
+    try {
+      const info = await backend.getHousehold(user);
+      if (asked !== turn) {
+        return;
+      }
+      useSpace(info.joined?.id ?? user.uid);
+      household.show(user.email, info);
+    } catch (error) {
+      console.warn("Could not look up the household:", error);
+      if (asked !== turn) {
+        return;
+      }
+      // With nothing on the device yet, the person's own lists are a safe place to start
+      if (!userId && !localStorage.getItem(OWNER_KEY)) {
+        useSpace(user.uid);
+      }
+      household.fail("Could not load your household. Check your connection.");
+    }
+  }
+
+  async function change(action) {
+    if (pendingChanges().length > 0) {
+      throw Object.assign(new Error("unsynced"), { userMessage: "Wait until your latest changes have reached the cloud, then try again." });
+    }
+    await action();
+    await lookUp();
+  }
+
+  const household = createHouseholdPanel({
+    reload: lookUp,
+    setMembers: async (members) => {
+      await backend.setMembers(account, members);
+      await lookUp();
+    },
+    join: (id) => change(() => backend.join(account, id)),
+    leave: (id) => change(() => backend.leave(account, id))
+  });
+  document.querySelector("main").append(household.toggle, household.panel, signOut);
+  window.addEventListener("online", lookUp);
+
+  function handleUser(user) {
+    turn += 1;
+    stopSyncing();
+    household.reset();
     // Nothing is shown, uploaded or downloaded for an address that is not verified
     const unverified = Boolean(user) && !user.emailVerified;
-    userId = user && !unverified ? user.uid : null;
-    showGate(!userId);
+    account = user && !unverified ? user : null;
+    showGate(true);
     form.hidden = unverified;
     verify.panel.hidden = !unverified;
     if (unverified) {
       verify.show(user.email);
     }
-    signOut.hidden = !userId;
-    if (!userId) {
+    signOut.hidden = true;
+    if (!account) {
       return;
     }
 
-    claimDevice(userId);
-    window.dispatchEvent(new window.Event("storage"));
-    flush();
-    stopWatching = Object.entries(LISTS).map(([key, name]) =>
-      backend.watch(userId, name, (entries) => {
-        applyRemote(key, entries);
-        // The pages redraw on this event
-        window.dispatchEvent(new window.Event("storage"));
-      })
-    );
+    // What this device already holds is shown at once; the household is checked afterwards
+    const held = localStorage.getItem(OWNER_KEY);
+    if (held && (held === account.uid || localStorage.getItem(ACCOUNT_KEY) === account.uid)) {
+      useSpace(held);
+    }
+    lookUp();
   }
 
   backend.onUser(handleUser);

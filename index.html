@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Shopping List</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/app.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Shopping List</h1>
+      <form id="item-form">
+        <label for="item-input">New item</label>
+        <div class="form-row">
+          <input id="item-input" name="item" type="text" autocomplete="off" required>
+          <button type="submit">Add item</button>
+        </div>
+      </form>
+      <ul id="shopping-list" aria-label="Shopping list"></ul>
+      <p id="empty-message">Your list is empty.</p>
+    </main>
+  </body>
+</html>

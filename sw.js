@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v1";
+const CACHE = "shopping-list-v2";
 const FILES = [
   "./",
   "index.html",
@@ -8,13 +8,20 @@ const FILES = [
   "styles.css",
   "manifest.webmanifest",
   "src/app.js",
+  "src/cloud.js",
   "src/common.js",
+  "src/firebase-config.js",
   "src/history-page.js",
   "src/pwa.js",
   "src/shopping-list.js",
   "src/sidebar.js",
   "src/spending-page.js",
   "src/spending.js",
+  "src/sync.js",
+  // The sign-in and database library, so the installed app still starts offline
+  "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js",
+  "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js",
+  "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js",
   "icons/apple-touch-icon.png",
   "icons/icon-192.png",
   "icons/icon-512.png"

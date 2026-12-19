@@ -84,7 +84,8 @@ test("installing saves every page, script and icon the app needs", async () => {
   for (const folder of ["src", "icons"]) {
     needed.push(...readdirSync(new URL(folder, root)).map((name) => `${folder}/${name}`));
   }
-  assert.deepEqual([...worker.saved.keys()].sort(), needed.map((file) => ORIGIN + file).sort());
+  const library = ["app", "auth", "firestore"].map((part) => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${part}.js`);
+  assert.deepEqual([...worker.saved.keys()].sort(), [...needed.map((file) => ORIGIN + file), ...library].sort());
   assert.ok(needed.every((file) => existsSync(new URL(file, root))));
 });
 

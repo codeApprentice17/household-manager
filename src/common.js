@@ -1,5 +1,7 @@
 // Helpers shared by the pages. Nothing here touches the page when the module loads.
 import { createItem, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
+import { firebaseConfig } from "./firebase-config.js";
+import { recordChanges } from "./sync.js";
 
 export const STORAGE_KEY = "shopping-list-items";
 export const HISTORY_KEY = "shopping-list-history";
@@ -14,6 +16,9 @@ export function loadList(key) {
 }
 
 export function saveList(key, list) {
+  if (firebaseConfig) {
+    recordChanges(key, loadList(key), list);
+  }
   localStorage.setItem(key, JSON.stringify(list));
 }
 

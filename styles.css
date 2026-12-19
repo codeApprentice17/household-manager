@@ -742,3 +742,42 @@ body {
     margin-left: 2.9rem;
   }
 }
+
+/* Sign-in: the app stays out of sight until someone is signed in */
+body.signed-out > main,
+body.signed-out .sidebar,
+body.signed-out .tab-bar,
+body:not(.signed-out) #login-form {
+  display: none;
+}
+
+body.signed-out {
+  padding-left: 1rem;
+}
+
+#login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+#login-form label {
+  display: flex;
+  flex-direction: column;
+}
+
+#login-form input {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#sign-out {
+  display: block;
+  margin-top: 1.5rem;
+}
+
+#sign-out[hidden] {
+  display: none;
+}

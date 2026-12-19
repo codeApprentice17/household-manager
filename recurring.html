@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>Recurring Purchases</title>
+    <title>Recurring</title>
     <meta name="theme-color" content="#f6f6f6">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -19,14 +19,11 @@
   </head>
   <body>
     <main class="container">
-      <nav class="section-nav" aria-label="History sections">
-        <a href="history.html">Purchases</a>
-        <a href="spending.html">Spending</a>
-        <a href="recurring.html" aria-current="page">Recurring</a>
-      </nav>
+      <nav class="section-nav" aria-label="Finance sections" data-current="recurring.html"></nav>
       <h1>Recurring</h1>
+      <h2>Purchases</h2>
       <button id="show-recurring-form" type="button" aria-controls="recurring-form">+ Add recurring purchase</button>
-      <form id="recurring-form" aria-label="Recurring purchase" novalidate hidden>
+      <form id="recurring-form" class="money-form" aria-label="Recurring purchase" novalidate hidden>
         <label>Name <input id="recurring-name" autocomplete="off"></label>
         <label>Amount ($) <input id="recurring-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <div class="recurring-every">
@@ -44,9 +41,30 @@
         <p id="recurring-message" role="alert"></p>
       </form>
       <p id="recurring-status" role="status"></p>
-      <ul id="recurring-list" aria-label="Recurring purchases"></ul>
+      <ul id="recurring-list" class="money-list" aria-label="Recurring purchases"></ul>
       <p id="recurring-empty-message">No recurring purchases yet.</p>
+      <h2>Income</h2>
+      <button id="show-paid-form" type="button" aria-controls="paid-form">+ Add repeating income</button>
+      <form id="paid-form" class="money-form" aria-label="Repeating income" novalidate hidden>
+        <label>Source <input id="paid-source" autocomplete="off"></label>
+        <label>Amount ($) <input id="paid-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Type <select id="paid-type"></select></label>
+        <div class="recurring-every">
+          <label>Every <input id="paid-every" type="number" min="1" step="1"></label>
+          <label>Period <select id="paid-unit"></select></label>
+        </div>
+        <label>Next pay date <input id="paid-start" type="date"></label>
+        <p class="hint">A date today or earlier adds each payment since then to your income.</p>
+        <div class="recurring-every">
+          <button type="submit">Add</button>
+          <button id="cancel-paid" type="button">Cancel</button>
+        </div>
+        <p id="paid-message" role="alert"></p>
+      </form>
+      <p id="paid-status" role="status"></p>
+      <ul id="paid-list" class="money-list" aria-label="Repeating income"></ul>
+      <p id="paid-empty-message">No repeating income yet.</p>
     </main>
-    <nav class="tab-bar" aria-label="Main" data-current="history.html"></nav>
+    <nav class="tab-bar" aria-label="Main" data-current="cashflow.html"></nav>
   </body>
 </html>

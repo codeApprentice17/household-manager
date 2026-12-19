@@ -6,6 +6,8 @@ import { JSDOM } from "jsdom";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGES = {
   recurring: { html: "recurring.html", script: "pages/recurring-page.js" },
+  cashflow: { html: "cashflow.html", script: "pages/cashflow-page.js" },
+  income: { html: "income.html", script: "pages/income-page.js" },
   list: { html: "index.html", script: "pages/list-page.js" },
   pantry: { html: "pantry.html", script: "pages/pantry-page.js" },
   recipes: { html: "recipes.html", script: "pages/recipes-page.js" },

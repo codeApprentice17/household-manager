@@ -88,6 +88,16 @@
   text-decoration: none;
 }
 
+/* Five sections have to share a phone's width */
+@media (max-width: 36rem) {
+  .section-nav a {
+    padding: 0 0.1rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+}
+
 .section-nav a[aria-current] {
   background: var(--accent);
   color: white;

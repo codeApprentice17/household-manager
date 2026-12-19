@@ -1379,6 +1379,55 @@ body:not(.signed-out) #verify-panel {
   font-size: 0.85em;
 }
 
+.share-recipe {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+}
+
+#recipe-view input[readonly] {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#shared-offer {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #1c5cab;
+  border-radius: 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+#shared-offer[hidden],
+#shared-offer button[hidden] {
+  display: none;
+}
+
+#shared-offer button {
+  min-height: 2.75rem;
+}
+
+#shared-recipe {
+  overflow-wrap: anywhere;
+}
+
+.save-shared {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: 1.5rem;
+  background: #1c5cab;
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+  text-decoration: none;
+}
+
 .scan-button {
   margin-bottom: 0.5rem;
 }

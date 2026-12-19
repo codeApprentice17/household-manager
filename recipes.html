@@ -19,6 +19,13 @@
   <body>
     <main class="container">
       <h1>Recipes</h1>
+      <aside id="shared-offer" aria-label="Shared recipe" hidden>
+        <p id="shared-offer-text" role="status"></p>
+        <div class="recurring-every">
+          <button id="shared-save" type="button">Save to my recipes</button>
+          <button id="shared-dismiss" type="button">Not now</button>
+        </div>
+      </aside>
       <div id="recipe-overview">
         <button id="show-recipe-form" type="button" aria-controls="recipe-form">+ Add recipe</button>
         <input id="recipe-search" type="search" placeholder="Search by name or ingredient" aria-label="Search recipes" hidden>

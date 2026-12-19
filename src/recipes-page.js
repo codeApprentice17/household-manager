@@ -1,5 +1,6 @@
 import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile, signed, currentName } from "./common.js";
 import { recipesToText } from "./export.js";
+import { encodeRecipe, decodeRecipe } from "./share.js";
 import { PANTRY_KEY, pantryItems } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
 import {
@@ -33,6 +34,8 @@ let editingId = null;
 const ticked = new Set();
 // What the last "add to the shopping list" did, shown on the recipe it was done from
 let added = null;
+// The link made for the recipe being looked at
+let shared = null;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -105,6 +108,37 @@ function tickList(tag, recipe, kind, checks) {
   return items;
 }
 
+async function share(recipe) {
+  const link = new URL(`shared.html#${await encodeRecipe(recipe)}`, window.location.href).href;
+  let note = "Copy this link and send it. Anyone who has it can read the recipe.";
+  try {
+    if (window.matchMedia?.("(pointer: coarse)").matches && navigator.share) {
+      await navigator.share({ title: recipe.name, url: link });
+    } else {
+      await navigator.clipboard.writeText(link);
+      note = "Link copied. Anyone who has it can read the recipe.";
+    }
+  } catch {
+    // The share sheet was closed, or copying is not allowed; the link is shown either way
+  }
+  shared = { id: recipe.id, link, note };
+  render();
+}
+
+function shareParts(recipe) {
+  const parts = [createButton("Share", `Share ${recipe.name}`, () => share(recipe))];
+  parts[0].classList.add("share-recipe");
+  if (shared?.id === recipe.id) {
+    const field = createInput("text", { value: shared.link, readOnly: true });
+    field.setAttribute("aria-label", "Link to this recipe");
+    field.addEventListener("focus", () => field.select());
+    const note = element("p", shared.note, "recipe-added");
+    note.setAttribute("role", "status");
+    parts.push(field, note);
+  }
+  return parts;
+}
+
 function recipeParts(recipe, names) {
   const parts = [
     createButton("‹ All recipes", "All recipes", () => show(null)),
@@ -141,6 +175,7 @@ function recipeParts(recipe, names) {
     }
     parts.push(source);
   }
+  parts.push(...shareParts(recipe));
   const edit = createButton("Edit", `Edit ${recipe.name}`, () => openForm(recipe));
   const remove = createButton("Delete", `Delete ${recipe.name}`, () => {
     if (window.confirm(`Delete the recipe "${recipe.name}"?`)) {
@@ -194,6 +229,7 @@ function render() {
 
 function show(id) {
   added = null;
+  shared = null;
   openId = id;
   render();
   document.querySelector("main").scrollIntoView?.();
@@ -417,8 +453,48 @@ form.addEventListener("submit", (event) => {
   const others = loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id);
   saveList(RECIPES_KEY, [...others, recipe]);
   openId = recipe.id;
+  shared = null;
   closeForm();
 });
+
+// Arriving from a shared link: offer to keep a copy. Waits for a click, which comes after any sign-in.
+const offer = document.querySelector("#shared-offer");
+const offerText = document.querySelector("#shared-offer-text");
+const offerSave = document.querySelector("#shared-save");
+let offered = null;
+
+function endOffer() {
+  offered = null;
+  offer.hidden = true;
+  window.history.replaceState(null, "", window.location.pathname);
+}
+
+async function readOffer() {
+  const code = window.location.hash.match(/^#save=(.+)$/)?.[1];
+  if (!code) {
+    return;
+  }
+  offered = await decodeRecipe(code);
+  offerText.textContent = offered ? `Someone shared "${offered.name}" with you.` : "That shared link does not hold a recipe.";
+  offerSave.hidden = !offered;
+  offer.hidden = false;
+}
+
+const sameRecipe = (a, b) => JSON.stringify([a.name, a.ingredients, a.steps]) === JSON.stringify([b.name, b.ingredients, b.steps]);
+
+offerSave.addEventListener("click", () => {
+  const recipes = loadList(RECIPES_KEY);
+  const existing = recipes.find((recipe) => sameRecipe(recipe, offered));
+  const recipe = existing ?? { id: crypto.randomUUID(), ...offered };
+  if (!existing) {
+    saveList(RECIPES_KEY, [...recipes, recipe]);
+  }
+  endOffer();
+  show(recipe.id);
+});
+document.querySelector("#shared-dismiss").addEventListener("click", endOffer);
+window.addEventListener("hashchange", readOffer);
+readOffer();
 
 window.addEventListener("storage", render);
 window.addEventListener("pageshow", render);

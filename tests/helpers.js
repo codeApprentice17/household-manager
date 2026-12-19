@@ -9,6 +9,7 @@ const PAGES = {
   list: { html: "index.html", script: "app.js" },
   pantry: { html: "pantry.html", script: "pantry-page.js" },
   recipes: { html: "recipes.html", script: "recipes-page.js" },
+  shared: { html: "shared.html", script: "shared-page.js" },
   history: { html: "history.html", script: "history-page.js" },
   spending: { html: "spending.html", script: "spending-page.js" }
 };

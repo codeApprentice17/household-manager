@@ -33,6 +33,7 @@ async function firebaseBackend(config) {
     onUser: (callback) => auth.onAuthStateChanged(session, callback),
     signIn: (email, password) => auth.signInWithEmailAndPassword(session, email, password),
     signUp: (email, password) => auth.createUserWithEmailAndPassword(session, email, password),
+    resetPassword: (email) => auth.sendPasswordResetEmail(session, email),
     sendVerification: () => auth.sendEmailVerification(session.currentUser),
     // Asks the server again whether the address has been verified
     refresh: async () => {

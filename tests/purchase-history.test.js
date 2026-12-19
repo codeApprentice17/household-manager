@@ -39,7 +39,8 @@ test("ticking an item moves it to the history, and both lists survive a reload",
 
   assert.deepEqual(itemNames(app.document), ["Bread"]);
   assert.deepEqual(historyNames(app.document), ["Tea"]);
-  assert.match(app.document.querySelector("#history-list li").textContent, /Qty: 1 · Aldi · \$3\.50/);
+  const cells = [...app.document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
+  assert.deepEqual(cells.slice(0, 4), ["Tea", "1", "Aldi", "$3.50"]);
   assert.equal(findButton(app.document, "Move completed to history"), null);
 
   const reloaded = await app.reload();
@@ -241,4 +242,19 @@ test("suggestions follow new purchases and deletions", async () => {
   click(findButton(document, "Delete Milk from history"));
   type(document, "milk");
   assert.deepEqual(suggestionNames(document), []);
+});
+
+test("the history is a table with a header row, hidden while empty", async () => {
+  const { document } = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
+  const table = document.querySelector("#history-table");
+  assert.equal(table.hidden, true);
+
+  tick(document, "Milk");
+
+  assert.equal(table.hidden, false);
+  assert.deepEqual(
+    [...table.querySelectorAll("thead th")].map((th) => th.textContent),
+    ["Item", "Qty", "Store", "Price", "Purchased", "Actions"]
+  );
+  assert.equal(table.querySelectorAll("tbody tr").length, 1);
 });

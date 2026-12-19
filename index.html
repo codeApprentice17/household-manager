@@ -37,7 +37,19 @@
       <ul id="shopping-list" aria-label="Shopping list"></ul>
       <p id="empty-message">Your list is empty.</p>
       <h2 id="history-heading">Purchase history</h2>
-      <ul id="history-list" aria-labelledby="history-heading"></ul>
+      <table id="history-table" aria-labelledby="history-heading">
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col">Qty</th>
+            <th scope="col">Store</th>
+            <th scope="col">Price</th>
+            <th scope="col">Purchased</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="history-list"></tbody>
+      </table>
       <p id="history-empty-message">No purchases yet.</p>
     </main>
   </body>

@@ -11,6 +11,7 @@ const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const deleteAllButton = document.querySelector("#delete-all");
 const historyList = document.querySelector("#history-list");
+const historyTable = document.querySelector("#history-table");
 const suggestions = document.querySelector("#item-suggestions");
 const historyEmptyMessage = document.querySelector("#history-empty-message");
 
@@ -200,9 +201,10 @@ function renderHistory() {
   hideSuggestions();
 
   // Reuse an open editor so that redrawing the list does not discard typing
-  const openRow = historyList.querySelector("form")?.parentElement;
+  const openRow = historyList.querySelector("form")?.closest("tr");
   historyList.replaceChildren();
   historyEmptyMessage.hidden = history.length > 0;
+  historyTable.hidden = history.length === 0;
 
   for (const entry of history) {
     if (entry.id === editingId && openRow?.dataset.id === entry.id) {
@@ -210,26 +212,18 @@ function renderHistory() {
       continue;
     }
 
-    const row = document.createElement("li");
+    const row = document.createElement("tr");
     row.dataset.id = entry.id;
 
     if (entry.id === editingId) {
-      row.append(createEditForm(entry));
+      // The editor spans the whole table width
+      const cell = document.createElement("td");
+      cell.colSpan = historyTable.querySelectorAll("thead th").length;
+      cell.append(createEditForm(entry));
+      row.append(cell);
       historyList.append(row);
       continue;
     }
-
-    const name = document.createElement("span");
-    name.classList.add("item-name");
-    name.textContent = entry.name;
-
-    const details = document.createElement("span");
-    details.classList.add("history-details");
-    details.textContent = [
-      `Qty: ${entry.quantity ?? 1}`,
-      entry.store || "No store",
-      typeof entry.price === "number" ? `$${entry.price.toFixed(2)}` : "No price"
-    ].join(" · ");
 
     const date = document.createElement("time");
     date.dateTime = entry.purchasedAt;
@@ -237,6 +231,19 @@ function renderHistory() {
       dateStyle: "medium",
       timeStyle: "short"
     });
+
+    const cells = [
+      entry.name,
+      String(entry.quantity ?? 1),
+      entry.store || "No store",
+      typeof entry.price === "number" ? `$${entry.price.toFixed(2)}` : "No price",
+      date
+    ].map((content) => {
+      const cell = document.createElement("td");
+      cell.append(content);
+      return cell;
+    });
+    cells[0].classList.add("item-name");
 
     const editButton = createButton("Edit", `Edit ${entry.name} in history`, () => {
       editingId = entry.id;
@@ -251,7 +258,11 @@ function renderHistory() {
     });
     deleteButton.classList.add("delete-button");
 
-    row.append(name, details, date, editButton, deleteButton);
+    const actions = document.createElement("td");
+    actions.classList.add("history-actions");
+    actions.append(editButton, deleteButton);
+
+    row.append(...cells, actions);
     historyList.append(row);
   }
 }

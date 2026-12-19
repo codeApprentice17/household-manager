@@ -175,32 +175,39 @@ button {
   content: ")";
 }
 
-#history-list {
-  padding: 0;
-  list-style: none;
-}
-
-#history-list li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 0.6rem;
-  padding: 0.55rem 0;
-  border-bottom: 1px solid #eee;
-}
-
-#history-list .item-name {
-  flex: 1 0 100%;
-}
-
-#history-list .history-details,
-#history-list time {
-  color: #555;
+#history-table {
+  width: 100%;
+  border-collapse: collapse;
   font-size: 0.9em;
 }
 
-#history-list time {
-  margin-right: auto;
+#history-table[hidden] {
+  display: none;
+}
+
+#history-table th,
+#history-table td {
+  padding: 0.5rem 0.3rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid #eee;
+}
+
+#history-table th {
+  border-bottom-color: #ddd;
+}
+
+#history-table .history-actions {
+  white-space: nowrap;
+}
+
+#history-table .history-actions button {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.9em;
+}
+
+#history-table .history-actions button + button {
+  margin-left: 0.3rem;
 }
 
 .history-form {

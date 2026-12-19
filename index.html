@@ -17,6 +17,10 @@
             <input id="item-input" name="item" type="text" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-controls="item-suggestions" aria-expanded="false">
             <ul id="item-suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
           </div>
+          <span class="brand-field">
+            <label for="item-brand">Brand (optional)</label>
+            <input id="item-brand" name="brand" type="text" autocomplete="off">
+          </span>
           <label for="item-quantity">Quantity</label>
           <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
           <label for="item-store">Store</label>
@@ -41,6 +45,7 @@
         <thead>
           <tr>
             <th scope="col">Item</th>
+            <th scope="col">Brand</th>
             <th scope="col">Qty</th>
             <th scope="col">Store</th>
             <th scope="col">Price</th>

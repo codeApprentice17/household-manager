@@ -7,6 +7,7 @@ const input = document.querySelector("#item-input");
 const quantityInput = document.querySelector("#item-quantity");
 const storeSelect = document.querySelector("#item-store");
 const priceInput = document.querySelector("#item-price");
+const brandInput = document.querySelector("#item-brand");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const historyList = document.querySelector("#history-list");
@@ -106,6 +107,7 @@ function createEditForm(entry) {
 
   editForm.append(
     createField("Name", createInput("text", { required: true }), "name", entry.name),
+    createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
     createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
     createField("Store", storeControl, "store", entry.store ?? ""),
     createField("Price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? ""),
@@ -121,7 +123,7 @@ function createEditForm(entry) {
     );
 
     try {
-      const { completed, ...details } = createItem(values.name, values.quantity, values.store, entry.id, values.price);
+      const { completed, ...details } = createItem(values.name, values.quantity, values.store, entry.id, values.price, values.brand);
       // Keep the exact original timestamp unless the date was changed
       const purchasedAt = values.purchasedAt === originalDate
         ? entry.purchasedAt
@@ -143,6 +145,7 @@ function fillFrom(previous) {
   quantityInput.value = previous.quantity ?? 1;
   storeSelect.value = previous.store ?? "";
   priceInput.value = previous.price ?? "";
+  brandInput.value = previous.brand ?? "";
 }
 
 function hideSuggestions() {
@@ -235,6 +238,7 @@ function renderHistory() {
 
     const cells = [
       entry.name,
+      entry.brand ?? "",
       String(entry.quantity ?? 1),
       entry.store || "No store",
       typeof entry.price === "number" ? `$${entry.price.toFixed(2)}` : "No price",
@@ -337,7 +341,14 @@ function render() {
       storeSpan.classList.add("store");
       storeSpan.textContent = item.store ?? "";
 
-      content.append(name, quantity, storeSpan);
+      content.append(name);
+      if (item.brand) {
+        const brand = document.createElement("span");
+        brand.classList.add("brand");
+        brand.textContent = item.brand;
+        content.append(brand);
+      }
+      content.append(quantity, storeSpan);
       if (typeof item.price === "number") {
         content.append(createPriceElement(item.price));
       }
@@ -395,7 +406,14 @@ function render() {
       storeSpan.classList.add("store");
       storeSpan.textContent = "";
 
-      content.append(name, quantity, storeSpan);
+      content.append(name);
+      if (item.brand) {
+        const brand = document.createElement("span");
+        brand.classList.add("brand");
+        brand.textContent = item.brand;
+        content.append(brand);
+      }
+      content.append(quantity, storeSpan);
       if (typeof item.price === "number") {
         content.append(createPriceElement(item.price));
       }
@@ -451,13 +469,14 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   try {
-    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value)];
+    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value)];
     saveItems();
     input.value = "";
     hideSuggestions();
     quantityInput.value = "1";
     storeSelect.value = "";
     priceInput.value = "";
+    brandInput.value = "";
     render();
     input.focus();
   } catch {

@@ -1,7 +1,7 @@
-import { HISTORY_KEY, loadList, saveList, createButton, createInput } from "./common.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput } from "./common.js";
 import { PANTRY_KEY, pantryItems } from "./pantry.js";
 import {
-  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry
+  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry, itemsToBuy
 } from "./recipes.js";
 
 const overview = document.querySelector("#recipe-overview");
@@ -28,6 +28,8 @@ let openId = null;
 let editingId = null;
 // Ingredients and steps ticked off while cooking; not saved
 const ticked = new Set();
+// What the last "add to the shopping list" did, shown on the recipe it was done from
+let added = null;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -53,6 +55,27 @@ function verdict(checks) {
         short: `Missing ${missing.length}`,
         long: `Missing ${missing.length} of ${checks.length} from your pantry: ${missing.map((check) => check.name).join(", ")}.`
       };
+}
+
+function addToList(recipe, names) {
+  const list = loadList(STORAGE_KEY);
+  const items = itemsToBuy(names, list, loadList(HISTORY_KEY));
+  saveList(STORAGE_KEY, [...list, ...items]);
+  added = { id: recipe.id, text: `Added to your shopping list: ${items.map((item) => item.name).join(", ")}.` };
+  render();
+}
+
+function shoppingParts(recipe, missing) {
+  const parts = [];
+  if (itemsToBuy(missing, loadList(STORAGE_KEY), []).length > 0) {
+    parts.push(createButton("Add missing to shopping list", "Add missing to shopping list", () => addToList(recipe, missing)));
+    parts[0].classList.add("add-missing");
+  }
+  const note = added?.id === recipe.id ? added.text : parts.length === 0 ? "The missing ingredients are on your shopping list." : "";
+  const status = element("p", note, "recipe-added");
+  status.setAttribute("role", "status");
+  parts.push(status);
+  return parts;
 }
 
 function tickList(tag, recipe, kind, checks) {
@@ -91,6 +114,9 @@ function recipeParts(recipe, names) {
   if (checks.length > 0) {
     const { ready, long } = verdict(checks);
     parts.push(element("p", long, `pantry-check ${ready ? "in-pantry" : "not-in-pantry"}`));
+    if (!ready) {
+      parts.push(...shoppingParts(recipe, checks.filter((check) => !check.found).map((check) => check.name)));
+    }
   }
   for (const [kind, heading, tag] of [["ingredients", "Ingredients", "ul"], ["steps", "Steps", "ol"]]) {
     if (recipe[kind]?.length) {
@@ -158,6 +184,7 @@ function render() {
 }
 
 function show(id) {
+  added = null;
   openId = id;
   render();
   document.querySelector("main").scrollIntoView?.();

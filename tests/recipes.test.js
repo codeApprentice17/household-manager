@@ -161,3 +161,31 @@ test("recipes say what is missing, and ingredient names are suggested from the p
   assert.equal(name.value, "Whole milk");
   assert.deepEqual(options(), []);
 });
+
+test("missing ingredients go on the shopping list once, with last purchase details", async () => {
+  const app = await loadApp({
+    page: "recipes",
+    storage: {
+      "shopping-list-items": JSON.stringify([{ id: "a", name: "Sugar", completed: false, quantity: 2, store: "" }]),
+      "shopping-list-history": JSON.stringify([
+        { id: "1", name: "Butter", brand: "Kerry", price: 4.5, store: "Aldi", quantity: 3, purchasedAt: "2026-09-01T12:00:00.000Z" }
+      ]),
+      "shopping-list-pantry": JSON.stringify([{ id: "item-butter", quantity: 0, counted: ["1"] }]),
+      "shopping-list-recipes": JSON.stringify([
+        { id: "r", name: "Cake", steps: [], ingredients: ["sugar", "butter, softened", "flour", "Flour (sifted)"].map((name) => ({ quantity: "", unit: "", name })) }
+      ])
+    }
+  });
+
+  click(findButton(app.document, "Open Cake"));
+  click(findButton(app.document, "Add missing to shopping list"));
+
+  const list = JSON.parse(app.window.localStorage.getItem("shopping-list-items"));
+  assert.deepEqual(list.map((item) => [item.name, item.quantity, item.store, item.price, item.brand]), [
+    ["Sugar", 2, "", undefined, undefined],
+    ["butter", 1, "Aldi", 4.5, "Kerry"],
+    ["flour", 1, "", undefined, undefined]
+  ]);
+  assert.equal(app.document.querySelector(".recipe-added").textContent, "Added to your shopping list: butter, flour.");
+  assert.equal(findButton(app.document, "Add missing to shopping list"), null);
+});

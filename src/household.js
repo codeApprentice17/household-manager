@@ -75,9 +75,9 @@ export function createHouseholdPanel(actions) {
 
     if (joined) {
       content.replaceChildren(
-        element("p", {}, `You are sharing ${joined.owner}'s household. The lists you see are shared with everyone in it.`),
+        element("p", {}, `You are sharing ${joined.owner}'s household. What you see here is shared with everyone in it.`),
         button("Leave household", "Leave household", async () => {
-          if (window.confirm("Leave this household? You will see your own lists again.")) {
+          if (window.confirm("Leave this household? You will see your own data again.")) {
             await actions.leave(joined.id);
           }
         })
@@ -97,7 +97,7 @@ export function createHouseholdPanel(actions) {
             button("Join", `Join ${invitation.owner}'s household`, async () => {
               if (
                 window.confirm(
-                  `Join ${invitation.owner}'s household? You will see and change their lists. Your own list and history are hidden until you leave.`
+                  `Join ${invitation.owner}'s household? You will see and change their shopping list, history, pantry, recipes and recurring purchases. Your own are hidden until you leave.`
                 )
               ) {
                 await actions.join(invitation.id);
@@ -108,7 +108,7 @@ export function createHouseholdPanel(actions) {
       }
     }
 
-    parts.push(element("p", {}, "People you invite can see and change your list and history."));
+    parts.push(element("p", {}, "People you invite can see and change your shopping list, history, pantry, recipes and recurring purchases."));
     if (members.length > 0) {
       parts.push(
         element(

@@ -1181,6 +1181,20 @@ body:not(.signed-out) #verify-panel {
   white-space: pre-line;
 }
 
+.add-missing {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+.recipe-added {
+  color: #555;
+  font-size: 0.9em;
+}
+
+.recipe-added:empty {
+  margin: 0;
+}
+
 .recipe-actions {
   display: flex;
   justify-content: space-between;

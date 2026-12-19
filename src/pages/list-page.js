@@ -1,7 +1,8 @@
-import { createButton } from "../ui/dom.js";
+import { STORAGE_KEY, HISTORY_KEY } from "../data/keys.js";
+import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice } from "../data/format.js";
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
-import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, createEditForm, signed } from "../ui/common.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
+import { loadList, saveList, createEditForm, signed } from "../ui/common.js";
 import { findByBarcode, lookUpProduct, wireScanner } from "../ui/barcode.js";
 
 const form = document.querySelector("#item-form");
@@ -16,6 +17,9 @@ const emptyMessage = document.querySelector("#empty-message");
 const suggestions = document.querySelector("#item-suggestions");
 const showFormButton = document.querySelector("#show-item-form");
 const cancelButton = document.querySelector("#cancel-item");
+
+addOptions(storeSelect, STORE_CHOICES);
+addOptions(categorySelect, CATEGORY_CHOICES);
 
 let items = loadList(STORAGE_KEY);
 let history = loadList(HISTORY_KEY);

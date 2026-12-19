@@ -153,3 +153,7 @@ export function itemsToBuy(names, list, history) {
   }
   return items;
 }
+
+// What a store or category picker offers, as [value, text] pairs
+export const STORE_CHOICES = [["", "No store"], ...VALID_STORES.map((store) => [store, store])];
+export const CATEGORY_CHOICES = CATEGORIES.map((category) => [category, category]);

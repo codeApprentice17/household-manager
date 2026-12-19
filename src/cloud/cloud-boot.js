@@ -1,7 +1,7 @@
 // Connects the app to Firebase. Does nothing while firebase-config.js holds no project.
+import { OWNER_KEY } from "../data/keys.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { startCloud } from "./cloud.js";
-import { OWNER_KEY } from "./sync.js";
 
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 

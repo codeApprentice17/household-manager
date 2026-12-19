@@ -22,6 +22,7 @@ const FILES = [
   "src/data/export.js",
   "src/data/format.js",
   "src/data/import.js",
+  "src/data/keys.js",
   "src/data/pantry.js",
   "src/data/product-facts.js",
   "src/data/recipes.js",

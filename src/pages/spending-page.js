@@ -1,9 +1,10 @@
+import { HISTORY_KEY, BUDGETS_KEY } from "../data/keys.js";
 import { formatPrice, dayToDate } from "../data/format.js";
 import { filterHistory, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../data/spending.js";
 import { setUpSidebar } from "../ui/sidebar.js";
-import { HISTORY_KEY, loadList, saveList } from "../ui/common.js";
-import { BUDGETS_KEY, readLimit, budgetStatus } from "../data/budgets.js";
+import { loadList, saveList } from "../ui/common.js";
+import { readLimit, budgetStatus } from "../data/budgets.js";
 
 // Enough to show every day of any one month
 const MAX_PERIODS = 62;

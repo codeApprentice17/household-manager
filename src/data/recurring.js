@@ -1,9 +1,9 @@
 // Subscriptions and other charges that repeat. Each one adds an entry to the purchase history when it falls due.
+import { HISTORY_KEY, RECURRING_KEY } from "./keys.js";
 import { dayToDate } from "./format.js";
 import { createItem, localDay } from "./shopping-list.js";
-import { HISTORY_KEY, loadList, saveList } from "../ui/common.js";
+import { loadList, saveList } from "../ui/common.js";
 
-export const RECURRING_KEY = "shopping-list-recurring";
 export const UNITS = ["week", "month", "year"];
 // Stops a mistyped start year from filling the history
 const MAX_CHARGES = 500;

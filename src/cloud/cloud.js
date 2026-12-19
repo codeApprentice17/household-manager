@@ -1,12 +1,10 @@
 // Sign-in gate and syncing, for whatever backend it is given
+import { OWNER_KEY, ACCOUNT_KEY, NAME_KEY } from "../data/keys.js";
 import { element } from "../ui/dom.js";
-import { LISTS, OWNER_KEY, NAME_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
+import { LISTS, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
 import { addDueCharges } from "../data/recurring.js";
-
-// Which account last used this device
-const ACCOUNT_KEY = "shopping-list-account";
 
 // The signed-in person's display name, kept for the pages to mark what they add
 function rememberName(name) {

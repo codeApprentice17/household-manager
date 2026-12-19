@@ -14,6 +14,11 @@ export function textElement(tag, text, className) {
 
 export const createInput = (type, attributes = {}) => element("input", { type, ...attributes });
 
+// Adds an option for each [value, text] pair
+export function addOptions(select, choices) {
+  select.append(...choices.map(([value, text]) => element("option", { value, textContent: text })));
+}
+
 export function createButton(text, label, onClick) {
   const button = element("button", { type: "button", textContent: text });
   button.setAttribute("aria-label", label);

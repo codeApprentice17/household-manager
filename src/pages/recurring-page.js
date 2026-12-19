@@ -1,8 +1,9 @@
-import { createButton } from "../ui/dom.js";
+import { RECURRING_KEY } from "../data/keys.js";
+import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
-import { createItem, localDay, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../ui/common.js";
-import { RECURRING_KEY, nextChargeDay, addDueCharges } from "../data/recurring.js";
+import { nextChargeDay, addDueCharges } from "../data/recurring.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
 const list = document.querySelector("#recurring-list");
@@ -16,15 +17,6 @@ const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#recurring-message");
 
 let editingId = null;
-
-function addOptions(select, choices) {
-  for (const [value, text] of choices) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = text;
-    select.append(option);
-  }
-}
 
 const interval = ({ every, unit }) => (every === 1 ? `every ${unit}` : `every ${every} ${unit}s`);
 
@@ -127,8 +119,8 @@ form.addEventListener("submit", (event) => {
 });
 
 addOptions(fields.unit, [["week", "weeks"], ["month", "months"], ["year", "years"]]);
-addOptions(fields.store, [["", "No store"], ...VALID_STORES.map((store) => [store, store])]);
-addOptions(fields.category, CATEGORIES.map((category) => [category, category]));
+addOptions(fields.store, STORE_CHOICES);
+addOptions(fields.category, CATEGORY_CHOICES);
 
 function refresh() {
   // With cloud sync, due charges are added once the latest data has arrived (see cloud.js)

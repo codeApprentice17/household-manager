@@ -1,7 +1,8 @@
+import { HISTORY_KEY } from "../data/keys.js";
 import { createButton } from "../ui/dom.js";
 import { formatPrice, formatDate } from "../data/format.js";
-import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
-import { HISTORY_KEY, loadList, saveList, createEditForm, tickedValues, addCheckboxes, saveFile } from "../ui/common.js";
+import { filterHistory, sortHistory, totalPrice, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
+import { loadList, saveList, createEditForm, tickedValues, addCheckboxes, saveFile } from "../ui/common.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { readPurchases, describeImport } from "../data/import.js";
 import { historyToCsv } from "../data/export.js";
@@ -137,8 +138,9 @@ function renderHistory() {
   }
 }
 
-addCheckboxes(filterCategories, CATEGORIES.map((category) => [category, category]));
-addCheckboxes(filterStores, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
+addCheckboxes(filterCategories, CATEGORY_CHOICES);
+// "No store" goes last among the boxes
+addCheckboxes(filterStores, [...STORE_CHOICES.slice(1), STORE_CHOICES[0]]);
 
 filterForm.addEventListener("input", renderHistory);
 filterForm.addEventListener("change", renderHistory);

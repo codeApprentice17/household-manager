@@ -1,5 +1,4 @@
 // Recipes: ingredients are a name, with a quantity and unit where known; steps are one per line
-export const RECIPES_KEY = "shopping-list-recipes";
 
 // Each unit with its plural. "whole" is for things that are counted, such as eggs.
 const PLURALS = {

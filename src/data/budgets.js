@@ -3,8 +3,6 @@ import { PRICE_PATTERN } from "./format.js";
 import { localDay, CATEGORIES } from "./shopping-list.js";
 import { spendingByCategory } from "./spending.js";
 
-export const BUDGETS_KEY = "shopping-list-budgets";
-
 // The limit typed for a category: a number, null if left empty, or an error
 export function readLimit(category, text) {
   const value = text.trim();

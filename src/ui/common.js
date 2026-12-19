@@ -1,12 +1,10 @@
 // Helpers shared by the pages. Nothing here touches the page when the module loads.
-import { createButton, createInput } from "./dom.js";
-import { createItem, localDay, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { HISTORY_KEY, NAME_KEY } from "../data/keys.js";
+import { addOptions, createButton, createInput } from "./dom.js";
+import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
-import { recordChanges, NAME_KEY } from "../cloud/sync.js";
+import { recordChanges } from "../cloud/sync.js";
 import { findByBarcode, lookUpProduct, wireScanner, createScannerControls } from "./barcode.js";
-
-export const STORAGE_KEY = "shopping-list-items";
-export const HISTORY_KEY = "shopping-list-history";
 
 export function loadList(key) {
   try {
@@ -50,12 +48,7 @@ function createField(labelText, control, name, value) {
 
 function createSelect(choices) {
   const select = document.createElement("select");
-  for (const [value, text] of choices) {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = text;
-    select.append(option);
-  }
+  addOptions(select, choices);
   return select;
 }
 
@@ -64,8 +57,8 @@ export function createEditForm(entry, { onSave, onCancel }) {
   const editForm = document.createElement("form");
   editForm.classList.add("edit-form");
 
-  const storeControl = createSelect([["", "No store"], ...VALID_STORES.map((store) => [store, store])]);
-  const categoryControl = createSelect(CATEGORIES.map((category) => [category, category]));
+  const storeControl = createSelect(STORE_CHOICES);
+  const categoryControl = createSelect(CATEGORY_CHOICES);
 
   const originalDate = entry.purchasedAt ? localDay(entry.purchasedAt) : null;
 
@@ -176,7 +169,6 @@ export function addCheckboxes(group, choices) {
     group.append(label);
   }
 }
-
 
 // Hands the user a file. Phones get the share sheet, since an installed app cannot always download.
 export async function saveFile(name, text, type) {

@@ -5,8 +5,6 @@
 // An expiry date belongs to the stock in the house, so it is dropped once that runs out.
 import { CATEGORIES, localDay } from "./shopping-list.js";
 
-export const PANTRY_KEY = "shopping-list-pantry";
-
 // One pantry item per name, ignoring case and outer spaces. Encoded so that it can name a cloud document.
 const pantryId = (name) => `item-${encodeURIComponent(name.trim().toLowerCase())}`;
 

@@ -1,6 +1,6 @@
 // A shared recipe travels inside its link, after the "#", which the browser never sends to a server.
 // Nothing is made public in the database, and the link holds the recipe as it was when shared.
-import { TIME_UNITS } from "./recipes.js";
+import { NUTRIENTS, TIME_UNITS } from "./recipes.js";
 
 // Limits on what a link may hold, since anyone can make one
 const MAX_LINK = 20_000;
@@ -34,6 +34,10 @@ export function cleanRecipe(data) {
     if (typeof time?.amount === "number" && time.amount > 0 && TIME_UNITS.includes(time.unit)) {
       recipe[field] = { amount: time.amount, unit: time.unit };
     }
+  }
+  const nutrition = NUTRIENTS.map(([key]) => [key, data.nutrition?.[key]]).filter(([, amount]) => Number.isFinite(amount) && amount >= 0);
+  if (nutrition.length > 0) {
+    recipe.nutrition = Object.fromEntries(nutrition);
   }
   for (const field of ["notes", "source", "createdBy"]) {
     if (text(data[field])) {

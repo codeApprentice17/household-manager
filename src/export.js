@@ -1,6 +1,6 @@
 // Files to keep as a backup: the history as CSV that Import CSV reads back, and recipes as plain text
 import { CATEGORIES, localDay } from "./shopping-list.js";
-import { formatIngredient, summary } from "./recipes.js";
+import { formatIngredient, nutritionLines, summary } from "./recipes.js";
 
 const HEADERS = ["ID", "Date", "Name", "Price", "Category", "Brand", "Store", "Quantity", "Barcode"];
 
@@ -40,6 +40,9 @@ export function recipesToText(recipes) {
       }
       if (recipe.steps?.length) {
         parts.push(["Steps", ...recipe.steps.map((step, index) => `${index + 1}. ${step}`)].join("\n"));
+      }
+      if (recipe.nutrition) {
+        parts.push(["Nutrition per serving", ...nutritionLines(recipe.nutrition).map(([name, amount]) => `${name}: ${amount}`)].join("\n"));
       }
       if (recipe.notes) {
         parts.push(`Notes\n${recipe.notes}`);

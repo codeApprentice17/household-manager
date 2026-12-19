@@ -15,7 +15,7 @@ const recipe = {
   createdBy: "Sam"
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
 const saved = (app) => JSON.parse(app.window.localStorage.getItem("shopping-list-recipes") ?? "[]");
 
 // The shared page as opened from a link

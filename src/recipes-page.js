@@ -1,10 +1,12 @@
 import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile, signed, currentName } from "./common.js";
 import { recipesToText } from "./export.js";
 import { encodeRecipe, decodeRecipe } from "./share.js";
+import { factsPanel, nutritionInputs } from "./facts-panel.js";
 import { PANTRY_KEY, pantryItems } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
 import {
-  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry, shoppingName
+  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry, shoppingName,
+  nutritionLines
 } from "./recipes.js";
 
 const overview = document.querySelector("#recipe-overview");
@@ -25,6 +27,8 @@ const timeUnits = {
 const ingredientRows = document.querySelector("#recipe-ingredient-rows");
 const paste = document.querySelector("#recipe-paste");
 const pasteText = document.querySelector("#recipe-paste-text");
+const nutritionSection = document.querySelector("#recipe-nutrition");
+const nutritionFields = nutritionInputs(document.querySelector("#recipe-nutrition-fields"));
 const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#recipe-message");
 
@@ -84,7 +88,47 @@ function shoppingParts(recipe, missing) {
   return parts;
 }
 
+// What is known about items by name: a barcode, or amounts typed into the pantry. Newest purchase first.
+function itemsWithFacts() {
+  const bought = loadList(HISTORY_KEY).sort((a, b) => String(b.purchasedAt).localeCompare(String(a.purchasedAt)));
+  const known = new Map();
+  // The pantry comes first: it has what was scanned or typed there, under the name the user gave the item
+  const stored = pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY));
+  for (const item of [...stored, ...bought, ...loadList(STORAGE_KEY)]) {
+    if ((item.barcode || item.nutrition) && !known.has(item.name)) {
+      known.set(item.name, item);
+    }
+  }
+  return known;
+}
+
+// Ingredients whose facts are showing
+const shownFacts = new Set();
+
+// A button that shows and hides the facts, without redrawing the recipe
+function factsToggle(key, name, item) {
+  let panel = shownFacts.has(key) ? factsPanel(name, item) : null;
+  const button = createButton("Nutrition", `Nutrition facts for ${name}`, () => {
+    if (panel) {
+      panel.remove();
+      panel = null;
+      shownFacts.delete(key);
+    } else {
+      panel = factsPanel(name, item);
+      button.after(panel);
+      shownFacts.add(key);
+    }
+    button.setAttribute("aria-expanded", String(Boolean(panel)));
+  });
+  button.className = "facts-button";
+  button.setAttribute("aria-expanded", String(Boolean(panel)));
+  return panel ? [button, panel] : [button];
+}
+
 function tickList(tag, recipe, kind, checks) {
+  const known = kind === "ingredients" ? itemsWithFacts() : null;
+  // The same name matching as the pantry check uses
+  const matches = known ? checkPantry(recipe.ingredients, [...known.keys()]) : [];
   const items = document.createElement(tag);
   items.className = `recipe-${kind}`;
   recipe[kind].forEach((entry, index) => {
@@ -102,6 +146,10 @@ function tickList(tag, recipe, kind, checks) {
         ? check.found.toLowerCase() === check.name.toLowerCase() ? "In pantry" : `In pantry: ${check.found}`
         : "Not in pantry";
       item.append(element("small", note, check.found ? "in-pantry" : "not-in-pantry"));
+    }
+    const match = matches[index];
+    if (match?.found) {
+      item.append(...factsToggle(`${recipe.id}\n${match.name}`, match.name, known.get(match.found)));
     }
     items.append(item);
   });
@@ -159,6 +207,11 @@ function recipeParts(recipe, names) {
     if (recipe[kind]?.length) {
       parts.push(element("h3", heading), tickList(tag, recipe, kind, kind === "ingredients" ? checks : null));
     }
+  }
+  if (recipe.nutrition) {
+    const facts = element("ul", "", "recipe-facts");
+    facts.append(...nutritionLines(recipe.nutrition).map(([name, amount]) => element("li", `${name}: ${amount}`)));
+    parts.push(element("h3", "Nutrition per serving"), facts);
   }
   if (recipe.notes) {
     parts.push(element("h3", "Notes"), element("p", recipe.notes, "recipe-notes"));
@@ -371,6 +424,10 @@ function openForm(recipe) {
   if (ingredientRows.children.length === 0) {
     addRow();
   }
+  for (const [key, input] of Object.entries(nutritionFields)) {
+    input.value = recipe?.nutrition?.[key] ?? "";
+  }
+  nutritionSection.open = Boolean(recipe?.nutrition);
   paste.open = false;
   submitButton.textContent = recipe ? "Save" : "Add recipe";
   message.textContent = "";
@@ -415,6 +472,13 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   // A number box reports text it cannot read as empty, which must not pass for "left blank"
   const unreadable = [fields.servings, fields.prep, fields.cook].find((field) => field.validity.badInput);
+  const badFact = Object.values(nutritionFields).find((field) => field.validity.badInput);
+  if (badFact) {
+    message.textContent = "Nutrition amounts must be numbers.";
+    nutritionSection.open = true;
+    badFact.focus();
+    return;
+  }
   if (unreadable) {
     message.textContent = "Servings and times must be numbers.";
     unreadable.focus();
@@ -433,10 +497,16 @@ form.addEventListener("submit", (event) => {
     values.prepUnit = timeUnits.prep.value;
     values.cookUnit = timeUnits.cook.value;
     values.ingredients = readRows();
+    values.nutrition = Object.fromEntries(Object.entries(nutritionFields).map(([key, input]) => [key, input.value]));
     recipe = createRecipe(values, editingId ?? undefined);
   } catch (error) {
     message.textContent = error.message;
     const { field } = error;
+    if (field.startsWith?.("nutrition-")) {
+      nutritionSection.open = true;
+      nutritionFields[field.slice("nutrition-".length)].focus();
+      return;
+    }
     const control =
       typeof field === "object"
         ? ingredientRows.children[field.row].querySelector(`[data-part="${field.part}"]`)

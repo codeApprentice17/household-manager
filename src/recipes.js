@@ -9,6 +9,12 @@ const PLURALS = {
 export const UNITS = Object.keys(PLURALS);
 export const TIME_UNITS = ["min", "hr"];
 
+// What a recipe can list per serving, as the user enters it: key, name and unit
+export const NUTRIENTS = [
+  ["calories", "Calories", "kcal"], ["protein", "Protein", "g"], ["carbs", "Carbohydrates", "g"], ["sugar", "Sugar", "g"],
+  ["fiber", "Fiber", "g"], ["fat", "Fat", "g"], ["saturatedFat", "Saturated fat", "g"], ["sodium", "Sodium", "mg"]
+];
+
 // Other ways the units are written in pasted recipes
 const ALIASES = {
   teaspoon: "tsp", teaspoons: "tsp", tsps: "tsp", tablespoon: "tbsp", tablespoons: "tbsp", tbsps: "tbsp", tbs: "tbsp",
@@ -117,6 +123,26 @@ function readIngredients(rows) {
   return ingredients;
 }
 
+// Zero is a real amount, so only an empty box is left off
+export function readNutrition(values = {}) {
+  const nutrition = {};
+  for (const [key, label] of NUTRIENTS) {
+    const text = (values[key] ?? "").trim();
+    if (!text) {
+      continue;
+    }
+    if (!/^\d*\.?\d+$/.test(text) || !Number.isFinite(Number(text))) {
+      throw invalid(`${label} must be a number, 0 or more.`, `nutrition-${key}`);
+    }
+    nutrition[key] = Number(text);
+  }
+  return Object.keys(nutrition).length > 0 ? nutrition : null;
+}
+
+// Each amount a recipe lists, ready to show as [name, amount]
+export const nutritionLines = (nutrition) =>
+  NUTRIENTS.filter(([key]) => typeof nutrition?.[key] === "number").map(([key, label, unit]) => [label, `${nutrition[key]} ${unit}`]);
+
 // The recipe to save, from what was typed. Empty optional fields are left off.
 export function createRecipe(values, id = crypto.randomUUID()) {
   const name = values.name.trim();
@@ -143,6 +169,11 @@ export function createRecipe(values, id = crypto.randomUUID()) {
   recipe.steps = toLines(values.steps);
   if (recipe.ingredients.length === 0 && recipe.steps.length === 0) {
     throw invalid("Add at least one ingredient or step.", "ingredients");
+  }
+
+  const nutrition = readNutrition(values.nutrition);
+  if (nutrition) {
+    recipe.nutrition = nutrition;
   }
 
   const source = values.source.trim();

@@ -1,6 +1,9 @@
 import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, signed, currentName } from "./common.js";
 import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
+import { createScannerControls, findByBarcode, lookUpProduct, wireScanner } from "./barcode.js";
+import { factsPanel, nutritionInputs } from "./facts-panel.js";
+import { readNutrition } from "./recipes.js";
 
 const lists = {
   stocked: document.querySelector("#pantry-list"),
@@ -21,7 +24,57 @@ const soonMessage = document.querySelector("#pantry-soon");
 const search = document.querySelector("#pantry-search");
 const noMatch = document.querySelector("#pantry-no-match");
 
+const overview = document.querySelector("#pantry-overview");
+const detail = document.querySelector("#pantry-detail");
+
 let editingId = null;
+// The item whose details are showing
+let openId = null;
+// The barcode scanned into the form, to save with the item
+let barcode = "";
+
+const nutritionSection = document.querySelector("#pantry-nutrition");
+const nutritionFields = nutritionInputs(document.querySelector("#pantry-nutrition-fields"));
+const servingField = document.querySelector("#pantry-serving");
+
+const scannerControls = createScannerControls();
+form.prepend(scannerControls.wrapper);
+const barcodeStatus = scannerControls.elements.status;
+
+async function useBarcode(code, isCurrent) {
+  barcode = code;
+  const known = findByBarcode(currentItems(), code) ?? findByBarcode(loadList(HISTORY_KEY), code);
+  if (known) {
+    fields.name.value = known.name;
+    fields.brand.value = known.brand ?? "";
+    barcodeStatus.textContent = "Filled in from what you have had before. Check the quantity.";
+    return;
+  }
+
+  barcodeStatus.textContent = "Looking up the product...";
+  let product;
+  try {
+    product = await lookUpProduct(code);
+  } catch {
+    if (isCurrent()) {
+      barcodeStatus.textContent = "Could not reach the product database. Enter the details; the barcode will be remembered.";
+    }
+    return;
+  }
+  if (!isCurrent()) {
+    return;
+  }
+  if (!product) {
+    barcodeStatus.textContent = "Product not found. Enter the details once and the barcode will be remembered.";
+    fields.name.focus();
+    return;
+  }
+  fields.name.value = product.name;
+  fields.brand.value = product.brand;
+  barcodeStatus.textContent = "Found in Open Food Facts. Check the details and quantity.";
+}
+
+const scanner = wireScanner(scannerControls.elements, useBarcode);
 
 const currentItems = () => pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY));
 
@@ -35,11 +88,19 @@ const count = (item, quantity) => save(countItem(loadList(PANTRY_KEY), item, qua
 
 function openForm(item) {
   editingId = item?.id ?? null;
+  scanner.close();
+  barcode = "";
+  barcodeStatus.textContent = "";
   form.reset();
   fields.name.value = item?.name ?? "";
   fields.brand.value = item?.brand ?? "";
   fields.quantity.value = item?.quantity ?? 1;
   fields.expires.value = item?.expires ?? "";
+  servingField.value = item?.servingSize ?? "";
+  for (const [key, input] of Object.entries(nutritionFields)) {
+    input.value = item?.nutrition?.[key] ?? "";
+  }
+  nutritionSection.open = Boolean(item?.nutrition);
   submitButton.textContent = item ? "Save" : "Add";
   message.textContent = "";
   status.textContent = "";
@@ -49,6 +110,9 @@ function openForm(item) {
 }
 
 function closeForm() {
+  scanner.close();
+  barcode = "";
+  barcodeStatus.textContent = "";
   editingId = null;
   form.hidden = true;
   showButton.hidden = false;
@@ -91,7 +155,9 @@ function createRow(item) {
   row.dataset.id = item.id;
 
   const name = document.createElement("strong");
-  name.textContent = item.name;
+  const open = createButton(item.name, `Details of ${item.name}`, () => show(item.id));
+  open.className = "item-name";
+  name.append(open);
   const details = document.createElement("span");
   const bought = item.lastBought
     ? `last bought ${new Date(item.lastBought).toLocaleDateString(undefined, { dateStyle: "medium" })}`
@@ -129,11 +195,49 @@ function createRow(item) {
   return row;
 }
 
+function show(id) {
+  openId = id;
+  closeForm();
+  status.textContent = "";
+  render();
+  document.querySelector("main").scrollIntoView?.();
+}
+
+function detailParts(item) {
+  const text = (tag, value, className = "") => Object.assign(document.createElement(tag), { textContent: value, className });
+  const back = createButton("‹ Back to pantry", "Back to pantry", () => show(null));
+  const facts = [
+    item.brand && `Brand: ${item.brand}`,
+    `Quantity: ${item.quantity}`,
+    item.lastBought ? `Last bought ${new Date(item.lastBought).toLocaleDateString(undefined, { dateStyle: "medium" })}` : item.addedBy ? `Added by ${item.addedBy}` : "Added by hand",
+    item.barcode && `Barcode: ${item.barcode}`
+  ].filter(Boolean);
+  const edit = createButton("Edit", `Edit ${item.name}`, () => {
+    show(null);
+    openForm(item);
+  });
+  return [
+    back,
+    text("h2", item.name),
+    ...facts.map((fact) => text("p", fact)),
+    ...(item.expires ? [expiryNote(item)] : []),
+    text("h3", "Nutrition and labels"),
+    item.barcode || item.nutrition
+      ? factsPanel(item.name, item)
+      : text("p", "Nothing yet. Edit this item to type in its nutrition, or scan its barcode.", "hint"),
+    edit
+  ];
+}
+
 function render() {
   // Redrawing replaces the rows, so the control in use is found again afterwards
   const focused = document.activeElement?.closest("li[data-id]") && document.activeElement.getAttribute("aria-label");
 
   const items = currentItems();
+  const open = items.find((item) => item.id === openId);
+  detail.hidden = !open;
+  overview.hidden = Boolean(open);
+  detail.replaceChildren(...(open ? detailParts(open) : []));
   search.hidden = items.length === 0;
   // A hidden box must not go on filtering what is added next
   if (search.hidden) {
@@ -166,7 +270,7 @@ document.querySelector("#cancel-pantry").addEventListener("click", closeForm);
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  const values = { name: fields.name.value, brand: fields.brand.value, quantity: Number(fields.quantity.value), expires: fields.expires.value };
+  const values = { name: fields.name.value, brand: fields.brand.value, quantity: Number(fields.quantity.value), expires: fields.expires.value, barcode };
   // A half-typed date reads as empty, which must not pass for "no date"
   if (fields.expires.validity.badInput) {
     message.textContent = "Finish the expiry date, or clear it.";
@@ -177,6 +281,23 @@ form.addEventListener("submit", (event) => {
     message.textContent = "Enter a name and a quantity of 0 or more.";
     return;
   }
+
+  const badFact = Object.values(nutritionFields).find((field) => field.validity.badInput);
+  if (badFact) {
+    message.textContent = "Nutrition amounts must be numbers.";
+    nutritionSection.open = true;
+    badFact.focus();
+    return;
+  }
+  try {
+    values.nutrition = readNutrition(Object.fromEntries(Object.entries(nutritionFields).map(([key, input]) => [key, input.value])));
+  } catch (error) {
+    message.textContent = error.message;
+    nutritionSection.open = true;
+    nutritionFields[error.field.slice("nutrition-".length)].focus();
+    return;
+  }
+  values.servingSize = servingField.value;
 
   const history = loadList(HISTORY_KEY);
   const records = loadList(PANTRY_KEY);

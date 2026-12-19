@@ -67,6 +67,9 @@ export function pantryItems(history, records) {
       name,
       addedBy: record?.addedBy ?? "",
       brand: record?.brand ?? purchases[0]?.brand ?? "",
+      nutrition: record?.nutrition ?? null,
+      servingSize: record?.servingSize ?? "",
+      barcode: record?.barcode ?? purchases.find((entry) => entry.barcode)?.barcode ?? "",
       quantity,
       lastBought: purchases[0]?.purchasedAt,
       purchaseIds: purchases.map((entry) => entry.id)
@@ -82,6 +85,11 @@ function withRecord(records, id, changes) {
   // The cloud does not take empty values, so there is either a date or no field at all
   if (!next.expires || next.quantity === 0) {
     delete next.expires;
+  }
+  for (const field of ["nutrition", "servingSize"]) {
+    if (!next[field]) {
+      delete next[field];
+    }
   }
   return [...records.filter((record) => record.id !== id), next];
 }
@@ -103,10 +111,11 @@ export function removeItems(records, items) {
 }
 
 // Adding something already there adds to its count. Returns the new records and the name it went under.
-export function addItem(history, records, { name, brand, quantity, expires = "", addedBy = "" }) {
+export function addItem(history, records, { name, brand, quantity, expires = "", addedBy = "", barcode = "", nutrition = null, servingSize = "" }) {
   const idFor = idFinder(records);
   const id = idFor(name);
-  const brandChange = brand.trim() ? { brand: brand.trim() } : {};
+  const details = { ...(brand.trim() ? { brand: brand.trim() } : {}), ...(barcode ? { barcode } : {}),
+    ...(nutrition ? { nutrition } : {}), ...(servingSize.trim() ? { servingSize: servingSize.trim() } : {}) };
   const existing = pantryItems(history, records).find((item) => item.id === id);
   if (existing) {
     // With two lots in the house, the one that goes off first is the one to watch
@@ -114,18 +123,18 @@ export function addItem(history, records, { name, brand, quantity, expires = "",
     return {
       name: existing.name,
       existed: true,
-      records: withRecord(records, id, { quantity: existing.quantity + quantity, counted: existing.purchaseIds, expires: soonest, ...brandChange })
+      records: withRecord(records, id, { quantity: existing.quantity + quantity, counted: existing.purchaseIds, expires: soonest, ...details })
     };
   }
   const counted = (groupPurchases(history, idFor).get(id) ?? []).map((entry) => entry.id);
   return {
     name: name.trim(),
     existed: false,
-    records: withRecord(records, id, { name: name.trim(), quantity, counted, expires, ...brandChange, ...(addedBy ? { addedBy } : {}) })
+    records: withRecord(records, id, { name: name.trim(), quantity, counted, expires, ...details, ...(addedBy ? { addedBy } : {}) })
   };
 }
 
-export function editItem(history, records, item, { name, brand, quantity, expires = item.expires }) {
+export function editItem(history, records, item, { name, brand, quantity, expires = item.expires, barcode = "", nutrition = item.nutrition, servingSize = item.servingSize }) {
   const newName = name.trim();
   const taken = pantryItems(history, records).some((other) => other.id !== item.id && pantryId(other.name) === pantryId(newName));
   if (taken) {
@@ -140,6 +149,12 @@ export function editItem(history, records, item, { name, brand, quantity, expire
   if (brand.trim() !== item.brand) {
     changes.brand = brand.trim();
   }
+  if (barcode) {
+    changes.barcode = barcode;
+  }
+  // Emptied boxes take the amounts away
+  changes.nutrition = nutrition;
+  changes.servingSize = servingSize.trim();
   return withRecord(records, item.id, changes);
 }
 

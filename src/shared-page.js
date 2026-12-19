@@ -1,5 +1,5 @@
 // What someone sees on opening a shared recipe. No account is needed, and nothing is saved here.
-import { formatIngredient, summary, webAddress } from "./recipes.js";
+import { formatIngredient, nutritionLines, summary, webAddress } from "./recipes.js";
 import { decodeRecipe } from "./share.js";
 
 const view = document.querySelector("#shared-recipe");
@@ -35,6 +35,9 @@ async function render() {
   }
   if (recipe.steps.length) {
     parts.push(element("h2", "Steps"), list("ol", recipe.steps));
+  }
+  if (recipe.nutrition) {
+    parts.push(element("h2", "Nutrition per serving"), list("ul", nutritionLines(recipe.nutrition).map(([name, amount]) => `${name}: ${amount}`)));
   }
   if (recipe.notes) {
     parts.push(element("h2", "Notes"), element("p", recipe.notes, "recipe-notes"));

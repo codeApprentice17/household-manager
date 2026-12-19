@@ -103,12 +103,7 @@ button {
   margin-bottom: 1rem;
 }
 
-#purchase-completed {
-  margin-left: 0.5rem;
-}
-
-#delete-all:disabled,
-#purchase-completed:disabled {
+#delete-all:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }

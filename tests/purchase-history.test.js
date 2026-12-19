@@ -4,7 +4,6 @@ import { purchaseCompleted } from "../src/shopping-list.js";
 import { STORAGE_KEY, loadApp, seedItems, makeItem, findButton, itemNames, click } from "./helpers.js";
 
 const HISTORY_KEY = "shopping-list-history";
-const BUTTON = "Move completed to history";
 const WHEN = "2026-01-15T12:00:00.000Z";
 
 const ITEMS = [
@@ -29,35 +28,39 @@ test("moves only completed items, keeping their details, newest first", () => {
   ]);
 });
 
-test("the button transfers completed items and both lists survive a reload", async () => {
-  const app = await loadApp({ storage: seedItems(ITEMS) });
+function tick(document, name) {
+  click(document.querySelector(`#shopping-list input[aria-label="Mark ${name} complete"]`));
+}
 
-  click(findButton(app.document, BUTTON));
+test("ticking an item moves it to the history, and both lists survive a reload", async () => {
+  const app = await loadApp({ storage: seedItems([ITEMS[1], makeItem("item-4", "Tea", "Aldi", { price: 3.5 })]) });
+
+  tick(app.document, "Tea");
 
   assert.deepEqual(itemNames(app.document), ["Bread"]);
-  assert.deepEqual(historyNames(app.document), ["Milk", "Eggs"]);
-  assert.match(app.document.querySelector("#history-list li").textContent, /Qty: 2 · Costco · \$3\.50/);
-  assert.equal(findButton(app.document, BUTTON).disabled, true);
-  assert.equal(JSON.parse(app.window.localStorage.getItem(STORAGE_KEY)).length, 1);
-  assert.equal(JSON.parse(app.window.localStorage.getItem(HISTORY_KEY)).length, 2);
+  assert.deepEqual(historyNames(app.document), ["Tea"]);
+  assert.match(app.document.querySelector("#history-list li").textContent, /Qty: 1 · Aldi · \$3\.50/);
+  assert.equal(findButton(app.document, "Move completed to history"), null);
 
   const reloaded = await app.reload();
   assert.deepEqual(itemNames(reloaded.document), ["Bread"]);
-  assert.deepEqual(historyNames(reloaded.document), ["Milk", "Eggs"]);
+  assert.deepEqual(historyNames(reloaded.document), ["Tea"]);
 });
 
-test("the button is disabled until an item is marked complete", async () => {
-  const { document } = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
+test("items already marked complete move to the history on load", async () => {
+  const app = await loadApp({ storage: seedItems(ITEMS) });
 
-  assert.equal(findButton(document, BUTTON).disabled, true);
-  click(document.querySelector("#shopping-list input[type='checkbox']"));
-  assert.equal(findButton(document, BUTTON).disabled, false);
+  assert.deepEqual(itemNames(app.document), ["Bread"]);
+  assert.deepEqual(historyNames(app.document), ["Milk", "Eggs"]);
+  assert.equal(JSON.parse(app.window.localStorage.getItem(STORAGE_KEY)).length, 1);
+
+  const reloaded = await app.reload();
+  assert.deepEqual(historyNames(reloaded.document), ["Milk", "Eggs"]);
 });
 
 test("'Delete all' leaves the purchase history alone", async () => {
   const { document } = await loadApp({ storage: seedItems(ITEMS) });
 
-  click(findButton(document, BUTTON));
   click(findButton(document, "Delete all"));
 
   assert.deepEqual(historyNames(document), ["Milk", "Eggs"]);
@@ -227,11 +230,11 @@ test("leaves the form alone for an unknown name", async () => {
 });
 
 test("suggestions follow new purchases and deletions", async () => {
-  const { document } = await loadApp({ storage: seedItems(ITEMS) });
+  const { document } = await loadApp({ storage: seedItems([makeItem("item-1", "Milk")]) });
   type(document, "milk");
   assert.deepEqual(suggestionNames(document), []);
 
-  click(findButton(document, BUTTON));
+  tick(document, "Milk");
   type(document, "milk");
   assert.deepEqual(suggestionNames(document), ["Milk"]);
 

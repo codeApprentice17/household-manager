@@ -10,7 +10,6 @@ const priceInput = document.querySelector("#item-price");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const deleteAllButton = document.querySelector("#delete-all");
-const purchaseButton = document.querySelector("#purchase-completed");
 const historyList = document.querySelector("#history-list");
 const suggestions = document.querySelector("#item-suggestions");
 const historyEmptyMessage = document.querySelector("#history-empty-message");
@@ -41,6 +40,13 @@ function createPriceElement(price) {
 
 function saveHistory() {
   localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function moveCompletedToHistory() {
+  ({ items, history } = purchaseCompleted(items, history));
+  // Save history first so a failed write cannot lose purchased items
+  saveHistory();
+  saveItems();
 }
 
 function createButton(text, label, onClick) {
@@ -259,8 +265,6 @@ function render() {
     deleteAllButton.disabled = items.length === 0;
   }
 
-  purchaseButton.disabled = !items.some((item) => item.completed);
-
   // Group items by store
   const itemsByStore = new Map();
   const noStoreItems = [];
@@ -306,8 +310,9 @@ function render() {
       checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
       checkbox.addEventListener("change", () => {
         items = toggleItem(items, item.id);
-        saveItems();
+        moveCompletedToHistory();
         render();
+        renderHistory();
       });
 
       const content = document.createElement("span");
@@ -363,8 +368,9 @@ function render() {
       checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
       checkbox.addEventListener("change", () => {
         items = toggleItem(items, item.id);
-        saveItems();
+        moveCompletedToHistory();
         render();
+        renderHistory();
       });
 
       const content = document.createElement("span");
@@ -460,14 +466,10 @@ if (deleteAllButton) {
   });
 }
 
-purchaseButton.addEventListener("click", () => {
-  ({ items, history } = purchaseCompleted(items, history));
-  // Save history first so a failed write cannot lose purchased items
-  saveHistory();
-  saveItems();
-  render();
-  renderHistory();
-});
+// Items ticked before they moved automatically are still on the saved list
+if (items.some((item) => item.completed)) {
+  moveCompletedToHistory();
+}
 
 render();
 renderHistory();

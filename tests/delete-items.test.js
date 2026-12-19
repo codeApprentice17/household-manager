@@ -51,7 +51,7 @@ test("clicking 'Delete <item>' removes only that item", async () => {
 
 test("deleting one item leaves other items' data intact", async () => {
   const items = [
-    makeItem("item-1", "Milk", "Costco", { completed: true, quantity: 2 }),
+    makeItem("item-1", "Milk", "Costco", { quantity: 2 }),
     makeItem("item-2", "Bread", "Costco", { quantity: 4 })
   ];
   const { document } = await loadApp({ storage: seedItems(items) });
@@ -154,14 +154,12 @@ test("'Delete all' becomes disabled after the last item is deleted individually"
   assert.equal(findButton(document, "Delete all").disabled, true);
 });
 
-test("'Delete all' stays enabled and clears the list when every item is checked off", async () => {
-  const items = THREE_ITEMS.map((item) => ({ ...item, completed: true }));
-  const { document } = await loadApp({ storage: seedItems(items) });
+test("'Delete all' becomes disabled after every item is checked off", async () => {
+  const { document } = await loadApp({ storage: seedItems(THREE_ITEMS) });
 
-  const button = findButton(document, "Delete all");
-  assert.equal(button.disabled, false);
-
-  click(button);
+  for (let i = 0; i < THREE_ITEMS.length; i += 1) {
+    click(document.querySelector("#shopping-list input[type='checkbox']"));
+  }
 
   assert.deepEqual(itemNames(document), []);
   assert.equal(findButton(document, "Delete all").disabled, true);

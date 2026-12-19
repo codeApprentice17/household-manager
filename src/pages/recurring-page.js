@@ -3,7 +3,8 @@ import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
-import { nextChargeDay, addDueCharges } from "../data/recurring.js";
+import { nextChargeDay, addDueCharges, addDueIncome, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
+import { setUpRecurringIncome } from "./recurring-income.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
 const list = document.querySelector("#recurring-list");
@@ -17,8 +18,6 @@ const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#recurring-message");
 
 let editingId = null;
-
-const interval = ({ every, unit }) => (every === 1 ? `every ${unit}` : `every ${every} ${unit}s`);
 
 function openForm(plan) {
   editingId = plan?.id ?? null;
@@ -95,20 +94,7 @@ form.addEventListener("submit", (event) => {
   }
 
   const { completed, quantity, ...details } = checked;
-  // An untouched date keeps the original start, so month-end charges stay at month end
-  const kept = previous && start === fields.start.dataset.original;
-  const plan = {
-    ...details,
-    every,
-    unit: fields.unit.value,
-    start: kept ? previous.start : start,
-    paidThrough: kept ? previous.paidThrough ?? "" : ""
-  };
-  // A new interval counts from the date shown
-  if (kept && (plan.every !== previous.every || plan.unit !== previous.unit)) {
-    plan.start = start;
-    plan.paidThrough = "";
-  }
+  const plan = restartedPlan({ ...details, every, unit: fields.unit.value }, previous, start, start === fields.start.dataset.original);
   saveList(RECURRING_KEY, previous ? plans.map((other) => (other.id === plan.id ? plan : other)) : [...plans, plan]);
   const added = addDueCharges();
   closeForm();
@@ -118,16 +104,20 @@ form.addEventListener("submit", (event) => {
     : "";
 });
 
-addOptions(fields.unit, [["week", "weeks"], ["month", "months"], ["year", "years"]]);
+addOptions(fields.unit, UNIT_CHOICES);
 addOptions(fields.store, STORE_CHOICES);
 addOptions(fields.category, CATEGORY_CHOICES);
+
+const renderIncome = setUpRecurringIncome();
 
 function refresh() {
   // With cloud sync, due charges are added once the latest data has arrived (see cloud.js)
   if (!firebaseConfig) {
     addDueCharges();
+    addDueIncome();
   }
   render();
+  renderIncome();
 }
 
 window.addEventListener("storage", refresh);

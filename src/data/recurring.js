@@ -1,5 +1,6 @@
 // Subscriptions and other charges that repeat. Each one adds an entry to the purchase history when it falls due.
-import { HISTORY_KEY, RECURRING_KEY } from "./keys.js";
+import { HISTORY_KEY, RECURRING_KEY, INCOME_KEY } from "./keys.js";
+import { incomeEntries, incomePlans } from "./income.js";
 import { dayToDate } from "./format.js";
 import { createItem, localDay } from "./shopping-list.js";
 import { loadList, saveList } from "./storage.js";
@@ -20,6 +21,21 @@ export function chargeDay({ start, every, unit }, index) {
   return localDay(new Date(year, months, Math.min(day, lastDay), 12));
 }
 
+export const UNIT_CHOICES = [["week", "weeks"], ["month", "months"], ["year", "years"]];
+
+export const interval = ({ every, unit }) => (every === 1 ? `every ${unit}` : `every ${every} ${unit}s`);
+
+// A saved plan's place in its schedule, given the date showing in the form and whether it was left as it was
+export function restartedPlan(plan, previous, date, untouched) {
+  const kept = previous && untouched;
+  // A new interval counts from the date shown
+  if (!kept || plan.every !== previous.every || plan.unit !== previous.unit) {
+    return { ...plan, start: date, paidThrough: "" };
+  }
+  // An untouched date keeps the original start, so month-end days stay at month end
+  return { ...plan, start: previous.start, paidThrough: previous.paidThrough ?? "" };
+}
+
 export function nextChargeDay(plan) {
   let index = 0;
   while (chargeDay(plan, index) <= (plan.paidThrough ?? "")) {
@@ -28,9 +44,10 @@ export function nextChargeDay(plan) {
   return chargeDay(plan, index);
 }
 
-// The history entries that have fallen due, and the plans moved on past them
-export function dueCharges(plans, history, today = localDay(new Date())) {
-  const known = new Set(history.map((entry) => entry.id));
+// What each plan owes up to today, and the plans moved on past it. "known" holds what is already
+// recorded, and "record" makes the entry for one plan on one day.
+function collectDue(plans, known, today, record) {
+  const ids = new Set(known.map((entry) => entry.id));
   const entries = [];
   const updated = plans.map((plan) => {
     let paidThrough = plan.paidThrough ?? "";
@@ -43,11 +60,10 @@ export function dueCharges(plans, history, today = localDay(new Date())) {
       if (day <= paidThrough) {
         continue;
       }
-      // The same charge always gets the same id, so two devices cannot add it twice
+      // The same day of the same plan always gets the same id, so two devices cannot add it twice
       const id = `recurring-${plan.id}-${day}`;
-      if (!known.has(id)) {
-        const { completed, ...details } = createItem(plan.name, 1, plan.store, id, plan.price, "", plan.category);
-        entries.push({ ...details, purchasedAt: dayToDate(day).toISOString() });
+      if (!ids.has(id)) {
+        entries.push(record(plan, day, id));
       }
       paidThrough = day;
       added += 1;
@@ -55,6 +71,27 @@ export function dueCharges(plans, history, today = localDay(new Date())) {
     return paidThrough === (plan.paidThrough ?? "") ? plan : { ...plan, paidThrough };
   });
   return { entries, plans: updated };
+}
+
+// The history entries that have fallen due, and the plans moved on past them
+export function dueCharges(plans, history, today = localDay(new Date())) {
+  return collectDue(plans, history, today, (plan, day, id) => {
+    const { completed, ...details } = createItem(plan.name, 1, plan.store, id, plan.price, "", plan.category);
+    return { ...details, purchasedAt: dayToDate(day).toISOString() };
+  });
+}
+
+// The income that has arrived, and the income list with its plans moved on
+export function dueIncome(records, today = localDay(new Date())) {
+  const { entries, plans } = collectDue(incomePlans(records), incomeEntries(records), today, ({ source, amount, type }, day, id) => ({
+    id,
+    source,
+    amount,
+    type,
+    date: day
+  }));
+  const moved = new Map(plans.map((plan) => [plan.id, plan]));
+  return { entries, records: [...records.map((record) => moved.get(record.id) ?? record), ...entries] };
 }
 
 export function addDueCharges() {
@@ -67,6 +104,15 @@ export function addDueCharges() {
   }
   if (result.plans.some((plan, index) => plan !== plans[index])) {
     saveList(RECURRING_KEY, result.plans);
+  }
+  return result.entries.length;
+}
+
+export function addDueIncome() {
+  const records = loadList(INCOME_KEY);
+  const result = dueIncome(records);
+  if (result.records.some((record, index) => record !== records[index])) {
+    saveList(INCOME_KEY, result.records);
   }
   return result.entries.length;
 }

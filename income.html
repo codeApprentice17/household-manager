@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Income</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
+    <script type="module" src="src/pages/income-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <nav class="section-nav" aria-label="Finance sections" data-current="income.html"></nav>
+      <h1>Income</h1>
+      <button id="show-income-form" type="button" aria-controls="income-form">+ Add income</button>
+      <form id="income-form" class="money-form" aria-label="Income" novalidate hidden>
+        <label>Date received <input id="income-date" type="date"></label>
+        <label>Source <input id="income-source" autocomplete="off"></label>
+        <label>Amount ($) <input id="income-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Type <select id="income-type"></select></label>
+        <div class="recurring-every">
+          <button type="submit">Add</button>
+          <button id="cancel-income" type="button">Cancel</button>
+        </div>
+        <p id="income-message" role="alert"></p>
+      </form>
+      <p class="hint">A paycheck or other income that repeats can be set up under <a href="recurring.html">Recurring</a>.</p>
+      <ul id="income-list" class="money-list" aria-label="Income"></ul>
+      <p id="income-empty-message">No income logged yet.</p>
+    </main>
+    <nav class="tab-bar" aria-label="Main" data-current="cashflow.html"></nav>
+  </body>
+</html>

@@ -32,7 +32,7 @@ export function spendingByStore(history) {
 }
 
 // The first day of the period holding a date, as YYYY-MM-DD. Weeks start on Monday.
-function periodStart(date, interval) {
+export function periodStart(date, interval) {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
   if (interval === "week") {
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -78,22 +78,26 @@ export function presetRange(preset, today) {
   return { from: localDay(from), to: localDay(today), interval };
 }
 
-// Oldest first, including periods with no spending so that gaps stay visible.
-// A date range extends the periods to its ends.
-export function spendingByPeriod(history, interval = "month", { from, to } = {}) {
-  const totals = sumBy(history, (entry) => periodStart(new Date(entry.purchasedAt), interval));
-  const starts = [...totals.keys()].sort();
+// Every period from the first of the given ones to the last, or to the ends of a date range.
+// "starts" are the periods that have something in them.
+export function periodsBetween(starts, interval, { from, to } = {}) {
   if (starts.length === 0) {
     return [];
   }
-
+  const sorted = [...starts].sort();
   const startOfDay = (day) => periodStart(new Date(`${day}T12:00:00`), interval);
-  const first = from ? startOfDay(from) : starts[0];
-  const last = to ? startOfDay(to) : starts.at(-1);
+  const first = from ? startOfDay(from) : sorted[0];
+  const last = to ? startOfDay(to) : sorted.at(-1);
 
   const periods = [];
   for (let start = first; start <= last; start = nextPeriod(start, interval)) {
-    periods.push({ start, amount: (totals.get(start) ?? 0) / 100 });
+    periods.push(start);
   }
   return periods;
+}
+
+// Oldest first, including periods with no spending so that gaps stay visible.
+export function spendingByPeriod(history, interval = "month", range = {}) {
+  const totals = sumBy(history, (entry) => periodStart(new Date(entry.purchasedAt), interval));
+  return periodsBetween([...totals.keys()], interval, range).map((start) => ({ start, amount: (totals.get(start) ?? 0) / 100 }));
 }

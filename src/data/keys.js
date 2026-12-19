@@ -7,6 +7,7 @@ export const RECURRING_KEY = "shopping-list-recurring";
 export const PANTRY_KEY = "shopping-list-pantry";
 export const RECIPES_KEY = "shopping-list-recipes";
 export const BUDGETS_KEY = "shopping-list-budgets";
+export const INCOME_KEY = "shopping-list-income";
 
 // Kept on this device only, for syncing
 export const OUTBOX_KEY = "shopping-list-outbox";

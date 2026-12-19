@@ -4,7 +4,7 @@ import { element } from "../ui/dom.js";
 import { LISTS, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
-import { addDueCharges } from "../data/recurring.js";
+import { addDueCharges, addDueIncome } from "../data/recurring.js";
 
 // The signed-in person's display name, kept for the pages to mark what they add
 function rememberName(name) {
@@ -240,6 +240,7 @@ export function startCloud(backend) {
           waiting.delete(key);
           if (waiting.size === 0) {
             addDueCharges();
+            addDueIncome();
           }
           // The pages redraw on this event
           window.dispatchEvent(new window.Event("storage"));

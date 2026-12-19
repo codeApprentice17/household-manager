@@ -69,3 +69,8 @@ export function latestPurchases(history) {
 
   return latest;
 }
+
+// Unit price times quantity, worked in cents to avoid rounding drift
+export function totalPrice({ price, quantity = 1 }) {
+  return typeof price === "number" ? (Math.round(price * 100) * quantity) / 100 : undefined;
+}

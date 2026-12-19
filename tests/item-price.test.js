@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createItem } from "../src/shopping-list.js";
+import { createItem, totalPrice } from "../src/shopping-list.js";
 import { STORAGE_KEY, loadApp, seedItems, makeItem, addItemViaForm } from "./helpers.js";
 
 function priceTexts(document) {
@@ -43,4 +43,30 @@ test("items without a price show none, and a zero price is shown", async () => {
   });
 
   assert.deepEqual(priceTexts(document), ["$0.00"]);
+});
+
+test("the total is the unit price times the quantity", () => {
+  assert.equal(totalPrice({ price: 3.5, quantity: 2 }), 7);
+  assert.equal(totalPrice({ price: 0.1, quantity: 3 }), 0.3);
+  assert.equal(totalPrice({ price: 2 }), 2);
+  assert.equal(totalPrice({ quantity: 3 }), undefined);
+});
+
+test("both lists show the total, and editing the quantity updates it", async () => {
+  const { document } = await loadApp();
+  document.querySelector("#item-price").value = "1.25";
+  addItemViaForm(document, "Milk", "4");
+
+  assert.deepEqual(priceTexts(document), ["$1.25 each"]);
+  assert.equal(document.querySelector("#shopping-list .total").textContent, "$5.00 total");
+
+  document.querySelector("#shopping-list input[type='checkbox']").click();
+  const cells = () => [...document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
+  assert.deepEqual(cells().slice(4, 6), ["$1.25", "$5.00"]);
+
+  document.querySelector("#history-list button").click();
+  const form = document.querySelector("#history-list form");
+  form.querySelector('[name="quantity"]').value = "2";
+  form.dispatchEvent(new document.defaultView.Event("submit", { bubbles: true, cancelable: true }));
+  assert.deepEqual(cells().slice(4, 6), ["$1.25", "$2.50"]);
 });

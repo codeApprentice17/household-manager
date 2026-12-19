@@ -1,4 +1,4 @@
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES } from "./shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, VALID_STORES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
 const HISTORY_KEY = "shopping-list-history";
@@ -33,11 +33,8 @@ function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 }
 
-function createPriceElement(price) {
-  const element = document.createElement("span");
-  element.classList.add("price");
-  element.textContent = `$${price.toFixed(2)}`;
-  return element;
+function formatPrice(amount) {
+  return `$${amount.toFixed(2)}`;
 }
 
 function saveHistory() {
@@ -118,7 +115,7 @@ function createEditForm(entry, { onSave, onCancel }) {
     createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
     createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
     createField("Store", storeControl, "store", entry.store ?? ""),
-    createField("Price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? "")
+    createField("Unit price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? "")
   );
   if (originalDate) {
     editForm.append(createField("Purchased", createInput("datetime-local", { required: true }), "purchasedAt", originalDate));
@@ -258,7 +255,8 @@ function renderHistory() {
       entry.brand ?? "",
       String(entry.quantity ?? 1),
       entry.store || "No store",
-      typeof entry.price === "number" ? `$${entry.price.toFixed(2)}` : "No price",
+      typeof entry.price === "number" ? formatPrice(entry.price) : "No price",
+      typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price",
       date
     ].map((content) => {
       const cell = document.createElement("td");
@@ -333,7 +331,12 @@ function createItemRow(item) {
   addText("quantity", `Qty: ${item.quantity ?? 1}`);
   addText("store", item.store ?? "");
   if (typeof item.price === "number") {
-    content.append(createPriceElement(item.price));
+    // With one of an item the unit price and total are the same, so show it once
+    const several = (item.quantity ?? 1) > 1;
+    addText("price", several ? `${formatPrice(item.price)} each` : formatPrice(item.price));
+    if (several) {
+      addText("total", `${formatPrice(totalPrice(item))} total`);
+    }
   }
 
   const editButton = createButton("Edit", `Edit ${item.name}`, () => {

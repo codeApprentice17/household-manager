@@ -1,0 +1,64 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 2rem 1rem;
+  color: #222;
+  background: #f6f6f6;
+  font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.container {
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
+}
+
+h1 {
+  margin-top: 0;
+}
+
+.form-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem;
+  font: inherit;
+}
+
+button {
+  padding: 0.55rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+#shopping-list {
+  padding: 0;
+  list-style: none;
+}
+
+#shopping-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+#shopping-list li.completed span {
+  color: #777;
+  text-decoration: line-through;
+}
+
+#empty-message {
+  color: #666;
+}

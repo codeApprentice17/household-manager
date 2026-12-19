@@ -1,6 +1,6 @@
 import { HISTORY_KEY, PANTRY_KEY, RECIPES_KEY } from "../data/keys.js";
 import { recipesToText } from "../data/export.js";
-import { pantryItems } from "../data/pantry.js";
+import { stockedNames } from "../data/pantry.js";
 import { summary, formatIngredient, checkPantry } from "../data/recipes.js";
 import { loadList } from "../data/storage.js";
 import { createButton, textElement } from "../ui/dom.js";
@@ -17,16 +17,13 @@ const noMatch = document.querySelector("#recipe-no-match");
 const exportButton = document.querySelector("#export-recipes");
 const view = document.querySelector("#recipe-view");
 
-let openId = null;
+// A link from the meal plan names the recipe to open
+let openId = new URLSearchParams(window.location.search).get("open");
 
-// Used-up items are not in the house
-const stockedNames = () =>
-  pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY))
-    .filter((item) => item.quantity > 0)
-    .map((item) => item.name);
+const inPantry = () => stockedNames(loadList(HISTORY_KEY), loadList(PANTRY_KEY));
 
 const form = createRecipeForm({
-  pantryNames: stockedNames,
+  pantryNames: inPantry,
   onToggle: render,
   onSaved: (recipe) => {
     openId = recipe.id;
@@ -42,7 +39,7 @@ function render() {
 
   view.hidden = editing || !open;
   overview.hidden = editing || Boolean(open);
-  const names = stockedNames();
+  const names = inPantry();
   view.replaceChildren(...(open ? recipeView.parts(open, names) : []));
 
   const needle = search.value.trim().toLowerCase();

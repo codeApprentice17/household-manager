@@ -31,6 +31,17 @@ test("the pages under the Finances tab switch between each other", async () => {
   }
 });
 
+test("Recipes and Meal plan switch between each other under the Recipes tab", async () => {
+  const files = ["recipes.html", "mealplan.html"];
+  for (const file of files) {
+    const { document } = await loadApp({ page: file.replace(".html", "") });
+    const sections = [...document.querySelectorAll("main .section-nav a")];
+    assert.deepEqual(sections.map((link) => link.getAttribute("href")), files, file);
+    assert.equal(document.querySelector(".section-nav [aria-current]").getAttribute("href"), file);
+    assert.equal(document.querySelector(".tab-bar").dataset.current, "recipes.html", file);
+  }
+});
+
 test("each page holds only its own content", async () => {
   const list = (await loadApp()).document;
   assert.equal(list.querySelector("#history-table"), null);

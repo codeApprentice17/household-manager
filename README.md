@@ -1,6 +1,6 @@
 # Shopping List
 
-A household shopping app that runs in the browser and can be installed on a phone. It keeps a shopping list, purchase history, income and cash flow, spending charts and budgets, recurring purchases and income, a pantry and recipes, and it can scan product barcodes and share a recipe by link.
+A household shopping app that runs in the browser and can be installed on a phone. It keeps a shopping list, purchase history, income and cash flow, spending charts and budgets, recurring purchases and income, a pantry, recipes and a weekly meal plan, and it can scan product barcodes and share a recipe by link.
 
 The app is plain HTML, CSS and JavaScript modules, with no build step. Each device works from its own copy in `localStorage`, which Firebase syncs between devices and household members after sign-in (see [SETUP.md](SETUP.md)). Product details for scanned barcodes come from [Open Food Facts](https://world.openfoodfacts.org).
 

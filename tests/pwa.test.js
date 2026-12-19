@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const root = new URL("../", import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), "utf8");
-const PAGES = ["index.html", "history.html", "spending.html", "recurring.html", "pantry.html", "recipes.html", "account.html", "shared.html"];
+const PAGES = ["index.html", "cashflow.html", "income.html", "history.html", "spending.html", "recurring.html", "pantry.html", "recipes.html", "account.html", "shared.html"];
 const ORIGIN = "http://localhost/app/";
 
 test("every page links the manifest and icons and registers the service worker", () => {

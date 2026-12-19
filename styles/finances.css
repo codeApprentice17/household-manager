@@ -1,0 +1,143 @@
+/* Income, cash flow and the lists on the Recurring page */
+
+#show-income-form,
+#show-paid-form {
+  width: 100%;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+.money-form,
+.money-form label {
+  display: flex;
+  flex-direction: column;
+}
+
+.money-form {
+  gap: 0.75rem;
+}
+
+.money-form input,
+.money-form select {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+.money-form input[type="number"] {
+  width: 100%;
+}
+
+.money-form p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.money-list {
+  padding: 0;
+  list-style: none;
+}
+
+.money-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.money-list li strong,
+.money-list li span {
+  flex-basis: 100%;
+}
+
+#cashflow-presets,
+#cashflow-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+#cashflow-presets button[aria-pressed="true"] {
+  background: var(--chart);
+  border: 1px solid var(--chart);
+  border-radius: 0.25rem;
+  color: white;
+}
+
+#cashflow-range label {
+  display: flex;
+  flex-direction: column;
+}
+
+#cashflow-range input,
+#cashflow-range select {
+  padding: 0.4rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#cashflow-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+#cashflow-totals div {
+  flex: 1 1 8rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+#cashflow-totals dt {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+#cashflow-totals dd {
+  margin: 0;
+  font-size: 1.4em;
+  font-weight: bold;
+}
+
+#cashflow-periods {
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+}
+
+#cashflow-periods li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.flow-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.flow-net {
+  font-variant-numeric: tabular-nums;
+}
+
+.flow {
+  display: grid;
+  grid-template-columns: 2rem 1fr 6.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.1rem 0;
+}
+
+.flow.out .bar {
+  background: #eb6834;
+}

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { loadApp, seedItems, makeItem, itemNames } from "./helpers.js";
 
-const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", history: "history.html", account: "account.html" };
+const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", cashflow: "cashflow.html", account: "account.html" };
 
 test("every page has the toolbar, marking the page it is on", async () => {
   for (const [page, file] of Object.entries(PAGES)) {
@@ -12,7 +12,7 @@ test("every page has the toolbar, marking the page it is on", async () => {
     const links = [...document.querySelectorAll("nav.tab-bar a")];
 
     assert.deepEqual(links.map((link) => link.getAttribute("href")), Object.values(PAGES));
-    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "Recipes", "History", "Account"]);
+    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "Recipes", "Finances", "Account"]);
     const current = links.filter((link) => link.getAttribute("aria-current") === "page");
     assert.deepEqual(current.map((link) => link.getAttribute("href")), [file]);
   }
@@ -20,13 +20,14 @@ test("every page has the toolbar, marking the page it is on", async () => {
 
 const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
-test("History, Spending and Recurring switch between each other under the History tab", () => {
-  for (const file of ["history.html", "spending.html", "recurring.html"]) {
-    const { document } = new JSDOM(read(file)).window;
+test("the pages under the Finances tab switch between each other", async () => {
+  const files = ["cashflow.html", "income.html", "history.html", "spending.html", "recurring.html"];
+  for (const file of files) {
+    const { document } = await loadApp({ page: file.replace(".html", "") });
     const sections = [...document.querySelectorAll("main .section-nav a")];
-    assert.deepEqual(sections.map((link) => link.getAttribute("href")), ["history.html", "spending.html", "recurring.html"], file);
+    assert.deepEqual(sections.map((link) => link.getAttribute("href")), files, file);
     assert.equal(document.querySelector(".section-nav [aria-current]").getAttribute("href"), file);
-    assert.equal(document.querySelector(".tab-bar").dataset.current, "history.html", file);
+    assert.equal(document.querySelector(".tab-bar").dataset.current, "cashflow.html", file);
   }
 });
 

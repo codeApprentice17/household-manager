@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Cash Flow</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
+    <script type="module" src="src/pages/cashflow-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <nav class="section-nav" aria-label="Finance sections" data-current="cashflow.html"></nav>
+      <h1>Cash flow</h1>
+      <div id="cashflow-presets" role="group" aria-label="Preset date ranges">
+        <button type="button" data-preset="this-month">This month</button>
+        <button type="button" data-preset="past-month">Past month</button>
+        <button type="button" data-preset="past-year">Past year</button>
+      </div>
+      <form id="cashflow-range" aria-label="Date range">
+        <label>From <input id="cashflow-from" type="date"></label>
+        <label>To <input id="cashflow-to" type="date"></label>
+        <label>Time interval
+          <select id="cashflow-interval">
+            <option value="day">Day</option>
+            <option value="week">Week</option>
+            <option value="month" selected>Month</option>
+            <option value="year">Year</option>
+          </select>
+        </label>
+      </form>
+      <dl id="cashflow-totals">
+        <div><dt>Money in</dt><dd id="cashflow-in"></dd></div>
+        <div><dt>Money out</dt><dd id="cashflow-out"></dd></div>
+        <div><dt>Net</dt><dd id="cashflow-net"></dd></div>
+      </dl>
+      <p id="cashflow-summary" role="status"></p>
+      <ul id="cashflow-periods" aria-label="Money in and out over time"></ul>
+    </main>
+    <nav class="tab-bar" aria-label="Main" data-current="cashflow.html"></nav>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-import { createItem, toggleItem } from "./shopping-list.js";
+import { createItem, toggleItem, VALID_STORES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
 const form = document.querySelector("#item-form");
@@ -27,38 +27,116 @@ function render() {
   list.replaceChildren();
   emptyMessage.hidden = items.length > 0;
 
+  // Group items by store
+  const itemsByStore = new Map();
+  const noStoreItems = [];
+
   for (const item of items) {
-    const row = document.createElement("li");
-    row.classList.toggle("completed", item.completed);
+    if (!item.store) {
+      noStoreItems.push(item);
+    } else {
+      if (!itemsByStore.has(item.store)) {
+        itemsByStore.set(item.store, []);
+      }
+      itemsByStore.get(item.store).push(item);
+    }
+  }
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.checked = item.completed;
-    checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
-    checkbox.addEventListener("change", () => {
-      items = toggleItem(items, item.id);
-      saveItems();
-      render();
-    });
+  // Sort items within each store alphabetically (case-insensitive)
+  for (const [store, storeItems] of itemsByStore) {
+    storeItems.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+  }
+  noStoreItems.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
 
-    const content = document.createElement("span");
-    content.classList.add("item-content");
-    
-    const name = document.createElement("span");
-    name.textContent = item.name;
-    name.classList.add("item-name");
+  // Render sections in store order (Costco, Aldi, Walmart), then "No store"
+  for (const store of VALID_STORES) {
+    const storeItems = itemsByStore.get(store);
+    if (!storeItems || storeItems.length === 0) {
+      continue;
+    }
 
-    const quantity = document.createElement("span");
-    quantity.classList.add("quantity");
-    quantity.textContent = `Qty: ${item.quantity ?? 1}`;
+    // Create section heading
+    const heading = document.createElement("li");
+    heading.classList.add("section-heading");
+    heading.textContent = store;
+    list.append(heading);
 
-    const store = document.createElement("span");
-    store.classList.add("store");
-    store.textContent = item.store ?? "";
+    // Render items for this store
+    for (const item of storeItems) {
+      const row = document.createElement("li");
+      row.classList.toggle("completed", item.completed);
 
-    content.append(name, quantity, store);
-    row.append(checkbox, content);
-    list.append(row);
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = item.completed;
+      checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
+      checkbox.addEventListener("change", () => {
+        items = toggleItem(items, item.id);
+        saveItems();
+        render();
+      });
+
+      const content = document.createElement("span");
+      content.classList.add("item-content");
+      
+      const name = document.createElement("span");
+      name.textContent = item.name;
+      name.classList.add("item-name");
+
+      const quantity = document.createElement("span");
+      quantity.classList.add("quantity");
+      quantity.textContent = `Qty: ${item.quantity ?? 1}`;
+
+      const storeSpan = document.createElement("span");
+      storeSpan.classList.add("store");
+      storeSpan.textContent = item.store ?? "";
+
+      content.append(name, quantity, storeSpan);
+      row.append(checkbox, content);
+      list.append(row);
+    }
+  }
+
+  // Render "No store" section if there are items without a store
+  if (noStoreItems.length > 0) {
+    const heading = document.createElement("li");
+    heading.classList.add("section-heading");
+    heading.textContent = "No store";
+    list.append(heading);
+
+    for (const item of noStoreItems) {
+      const row = document.createElement("li");
+      row.classList.toggle("completed", item.completed);
+
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.checked = item.completed;
+      checkbox.setAttribute("aria-label", `Mark ${item.name} ${item.completed ? "incomplete" : "complete"}`);
+      checkbox.addEventListener("change", () => {
+        items = toggleItem(items, item.id);
+        saveItems();
+        render();
+      });
+
+      const content = document.createElement("span");
+      content.classList.add("item-content");
+      
+      const name = document.createElement("span");
+      name.textContent = item.name;
+      name.classList.add("item-name");
+
+      const quantity = document.createElement("span");
+      quantity.classList.add("quantity");
+      quantity.textContent = `Qty: ${item.quantity ?? 1}`;
+
+      const storeSpan = document.createElement("span");
+      storeSpan.classList.add("store");
+      storeSpan.textContent = "";
+
+      content.append(name, quantity, storeSpan);
+      row.append(checkbox, content);
+      list.append(row);
+    }
   }
 }
 

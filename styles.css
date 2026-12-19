@@ -57,6 +57,14 @@ button {
   list-style: none;
 }
 
+#shopping-list .section-heading {
+  font-weight: bold;
+  font-size: 1.1em;
+  padding: 0.8rem 0 0.4rem;
+  border-bottom: 1px solid #ddd;
+  margin-top: 0.5rem;
+}
+
 #shopping-list li {
   display: flex;
   align-items: center;

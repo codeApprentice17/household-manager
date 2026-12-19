@@ -1,6 +1,7 @@
 // Sign-in gate and syncing, for whatever backend it is given
 import { LISTS, OWNER_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
+import { addDueCharges } from "./recurring.js";
 
 // Which account last used this device
 const ACCOUNT_KEY = "shopping-list-account";
@@ -223,12 +224,19 @@ export function startCloud(backend) {
     household.toggle.hidden = false;
     window.dispatchEvent(new window.Event("storage"));
     flush();
+    // Charges are worked out only from the server's latest copy, so that a device left behind
+    // cannot bring back a deleted subscription
+    const waiting = new Set(Object.keys(LISTS));
     stopWatching = Object.entries(LISTS).map(([key, name]) =>
       backend.watch(
         space,
         name,
         (entries) => {
           applyRemote(key, entries);
+          waiting.delete(key);
+          if (waiting.size === 0) {
+            addDueCharges();
+          }
           // The pages redraw on this event
           window.dispatchEvent(new window.Event("storage"));
         },

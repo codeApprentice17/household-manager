@@ -258,3 +258,20 @@ test("a member who is removed goes back to their own lists", async () => {
   assert.equal(backend.watched.items, "user-1");
   assert.deepEqual(list(ITEMS), []);
 });
+
+test("due charges wait for the server's copy of every list", async () => {
+  const gym = { id: "g", name: "Gym", price: 30, store: "", every: 1, unit: "month", start: "2026-01-01", paidThrough: "" };
+  const { backend, watchers, list } = await setUp({ "shopping-list-recurring": [gym], "shopping-list-owner": "x" });
+  localStorage.setItem("shopping-list-owner", "user-1");
+  backend.setUser(verified);
+  await tick();
+  assert.deepEqual(list(HISTORY), []);
+
+  // Deleted on another device: nothing is charged and it does not come back
+  watchers.items([]);
+  watchers.history([]);
+  watchers.recurring([]);
+  await tick();
+  assert.deepEqual(list(HISTORY), []);
+  assert.deepEqual(list("shopping-list-recurring"), []);
+});

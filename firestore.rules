@@ -11,9 +11,9 @@ service cloud.firestore {
       allow read, write: if verified() && request.auth.uid == userId;
     }
 
-    // People invited to someone's household can also use that person's two lists, and nothing else of theirs
+    // People invited to someone's household can also use that person's three lists, and nothing else of theirs
     match /users/{userId}/{list}/{entry} {
-      allow read, write: if verified() && list in ['items', 'history']
+      allow read, write: if verified() && list in ['items', 'history', 'recurring']
         && request.auth.token.email in get(/databases/$(database)/documents/households/$(userId)).data.members;
     }
 

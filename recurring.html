@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Recurring Purchases</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/cloud-boot.js"></script>
+    <script type="module" src="src/recurring-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Recurring</h1>
+      <button id="show-recurring-form" type="button" aria-controls="recurring-form">+ Add recurring purchase</button>
+      <form id="recurring-form" aria-label="Recurring purchase" novalidate hidden>
+        <label>Name <input id="recurring-name" autocomplete="off"></label>
+        <label>Amount ($) <input id="recurring-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <div class="recurring-every">
+          <label>Every <input id="recurring-every" type="number" min="1" step="1"></label>
+          <label>Period <select id="recurring-unit"></select></label>
+        </div>
+        <label>Next charge date <input id="recurring-start" type="date"></label>
+        <label>Store <select id="recurring-store"></select></label>
+        <label>Category <select id="recurring-category"></select></label>
+        <p class="hint">A date today or earlier adds each charge since then to the history.</p>
+        <div class="recurring-every">
+          <button type="submit">Add</button>
+          <button id="cancel-recurring" type="button">Cancel</button>
+        </div>
+        <p id="recurring-message" role="alert"></p>
+      </form>
+      <p id="recurring-status" role="status"></p>
+      <ul id="recurring-list" aria-label="Recurring purchases"></ul>
+      <p id="recurring-empty-message">No recurring purchases yet.</p>
+    </main>
+    <nav class="tab-bar" aria-label="Main">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        List
+      </a>
+      <a href="history.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        History
+      </a>
+      <a href="spending.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+        Spending
+      </a>
+      <a href="recurring.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4"/></svg>
+        Recurring
+      </a>
+    </nav>
+  </body>
+</html>

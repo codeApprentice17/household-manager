@@ -866,3 +866,70 @@ body:not(.signed-out) #verify-panel {
   gap: 0.5rem;
   padding: 0.3rem 0;
 }
+
+#show-recurring-form {
+  width: 100%;
+  background: #1c5cab;
+  border: 1px solid #1c5cab;
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+#show-recurring-form[hidden],
+#recurring-form[hidden] {
+  display: none;
+}
+
+#recurring-form,
+#recurring-form label {
+  display: flex;
+  flex-direction: column;
+}
+
+#recurring-form {
+  gap: 0.75rem;
+}
+
+#recurring-form input,
+#recurring-form select {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+.recurring-every {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.recurring-every > * {
+  flex: 1;
+  min-width: 0;
+}
+
+#recurring-form .hint,
+#recurring-message {
+  margin: 0;
+  color: #555;
+  font-size: 0.9em;
+}
+
+#recurring-list {
+  padding: 0;
+  list-style: none;
+}
+
+#recurring-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+#recurring-list li strong,
+#recurring-list li span {
+  flex-basis: 100%;
+}

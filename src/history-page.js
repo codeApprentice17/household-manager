@@ -1,6 +1,5 @@
 import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes } from "./common.js";
-import { setUpSidebar } from "./sidebar.js";
 
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
@@ -12,8 +11,7 @@ const filterFrom = document.querySelector("#filter-from");
 const filterTo = document.querySelector("#filter-to");
 const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
 const historyEmptyMessage = document.querySelector("#history-empty-message");
-const openFiltersButton = document.querySelector("#open-filters");
-const showFilterCount = setUpSidebar();
+const filterPanel = document.querySelector("#filters-panel");
 
 let history = loadList(HISTORY_KEY);
 let editingId = null;
@@ -48,9 +46,7 @@ function renderHistory() {
   const openRow = historyList.querySelector("form")?.closest("tr");
   historyList.replaceChildren();
   historyTable.hidden = history.length === 0;
-  openFiltersButton.hidden = history.length === 0;
-  const searches = [filterText, filterFrom, filterTo].filter((control) => control.value.trim()).length;
-  showFilterCount(searches + filterForm.querySelectorAll("input[type='checkbox']:checked").length);
+  filterPanel.hidden = history.length === 0;
 
   const visible = visibleHistory();
   historyEmptyMessage.hidden = visible.length > 0;

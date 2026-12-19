@@ -1,6 +1,5 @@
 import { filterHistory, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "./spending.js";
-import { setUpSidebar } from "./sidebar.js";
 
 const HISTORY_KEY = "shopping-list-history";
 // Enough to show every day of any one month
@@ -15,7 +14,6 @@ const periodChart = document.querySelector("#spending-by-period");
 const categoryChart = document.querySelector("#spending-by-category");
 const storeChart = document.querySelector("#spending-by-store");
 const caption = document.querySelector("#spending-caption");
-const showFilterCount = setUpSidebar();
 const categoryFilter = document.querySelector("#spending-categories");
 const storeFilter = document.querySelector("#spending-stores");
 const clearButton = document.querySelector("#spending-clear");
@@ -101,10 +99,9 @@ function render() {
   const ticked = categories.length + stores.length > 0;
   const entries = backwards ? [] : filterHistory(loadHistory(), { from, to, categories, stores });
   clearButton.disabled = !ticked;
-  showFilterCount(categories.length + stores.length);
   const interval = intervalSelect.value;
 
-  // The range is set in the sidebar, so the page says which one it is showing
+  // On a phone the range fields scroll out of view, so the page says which one it is showing
   const day = (value) => (value ? periodLabel(value, "day") : "any date");
   caption.textContent = `${day(from)} – ${day(to)}, by ${interval}`;
 

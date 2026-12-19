@@ -487,58 +487,40 @@ body {
   }
 }
 
-/* Filters slide in from the right, over the page and the toolbar */
-#open-filters {
-  margin-bottom: 0.75rem;
+/* Filters stay in view: above the page on a phone, pinned to its left side when there is room */
+.sidebar {
+  max-width: 50rem;
+  margin: 0 auto 0.75rem;
+  padding: 1rem;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 0.5rem;
 }
 
-#open-filters[hidden],
-#filters-backdrop[hidden],
 .sidebar[hidden] {
   display: none;
 }
 
-#filters-backdrop {
-  position: fixed;
-  z-index: 3;
-  inset: 0;
-  background: rgb(0 0 0 / 35%);
-}
-
-.sidebar {
-  position: fixed;
-  z-index: 4;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(20rem, 88vw);
-  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  background: white;
-  box-shadow: -4px 0 16px rgb(0 0 0 / 15%);
-  animation: slide-in 0.2s ease-out;
-}
-
-.sidebar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.sidebar-header h2 {
-  margin: 0;
+.sidebar h2 {
+  margin: 0 0 0.75rem;
   font-size: 1.2em;
 }
 
-@keyframes slide-in {
-  from {
-    transform: translateX(100%);
+@media (min-width: 48rem) {
+  body:has(.sidebar:not([hidden])) {
+    padding-left: 19rem;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
   .sidebar {
-    animation: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    /* Stops above the toolbar */
+    bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+    width: 18rem;
+    margin: 0;
+    overflow-y: auto;
+    border-width: 0 1px 0 0;
+    border-radius: 0;
   }
 }

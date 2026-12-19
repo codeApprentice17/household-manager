@@ -164,12 +164,17 @@ function render() {
   view.replaceChildren(...(open ? recipeParts(open, names) : []));
 
   const needle = search.value.trim().toLowerCase();
-  const matches = recipes.filter((recipe) => `${recipe.name}\n${(recipe.ingredients ?? []).map(formatIngredient).join("\n")}`.toLowerCase().includes(needle));
+  const matches = recipes
+    .filter((recipe) => `${recipe.name}\n${(recipe.ingredients ?? []).map(formatIngredient).join("\n")}`.toLowerCase().includes(needle))
+    .map((recipe) => ({ recipe, checks: checkPantry(recipe.ingredients ?? [], names) }));
+  // What can be made comes first, then what needs the least; the sort keeps each group in name order.
+  // With no ingredients listed there is nothing to judge by, so those go last.
+  const missing = ({ checks }) => (checks.length === 0 ? Infinity : checks.filter((check) => !check.found).length);
+  matches.sort((a, b) => (missing(a) === missing(b) ? 0 : missing(a) - missing(b)));
   list.replaceChildren(
-    ...matches.map((recipe) => {
+    ...matches.map(({ recipe, checks }) => {
       const button = createButton("", `Open ${recipe.name}`, () => show(recipe.id));
       button.append(element("strong", recipe.name), element("span", summary(recipe)));
-      const checks = checkPantry(recipe.ingredients ?? [], names);
       if (checks.length > 0) {
         const { ready, short } = verdict(checks);
         button.append(element("small", short, ready ? "in-pantry" : "not-in-pantry"));

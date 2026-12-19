@@ -189,3 +189,28 @@ test("missing ingredients go on the shopping list once, with last purchase detai
   assert.equal(app.document.querySelector(".recipe-added").textContent, "Added to your shopping list: butter, flour.");
   assert.equal(findButton(app.document, "Add missing to shopping list"), null);
 });
+
+test("recipes that can be made come first, then those missing the least", async () => {
+  const recipe = (id, name, ...ingredients) => ({ id, name, steps: ["Cook."], ingredients: ingredients.map((n) => ({ quantity: "", unit: "", name: n })) });
+  const app = await loadApp({
+    page: "recipes",
+    storage: {
+      "shopping-list-history": JSON.stringify([{ id: "1", name: "Rice", quantity: 1, store: "", purchasedAt: "2026-09-01T12:00:00.000Z" }]),
+      "shopping-list-recipes": JSON.stringify([
+        recipe("a", "Apple pie", "apples", "flour"),
+        recipe("b", "Boiled water"),
+        recipe("c", "Curry", "rice", "curry paste"),
+        recipe("d", "Dal", "lentils"),
+        recipe("e", "Egg rice", "rice")
+      ])
+    }
+  });
+  const names = () => texts(app.document, "#recipe-list strong");
+  // Ties stay in name order
+  assert.deepEqual(names(), ["Egg rice", "Curry", "Dal", "Apple pie", "Boiled water"]);
+
+  const search = app.document.querySelector("#recipe-search");
+  search.value = "rice";
+  search.dispatchEvent(new app.window.Event("input"));
+  assert.deepEqual(names(), ["Egg rice", "Curry"]);
+});

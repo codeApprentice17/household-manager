@@ -49,6 +49,40 @@ input[type="number"] {
   gap: 0.5rem;
 }
 
+.suggest-field {
+  position: relative;
+  flex: 1 0 100%;
+}
+
+.suggest-field input {
+  width: 100%;
+}
+
+#item-suggestions {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 0 0 0.25rem 0.25rem;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 12%);
+}
+
+#item-suggestions li {
+  padding: 0.5rem 0.6rem;
+  cursor: pointer;
+}
+
+#item-suggestions li:hover,
+#item-suggestions li[aria-selected="true"] {
+  background: #e8f0fe;
+}
+
 #item-price {
   width: 6rem;
 }

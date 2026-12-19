@@ -145,14 +145,67 @@ function formValues(document) {
 }
 
 function suggestionNames(document) {
-  return [...document.querySelectorAll("#item-suggestions option")].map((option) => option.value);
+  return [...document.querySelectorAll("#item-suggestions [role='option']")].map((option) => option.textContent);
 }
 
-test("suggests each purchased name once", async () => {
-  const { document } = await loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+function type(document, text) {
+  const input = document.querySelector("#item-input");
+  input.value = text;
+  input.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
+}
 
-  assert.equal(document.querySelector("#item-input").getAttribute("list"), "item-suggestions");
-  assert.deepEqual(suggestionNames(document), ["milk", "Eggs"]);
+function press(document, key) {
+  document.querySelector("#item-input").dispatchEvent(
+    new document.defaultView.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+  );
+}
+
+function loadPast() {
+  return loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(PAST) } });
+}
+
+test("matching names pop up while typing, each listed once", async () => {
+  const { document } = await loadPast();
+  const list = document.querySelector("#item-suggestions");
+  assert.equal(list.hidden, true);
+
+  type(document, "mi");
+  assert.equal(list.hidden, false);
+  assert.deepEqual(suggestionNames(document), ["milk"]);
+
+  type(document, "g");
+  assert.deepEqual(suggestionNames(document), ["Eggs"]);
+
+  type(document, "zzz");
+  assert.equal(list.hidden, true);
+
+  type(document, "");
+  assert.equal(list.hidden, true);
+});
+
+test("clicking a suggestion fills the form and closes the list", async () => {
+  const { document } = await loadPast();
+
+  type(document, "mi");
+  click(document.querySelector("#item-suggestions [role='option']"));
+
+  assert.equal(document.querySelector("#item-input").value, "milk");
+  assert.deepEqual(formValues(document), ["2", "Costco", "3.5"]);
+  assert.equal(document.querySelector("#item-suggestions").hidden, true);
+});
+
+test("a suggestion can be chosen with the keyboard or dismissed", async () => {
+  const { document } = await loadPast();
+
+  type(document, "eg");
+  press(document, "Escape");
+  assert.equal(document.querySelector("#item-suggestions").hidden, true);
+
+  type(document, "eg");
+  press(document, "ArrowDown");
+  press(document, "Enter");
+  assert.equal(document.querySelector("#item-input").value, "Eggs");
+  assert.deepEqual(formValues(document), ["12", "Walmart", ""]);
 });
 
 test("fills the details of the most recent purchase", async () => {
@@ -175,11 +228,14 @@ test("leaves the form alone for an unknown name", async () => {
 
 test("suggestions follow new purchases and deletions", async () => {
   const { document } = await loadApp({ storage: seedItems(ITEMS) });
+  type(document, "milk");
   assert.deepEqual(suggestionNames(document), []);
 
   click(findButton(document, BUTTON));
-  assert.deepEqual(suggestionNames(document).sort(), ["Eggs", "Milk"]);
+  type(document, "milk");
+  assert.deepEqual(suggestionNames(document), ["Milk"]);
 
   click(findButton(document, "Delete Milk from history"));
-  assert.deepEqual(suggestionNames(document), ["Eggs"]);
+  type(document, "milk");
+  assert.deepEqual(suggestionNames(document), []);
 });

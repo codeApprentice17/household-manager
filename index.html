@@ -13,8 +13,10 @@
       <form id="item-form">
         <label for="item-input">New item</label>
         <div class="form-row">
-          <input id="item-input" name="item" type="text" autocomplete="off" list="item-suggestions" required>
-          <datalist id="item-suggestions"></datalist>
+          <div class="suggest-field">
+            <input id="item-input" name="item" type="text" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-controls="item-suggestions" aria-expanded="false">
+            <ul id="item-suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
+          </div>
           <label for="item-quantity">Quantity</label>
           <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
           <label for="item-store">Store</label>

@@ -132,18 +132,66 @@ function createEditForm(entry) {
   return editForm;
 }
 
-function renderSuggestions() {
-  suggestions.replaceChildren(
-    ...[...latestPurchases(history).values()].map((entry) => {
-      const option = document.createElement("option");
-      option.value = entry.name;
-      return option;
-    })
-  );
+let activeSuggestion = -1;
+
+function fillFrom(previous) {
+  quantityInput.value = previous.quantity ?? 1;
+  storeSelect.value = previous.store ?? "";
+  priceInput.value = previous.price ?? "";
+}
+
+function hideSuggestions() {
+  suggestions.replaceChildren();
+  suggestions.hidden = true;
+  activeSuggestion = -1;
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+}
+
+function chooseSuggestion(entry) {
+  input.value = entry.name;
+  fillFrom(entry);
+  hideSuggestions();
+}
+
+// Names that start with the typed text come first, then names that contain it
+function showSuggestions() {
+  hideSuggestions();
+  const typed = input.value.trim().toLowerCase();
+  if (!typed) {
+    return;
+  }
+
+  const matches = [...latestPurchases(history)]
+    .filter(([name]) => name.includes(typed))
+    .sort(([a], [b]) => b.startsWith(typed) - a.startsWith(typed) || a.localeCompare(b))
+    .slice(0, 6);
+
+  matches.forEach(([, entry], index) => {
+    const option = document.createElement("li");
+    option.id = `item-suggestion-${index}`;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.textContent = entry.name;
+    // Keep focus in the name box, so the list is not closed before the click lands
+    option.addEventListener("mousedown", (event) => event.preventDefault());
+    option.addEventListener("click", () => chooseSuggestion(entry));
+    suggestions.append(option);
+  });
+
+  suggestions.hidden = matches.length === 0;
+  input.setAttribute("aria-expanded", String(matches.length > 0));
+}
+
+function highlightSuggestion(index) {
+  const options = [...suggestions.children];
+  activeSuggestion = (index + options.length) % options.length;
+  options.forEach((option, i) => option.setAttribute("aria-selected", String(i === activeSuggestion)));
+  input.setAttribute("aria-activedescendant", options[activeSuggestion].id);
 }
 
 function renderHistory() {
-  renderSuggestions();
+  hideSuggestions();
 
   // Reuse an open editor so that redrawing the list does not discard typing
   const openRow = historyList.querySelector("form")?.parentElement;
@@ -356,17 +404,34 @@ function render() {
   }
 }
 
-// Fill in the last purchase's details once a known name has been entered.
-// "change" rather than "input", so typing past a shorter name fills nothing.
-input.addEventListener("change", () => {
-  const previous = latestPurchases(history).get(input.value.trim().toLowerCase());
-  if (!previous) {
+input.addEventListener("input", showSuggestions);
+input.addEventListener("blur", hideSuggestions);
+
+input.addEventListener("keydown", (event) => {
+  if (suggestions.hidden) {
     return;
   }
 
-  quantityInput.value = previous.quantity ?? 1;
-  storeSelect.value = previous.store ?? "";
-  priceInput.value = previous.price ?? "";
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    highlightSuggestion(activeSuggestion < 0 && step < 0 ? -1 : activeSuggestion + step);
+  } else if (event.key === "Enter" && activeSuggestion >= 0) {
+    event.preventDefault();
+    suggestions.children[activeSuggestion].click();
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    hideSuggestions();
+  }
+});
+
+// Fill in the last purchase's details once a full known name has been entered.
+// "change" rather than "input", so typing past a shorter name fills nothing.
+input.addEventListener("change", () => {
+  const previous = latestPurchases(history).get(input.value.trim().toLowerCase());
+  if (previous) {
+    fillFrom(previous);
+  }
 });
 
 form.addEventListener("submit", (event) => {
@@ -376,6 +441,7 @@ form.addEventListener("submit", (event) => {
     items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value)];
     saveItems();
     input.value = "";
+    hideSuggestions();
     quantityInput.value = "1";
     storeSelect.value = "";
     priceInput.value = "";

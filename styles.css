@@ -867,7 +867,8 @@ body:not(.signed-out) #verify-panel {
   padding: 0.3rem 0;
 }
 
-#show-recurring-form {
+#show-recurring-form,
+#show-pantry-form {
   width: 100%;
   background: #1c5cab;
   border: 1px solid #1c5cab;
@@ -877,22 +878,29 @@ body:not(.signed-out) #verify-panel {
 }
 
 #show-recurring-form[hidden],
-#recurring-form[hidden] {
+#recurring-form[hidden],
+#show-pantry-form[hidden],
+#pantry-form[hidden],
+#pantry-remove-all[hidden] {
   display: none;
 }
 
 #recurring-form,
-#recurring-form label {
+#recurring-form label,
+#pantry-form,
+#pantry-form label {
   display: flex;
   flex-direction: column;
 }
 
-#recurring-form {
+#recurring-form,
+#pantry-form {
   gap: 0.75rem;
 }
 
 #recurring-form input,
-#recurring-form select {
+#recurring-form select,
+#pantry-form input {
   padding: 0.6rem;
   font: inherit;
   font-size: 16px;
@@ -909,7 +917,8 @@ body:not(.signed-out) #verify-panel {
 }
 
 #recurring-form .hint,
-#recurring-message {
+#recurring-message,
+#pantry-message {
   margin: 0;
   color: #555;
   font-size: 0.9em;
@@ -932,6 +941,49 @@ body:not(.signed-out) #verify-panel {
 #recurring-list li strong,
 #recurring-list li span {
   flex-basis: 100%;
+}
+
+.pantry-list {
+  padding: 0;
+  list-style: none;
+}
+
+.pantry-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+.pantry-list li strong,
+.pantry-list li span {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pantry-list li button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.pantry-list input {
+  width: 3.5rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+}
+
+.pantry-list .delete-button {
+  margin-left: auto;
+}
+
+#pantry-remove-all {
+  display: block;
+  margin: 1rem auto 0;
+  min-height: 2.75rem;
 }
 
 .scan-button {

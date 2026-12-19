@@ -1,11 +1,12 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v10";
+const CACHE = "shopping-list-v11";
 const FILES = [
   "./",
   "index.html",
   "history.html",
   "spending.html",
   "recurring.html",
+  "pantry.html",
   "styles.css",
   "manifest.webmanifest",
   "src/app.js",
@@ -17,6 +18,8 @@ const FILES = [
   "src/history-page.js",
   "src/household.js",
   "src/import.js",
+  "src/pantry-page.js",
+  "src/pantry.js",
   "src/pwa.js",
   "src/recurring-page.js",
   "src/recurring.js",

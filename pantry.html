@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Pantry</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/cloud-boot.js"></script>
+    <script type="module" src="src/pantry-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Pantry</h1>
+      <p class="hint">Groceries you buy are added here. Adjust the counts as you use them.</p>
+      <button id="show-pantry-form" type="button" aria-controls="pantry-form">+ Add item</button>
+      <form id="pantry-form" aria-label="Pantry item" novalidate hidden>
+        <label>Name <input id="pantry-name" autocomplete="off"></label>
+        <label>Brand (optional) <input id="pantry-brand" autocomplete="off"></label>
+        <label>Quantity <input id="pantry-quantity" type="number" min="0" step="1" inputmode="numeric"></label>
+        <div class="recurring-every">
+          <button type="submit">Add</button>
+          <button id="cancel-pantry" type="button">Cancel</button>
+        </div>
+        <p id="pantry-message" role="alert"></p>
+      </form>
+      <p id="pantry-status" role="status"></p>
+      <ul id="pantry-list" class="pantry-list" aria-label="In the pantry"></ul>
+      <section id="pantry-used-up" hidden>
+        <h2>Used up</h2>
+        <ul id="pantry-used-up-list" class="pantry-list" aria-label="Used up"></ul>
+      </section>
+      <p id="pantry-empty-message">Nothing here yet. Add an item, or buy some groceries.</p>
+      <button id="pantry-remove-all" class="delete-button" type="button" hidden>Remove all</button>
+    </main>
+    <nav class="tab-bar" aria-label="Main">
+      <a href="index.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        List
+      </a>
+      <a href="pantry.html" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM5 12h14M9 7v2M9 15v2"/></svg>
+        Pantry
+      </a>
+      <a href="history.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+        History
+      </a>
+      <a href="spending.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
+        Spending
+      </a>
+      <a href="recurring.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4"/></svg>
+        Recurring
+      </a>
+    </nav>
+  </body>
+</html>

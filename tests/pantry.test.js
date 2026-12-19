@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadApp, findButton, click } from "./helpers.js";
+
+const bought = (id, name, extra = {}) => ({ id, name, quantity: 1, store: "", purchasedAt: "2026-09-01T12:00:00.000Z", ...extra });
+const withHistory = (...entries) => ({ "shopping-list-history": JSON.stringify(entries) });
+
+const rows = (document, list = "#pantry-list") =>
+  [...document.querySelectorAll(`${list} li`)].map((row) => `${row.querySelector("strong").textContent} x${row.querySelector("input").value}`);
+
+// The history changing on another page or device
+function buy(app, entry) {
+  const history = JSON.parse(app.window.localStorage.getItem("shopping-list-history"));
+  app.window.localStorage.setItem("shopping-list-history", JSON.stringify([entry, ...history]));
+  app.window.dispatchEvent(new app.window.Event("storage"));
+}
+
+test("grocery purchases fill the pantry, one row per name", async () => {
+  const { document } = await loadApp({
+    page: "pantry",
+    storage: withHistory(
+      bought("1", "milk", { quantity: 2 }),
+      bought("2", "Milk ", { purchasedAt: "2026-10-01T12:00:00.000Z" }),
+      bought("3", "Wipers", { category: "Auto" }),
+      bought("4", "Eggs")
+    )
+  });
+
+  assert.deepEqual(rows(document), ["Eggs x1", "Milk  x3"]);
+  assert.equal(document.querySelector("#pantry-used-up").hidden, true);
+});
+
+test("a count the user sets is kept, and later purchases add to it", async () => {
+  const app = await loadApp({ page: "pantry", storage: withHistory(bought("1", "Eggs", { quantity: 3 })) });
+
+  click(findButton(app.document, "One less Eggs"));
+  assert.deepEqual(rows(app.document), ["Eggs x2"]);
+
+  buy(app, bought("2", "Eggs", { quantity: 4 }));
+  assert.deepEqual(rows(app.document), ["Eggs x6"]);
+
+  const count = app.document.querySelector("#pantry-list input");
+  count.value = "0";
+  count.dispatchEvent(new app.window.Event("change"));
+  assert.deepEqual(rows(app.document), []);
+  assert.deepEqual(rows(app.document, "#pantry-used-up-list"), ["Eggs x0"]);
+
+  const reloaded = await app.reload();
+  assert.deepEqual(rows(reloaded.document, "#pantry-used-up-list"), ["Eggs x0"]);
+});
+
+test("a removed item stays away until it is bought again, and the history is untouched", async () => {
+  const app = await loadApp({ page: "pantry", storage: withHistory(bought("1", "Salt / pepper", { quantity: 5 })) });
+
+  click(findButton(app.document, "Remove Salt / pepper from the pantry"));
+  assert.deepEqual(rows(app.document), []);
+  assert.equal(app.document.querySelector("#pantry-empty-message").hidden, false);
+  assert.equal(JSON.parse(app.window.localStorage.getItem("shopping-list-history")).length, 1);
+  assert.doesNotMatch(JSON.parse(app.window.localStorage.getItem("shopping-list-pantry"))[0].id, /\//);
+
+  buy(app, bought("2", "Salt / pepper"));
+  assert.deepEqual(rows(app.document), ["Salt / pepper x1"]);
+});
+
+function fill(app, values) {
+  for (const [name, value] of Object.entries(values)) {
+    app.document.querySelector(`#pantry-${name}`).value = value;
+  }
+  app.document.querySelector("#pantry-form").dispatchEvent(new app.window.Event("submit", { cancelable: true }));
+}
+
+test("items can be added by hand, and adding one already there adds to its count", async () => {
+  const app = await loadApp({ page: "pantry", storage: withHistory(bought("1", "Eggs", { quantity: 2 })) });
+
+  click(findButton(app.document, "+ Add item"));
+  fill(app, { name: "Rice", brand: "Tilda", quantity: "3" });
+  click(findButton(app.document, "+ Add item"));
+  fill(app, { name: "eggs", quantity: "4" });
+
+  const reloaded = await app.reload();
+  assert.deepEqual(rows(reloaded.document), ["Eggs x6", "Rice x3"]);
+  assert.match(reloaded.document.querySelector("#pantry-list").textContent, /Tilda · added by you/);
+});
+
+test("an edited item keeps its new name and takes purchases under either name", async () => {
+  const app = await loadApp({
+    page: "pantry",
+    storage: withHistory(bought("1", "Milk"), bought("2", "Eggs"), bought("3", "Oat milk", { quantity: 9 }))
+  });
+
+  click(findButton(app.document, "Edit Milk"));
+  fill(app, { name: "Eggs" });
+  assert.match(app.document.querySelector("#pantry-message").textContent, /already in the pantry/);
+
+  click(findButton(app.document, "Remove Oat milk from the pantry"));
+  click(findButton(app.document, "Edit Milk"));
+  fill(app, { name: "Oat milk", brand: "Oatly", quantity: "2" });
+  assert.deepEqual(rows(app.document), ["Eggs x1", "Oat milk x2"]);
+
+  buy(app, bought("4", "Milk"));
+  buy(app, bought("5", "Oat milk"));
+  assert.deepEqual(rows(app.document), ["Eggs x1", "Oat milk x4"]);
+  assert.match(app.document.querySelector("#pantry-list").textContent, /Oatly/);
+});
+
+test("remove all empties the pantry but not the history", async () => {
+  const app = await loadApp({ page: "pantry", storage: withHistory(bought("1", "Eggs"), bought("2", "Milk")) });
+  click(findButton(app.document, "+ Add item"));
+  fill(app, { name: "Rice", quantity: "1" });
+
+  click(findButton(app.document, "Remove all"));
+  assert.match(app.confirmCalls[0], /all 3 items/);
+  assert.deepEqual(rows(app.document), []);
+  assert.equal(app.document.querySelector("#pantry-remove-all").hidden, true);
+  assert.equal(JSON.parse(app.window.localStorage.getItem("shopping-list-history")).length, 2);
+
+  buy(app, bought("3", "Milk"));
+  assert.deepEqual(rows(app.document), ["Milk x1"]);
+});

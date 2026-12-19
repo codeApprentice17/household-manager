@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
-import { spendingByPeriod, spendingByCategory, spendingByStore, pastMonth } from "../src/spending.js";
+import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../src/spending.js";
 import { loadApp } from "./helpers.js";
 
 const HISTORY_KEY = "shopping-list-history";
@@ -61,24 +61,48 @@ function set(document, id, value) {
   control.dispatchEvent(new document.defaultView.Event("input", { bubbles: true }));
 }
 
-test("the past month ends today and copes with shorter months", () => {
-  assert.deepEqual(pastMonth(new Date(2026, 11, 19)), { from: "2026-11-19", to: "2026-12-19" });
-  assert.deepEqual(pastMonth(new Date(2026, 2, 31)), { from: "2026-02-28", to: "2026-03-31" });
-  assert.deepEqual(pastMonth(new Date(2026, 0, 15)), { from: "2025-12-15", to: "2026-01-15" });
+test("each preset ends today and has its own interval", () => {
+  const today = new Date(2026, 11, 19);
+  assert.deepEqual(presetRange("this-month", today), { from: "2026-12-01", to: "2026-12-19", interval: "week" });
+  assert.deepEqual(presetRange("past-week", today), { from: "2026-12-13", to: "2026-12-19", interval: "day" });
+  assert.deepEqual(presetRange("past-month", today), { from: "2026-11-19", to: "2026-12-19", interval: "week" });
+  assert.deepEqual(presetRange("past-year", today), { from: "2025-12-19", to: "2026-12-19", interval: "month" });
 });
 
-test("the page starts on the past month and counts only that", async () => {
-  const recent = new Date().toISOString();
+test("presets cope with shorter months and leap days", () => {
+  assert.equal(presetRange("past-month", new Date(2026, 2, 31)).from, "2026-02-28");
+  assert.equal(presetRange("past-month", new Date(2026, 0, 15)).from, "2025-12-15");
+  assert.equal(presetRange("past-year", new Date(2028, 1, 29)).from, "2027-02-28");
+});
+
+test("the page starts on this month and counts only that", async () => {
   const document = await loadPage([
-    { id: "r", name: "Tea", quantity: 2, store: "Aldi", price: 1.5, purchasedAt: recent },
+    { id: "r", name: "Tea", quantity: 2, store: "Aldi", price: 1.5, purchasedAt: new Date().toISOString() },
     { id: "o", name: "Old", quantity: 1, store: "Costco", price: 100, purchasedAt: "2020-01-05T12:00:00.000Z" }
   ]);
 
-  const range = pastMonth(new Date());
+  const range = presetRange("this-month", new Date());
   assert.equal(document.querySelector("#spending-from").value, range.from);
   assert.equal(document.querySelector("#spending-to").value, range.to);
   assert.equal(document.querySelector("#spending-summary").textContent, "Total spent: $3.00.");
   assert.deepEqual(chart(document, "#spending-by-store"), [["Aldi", "$3.00"]]);
+});
+
+test("a preset button sets the range and interval and is marked until they change", async () => {
+  const document = await loadPage(HISTORY);
+
+  for (const name of ["past-week", "past-month", "past-year"]) {
+    const button = document.querySelector(`[data-preset="${name}"]`);
+    button.click();
+    const range = presetRange(name, new Date());
+    assert.equal(document.querySelector("#spending-from").value, range.from);
+    assert.equal(document.querySelector("#spending-to").value, range.to);
+    assert.equal(document.querySelector("#spending-interval").value, range.interval);
+    assert.equal(button.getAttribute("aria-pressed"), "true");
+  }
+
+  set(document, "#spending-from", "2026-01-01");
+  assert.equal(document.querySelector('#spending-presets [aria-pressed="true"]'), null);
 });
 
 test("a chosen date range and interval redraw the charts, keeping empty periods", async () => {

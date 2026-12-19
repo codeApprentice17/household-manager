@@ -58,13 +58,24 @@ function nextPeriod(day, interval) {
   return localDay(next);
 }
 
-// One month back from today, staying in that month if it is shorter (31 March gives 28 February)
-export function pastMonth(today) {
+// The same day of the month some months back, or that month's last day if it is shorter
+function monthsBefore(today, months) {
+  const lastDay = new Date(today.getFullYear(), today.getMonth() - months + 1, 0).getDate();
+  return new Date(today.getFullYear(), today.getMonth() - months, Math.min(today.getDate(), lastDay), 12);
+}
+
+// The date ranges on offer, each with the interval that suits it
+export function presetRange(preset, today) {
   const year = today.getFullYear();
   const month = today.getMonth();
-  const lastDay = new Date(year, month, 0).getDate();
-  const from = new Date(year, month - 1, Math.min(today.getDate(), lastDay), 12);
-  return { from: localDay(from), to: localDay(today) };
+  const starts = {
+    "this-month": [new Date(year, month, 1, 12), "week"],
+    "past-week": [new Date(year, month, today.getDate() - 6, 12), "day"],
+    "past-month": [monthsBefore(today, 1), "week"],
+    "past-year": [monthsBefore(today, 12), "month"]
+  };
+  const [from, interval] = starts[preset];
+  return { from: localDay(from), to: localDay(today), interval };
 }
 
 // Oldest first, including periods with no spending so that gaps stay visible.

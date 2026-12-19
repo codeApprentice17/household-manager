@@ -11,6 +11,12 @@
     <main class="container" id="spending">
       <p><a href="index.html">← Back to shopping list</a></p>
       <h1>Spending</h1>
+      <div id="spending-presets" role="group" aria-label="Preset date ranges">
+        <button type="button" data-preset="this-month">This month</button>
+        <button type="button" data-preset="past-week">Past week</button>
+        <button type="button" data-preset="past-month">Past month</button>
+        <button type="button" data-preset="past-year">Past year</button>
+      </div>
       <form id="spending-range" aria-label="Date range">
         <label>From <input id="spending-from" type="date"></label>
         <label>To <input id="spending-to" type="date"></label>

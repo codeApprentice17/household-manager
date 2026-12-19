@@ -1,5 +1,5 @@
 import { filterHistory, localDay } from "./shopping-list.js";
-import { spendingByPeriod, spendingByCategory, spendingByStore, pastMonth } from "./spending.js";
+import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "./spending.js";
 
 const HISTORY_KEY = "shopping-list-history";
 // Enough to show every day of any one month
@@ -13,6 +13,7 @@ const summary = document.querySelector("#spending-summary");
 const periodChart = document.querySelector("#spending-by-period");
 const categoryChart = document.querySelector("#spending-by-category");
 const storeChart = document.querySelector("#spending-by-store");
+const presetButtons = [...document.querySelectorAll("#spending-presets button")];
 
 function loadHistory() {
   try {
@@ -76,6 +77,13 @@ function render() {
   const backwards = Boolean(from && to && from > to);
   const entries = backwards ? [] : filterHistory(loadHistory(), { from, to });
   const interval = intervalSelect.value;
+
+  // Mark the preset, if any, that matches what is showing
+  for (const button of presetButtons) {
+    const preset = presetRange(button.dataset.preset, new Date());
+    const matches = preset.from === from && preset.to === to && preset.interval === interval;
+    button.setAttribute("aria-pressed", String(matches));
+  }
   const byCategory = spendingByCategory(entries);
   const periods = spendingByPeriod(entries, interval, { from, to });
   const total = byCategory.reduce((cents, row) => cents + Math.round(row.amount * 100), 0) / 100;
@@ -101,9 +109,21 @@ function render() {
   renderBars(storeChart, spendingByStore(entries).map(({ name, amount }) => ({ label: name, amount })));
 }
 
-const range = pastMonth(new Date());
-fromInput.value = range.from;
-toInput.value = range.to;
+function applyPreset(name) {
+  const preset = presetRange(name, new Date());
+  fromInput.value = preset.from;
+  toInput.value = preset.to;
+  intervalSelect.value = preset.interval;
+}
+
+for (const button of presetButtons) {
+  button.addEventListener("click", () => {
+    applyPreset(button.dataset.preset);
+    render();
+  });
+}
+
+applyPreset("this-month");
 
 form.addEventListener("input", render);
 form.addEventListener("change", render);

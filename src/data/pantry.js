@@ -76,6 +76,12 @@ export function pantryItems(history, records) {
   return items.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
 }
 
+// The names of what is in the house. Used-up items are not.
+export const stockedNames = (history, records) =>
+  pantryItems(history, records)
+    .filter((item) => item.quantity > 0)
+    .map((item) => item.name);
+
 // The records with one item's record replaced, keeping any name and brand the user gave it
 function withRecord(records, id, changes) {
   const { removed, ...previous } = records.find((record) => record.id === id) ?? {};

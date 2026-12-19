@@ -79,7 +79,7 @@ export function createHouseholdPanel(actions) {
             button("Join", `Join ${invitation.owner}'s household`, async () => {
               if (
                 window.confirm(
-                  `Join ${invitation.owner}'s household? You will see and change their shopping list, history, pantry, recipes, budgets, income and recurring purchases. Your own are hidden until you leave.`
+                  `Join ${invitation.owner}'s household? You will see and change their shopping list, history, pantry, recipes, budgets, income, meal plan and recurring purchases. Your own are hidden until you leave.`
                 )
               ) {
                 await actions.join(invitation.id);
@@ -90,7 +90,7 @@ export function createHouseholdPanel(actions) {
       }
     }
 
-    parts.push(element("p", {}, "People you invite can see and change your shopping list, history, pantry, recipes, budgets, income and recurring purchases."));
+    parts.push(element("p", {}, "People you invite can see and change your shopping list, history, pantry, recipes, budgets, income, meal plan and recurring purchases."));
     if (members.length > 0) {
       parts.push(
         element(

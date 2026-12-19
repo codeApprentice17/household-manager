@@ -1,0 +1,78 @@
+/* Meal plan */
+
+#meal-weeks {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#meal-weeks p {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-weight: bold;
+}
+
+#meal-weeks button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+#meal-this-week,
+#meal-shop {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+#meal-shop {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+#meal-days,
+#meal-days ul,
+#meal-needs {
+  padding: 0;
+  list-style: none;
+}
+
+#meal-days > li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+#meal-days h2 {
+  margin: 0 0 0.4rem;
+  font-size: 1em;
+}
+
+#meal-days .today h2 {
+  color: var(--accent);
+}
+
+#meal-days ul {
+  margin: 0;
+}
+
+#meal-days ul li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+#meal-needs label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  min-height: 2.75rem;
+}
+
+#meal-needs small {
+  color: var(--muted);
+}

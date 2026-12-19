@@ -16,7 +16,6 @@ covers Firebase and deployment.
 - When asked for ideas, rank them by use to the person, check that each gap really exists, and say which
   you would do first. Drop what the owner turns down.
 - Stay within what was asked. Offer extras in a sentence instead of building them.
-- The owner does not want security reviews of this project.
 
 ## 2. Build it
 

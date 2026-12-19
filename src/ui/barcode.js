@@ -52,6 +52,37 @@ function loadLibrary() {
   });
 }
 
+// What happens once a barcode is known: fill in from "previous" if the user has had the product before,
+// otherwise ask the database. "messages" says what to report at each outcome.
+export async function identifyProduct(code, isCurrent, { status, previous, usePrevious, useProduct, onUnknown, messages }) {
+  if (previous) {
+    usePrevious(previous);
+    status.textContent = messages.previous;
+    return;
+  }
+
+  status.textContent = "Looking up the product...";
+  let product;
+  try {
+    product = await lookUpProduct(code);
+  } catch {
+    if (isCurrent()) {
+      status.textContent = messages.unreachable;
+    }
+    return;
+  }
+  if (!isCurrent()) {
+    return;
+  }
+  if (!product) {
+    status.textContent = messages.unknown;
+    onUnknown?.();
+    return;
+  }
+  useProduct(product);
+  status.textContent = messages.found;
+}
+
 // How long to wait between looks at the camera picture, in milliseconds
 const PAUSE = 150;
 // This many failures in a row means the reader itself is not working

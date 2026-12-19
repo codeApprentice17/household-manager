@@ -4,7 +4,7 @@ import { addOptions, createButton, createInput } from "./dom.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 import { recordChanges } from "../cloud/sync.js";
-import { findByBarcode, lookUpProduct, wireScanner, createScannerControls } from "./barcode.js";
+import { findByBarcode, identifyProduct, wireScanner, createScannerControls } from "./barcode.js";
 
 export function loadList(key) {
   try {
@@ -81,42 +81,30 @@ export function createEditForm(entry, { onSave, onCancel }) {
   let scanned = "";
   const { elements, wrapper } = createScannerControls();
   const field = (name) => editForm.querySelector(`[name="${name}"]`);
-  const scanner = wireScanner(elements, async (code, isCurrent) => {
-    const { status } = elements;
+  const scanner = wireScanner(elements, (code, isCurrent) => {
     scanned = code;
-
-    const previous = findByBarcode(loadList(HISTORY_KEY), code);
-    if (previous) {
-      field("name").value = previous.name;
-      field("brand").value = previous.brand ?? "";
-      field("category").value = previous.category ?? CATEGORIES[0];
-      // A purchase without a price or store says nothing about them
-      field("price").value = previous.price ?? field("price").value;
-      field("store").value = previous.store || field("store").value;
-      status.textContent = "Replaced with your last purchase of this barcode. Check, then Save.";
-      return;
-    }
-
-    status.textContent = "Looking up the product...";
-    let product;
-    try {
-      product = await lookUpProduct(code);
-    } catch {
-      if (isCurrent()) {
-        status.textContent = "Could not reach the product database. Save to remember this barcode for this item.";
+    return identifyProduct(code, isCurrent, {
+      status: elements.status,
+      previous: findByBarcode(loadList(HISTORY_KEY), code),
+      usePrevious: (previous) => {
+        field("name").value = previous.name;
+        field("brand").value = previous.brand ?? "";
+        field("category").value = previous.category ?? CATEGORIES[0];
+        // A purchase without a price or store says nothing about them
+        field("price").value = previous.price ?? field("price").value;
+        field("store").value = previous.store || field("store").value;
+      },
+      useProduct: (product) => {
+        field("name").value = product.name;
+        field("brand").value = product.brand;
+      },
+      messages: {
+        previous: "Replaced with your last purchase of this barcode. Check, then Save.",
+        unreachable: "Could not reach the product database. Save to remember this barcode for this item.",
+        unknown: "Product not found. Save to remember this barcode for this item.",
+        found: "Replaced the name and brand. Check the price and store, then Save."
       }
-      return;
-    }
-    if (!isCurrent()) {
-      return;
-    }
-    if (!product) {
-      status.textContent = "Product not found. Save to remember this barcode for this item.";
-      return;
-    }
-    field("name").value = product.name;
-    field("brand").value = product.brand;
-    status.textContent = "Replaced the name and brand. Check the price and store, then Save.";
+    });
   });
 
   editForm.append(wrapper, save, createButton("Cancel", "Cancel editing", () => {

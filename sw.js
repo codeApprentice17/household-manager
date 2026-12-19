@@ -38,6 +38,7 @@ const FILES = [
   "src/pages/shared-page.js",
   "src/pages/spending-page.js",
   "src/pwa.js",
+  "src/ui/autocomplete.js",
   "src/ui/barcode.js",
   "src/ui/common.js",
   "src/ui/dom.js",

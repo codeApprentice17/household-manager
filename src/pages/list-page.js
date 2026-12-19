@@ -3,7 +3,8 @@ import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice } from "../data/format.js";
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList, createEditForm, signed } from "../ui/common.js";
-import { findByBarcode, lookUpProduct, wireScanner } from "../ui/barcode.js";
+import { findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
+import { attachAutocomplete } from "../ui/autocomplete.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
@@ -42,8 +43,6 @@ function closeItemEditor(id) {
   list.querySelector(`[data-id="${id}"] button`)?.focus();
 }
 
-let activeSuggestion = -1;
-
 function fillFrom(previous) {
   quantityInput.value = previous.quantity ?? 1;
   storeSelect.value = previous.store ?? "";
@@ -52,55 +51,18 @@ function fillFrom(previous) {
   categorySelect.value = previous.category ?? CATEGORIES[0];
 }
 
-function hideSuggestions() {
-  suggestions.replaceChildren();
-  suggestions.hidden = true;
-  activeSuggestion = -1;
-  input.setAttribute("aria-expanded", "false");
-  input.removeAttribute("aria-activedescendant");
-}
-
-function chooseSuggestion(entry) {
-  input.value = entry.name;
-  fillFrom(entry);
-  hideSuggestions();
-}
-
 // Names that start with the typed text come first, then names that contain it
-function showSuggestions() {
-  hideSuggestions();
-  const typed = input.value.trim().toLowerCase();
-  if (!typed) {
-    return;
+const hideSuggestions = attachAutocomplete(input, suggestions, {
+  suggest: (typed) =>
+    [...latestPurchases(history)]
+      .filter(([name]) => name.includes(typed))
+      .sort(([a], [b]) => b.startsWith(typed) - a.startsWith(typed) || a.localeCompare(b))
+      .map(([, entry]) => [entry.name, entry]),
+  choose: (entry) => {
+    input.value = entry.name;
+    fillFrom(entry);
   }
-
-  const matches = [...latestPurchases(history)]
-    .filter(([name]) => name.includes(typed))
-    .sort(([a], [b]) => b.startsWith(typed) - a.startsWith(typed) || a.localeCompare(b))
-    .slice(0, 6);
-
-  matches.forEach(([, entry], index) => {
-    const option = document.createElement("li");
-    option.id = `item-suggestion-${index}`;
-    option.setAttribute("role", "option");
-    option.setAttribute("aria-selected", "false");
-    option.textContent = entry.name;
-    // Keep focus in the name box, so the list is not closed before the click lands
-    option.addEventListener("mousedown", (event) => event.preventDefault());
-    option.addEventListener("click", () => chooseSuggestion(entry));
-    suggestions.append(option);
-  });
-
-  suggestions.hidden = matches.length === 0;
-  input.setAttribute("aria-expanded", String(matches.length > 0));
-}
-
-function highlightSuggestion(index) {
-  const options = [...suggestions.children];
-  activeSuggestion = (index + options.length) % options.length;
-  options.forEach((option, i) => option.setAttribute("aria-selected", String(i === activeSuggestion)));
-  input.setAttribute("aria-activedescendant", options[activeSuggestion].id);
-}
+});
 
 function createItemRow(item) {
   const row = document.createElement("li");
@@ -210,42 +172,32 @@ const barcodeStatus = document.querySelector("#barcode-status");
 // The barcode to save with the item being added
 let barcode = "";
 
-async function useBarcode(code, isCurrent) {
+function useBarcode(code, isCurrent) {
   // Nothing left over from an earlier scan or from typing
   form.reset();
   hideSuggestions();
   barcode = code;
 
-  const previous = findByBarcode(history, code);
-  if (previous) {
-    input.value = previous.name;
-    fillFrom(previous);
-    barcodeStatus.textContent = "Filled in from your last purchase.";
-    return;
-  }
-
-  barcodeStatus.textContent = "Looking up the product...";
-  let product;
-  try {
-    product = await lookUpProduct(code);
-  } catch {
-    if (isCurrent()) {
-      barcodeStatus.textContent = "Could not reach the product database. Enter the details; the barcode will be remembered.";
+  return identifyProduct(code, isCurrent, {
+    status: barcodeStatus,
+    previous: findByBarcode(history, code),
+    usePrevious: (previous) => {
+      input.value = previous.name;
+      fillFrom(previous);
+    },
+    // Anything typed while waiting is kept
+    useProduct: (product) => {
+      input.value ||= product.name;
+      brandInput.value ||= product.brand;
+    },
+    onUnknown: () => input.focus(),
+    messages: {
+      previous: "Filled in from your last purchase.",
+      unreachable: "Could not reach the product database. Enter the details; the barcode will be remembered.",
+      unknown: "Product not found. Enter the details once and the barcode will be remembered.",
+      found: "Found in Open Food Facts. Check the details and add the price and store."
     }
-    return;
-  }
-  if (!isCurrent()) {
-    return;
-  }
-  if (!product) {
-    barcodeStatus.textContent = "Product not found. Enter the details once and the barcode will be remembered.";
-    input.focus();
-    return;
-  }
-  // Anything typed while waiting is kept
-  input.value ||= product.name;
-  brandInput.value ||= product.brand;
-  barcodeStatus.textContent = "Found in Open Food Facts. Check the details and add the price and store.";
+  });
 }
 
 const scanner = wireScanner(
@@ -288,27 +240,6 @@ form.addEventListener("keydown", (event) => {
   // The first Escape closes the suggestions, which marks the event as handled
   if (event.key === "Escape" && !event.defaultPrevented) {
     closeForm();
-  }
-});
-
-input.addEventListener("input", showSuggestions);
-input.addEventListener("blur", hideSuggestions);
-
-input.addEventListener("keydown", (event) => {
-  if (suggestions.hidden) {
-    return;
-  }
-
-  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-    event.preventDefault();
-    const step = event.key === "ArrowDown" ? 1 : -1;
-    highlightSuggestion(activeSuggestion < 0 && step < 0 ? -1 : activeSuggestion + step);
-  } else if (event.key === "Enter" && activeSuggestion >= 0) {
-    event.preventDefault();
-    suggestions.children[activeSuggestion].click();
-  } else if (event.key === "Escape") {
-    event.preventDefault();
-    hideSuggestions();
   }
 });
 

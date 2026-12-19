@@ -1,6 +1,7 @@
 import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY } from "../data/keys.js";
-import { createButton, createInput, textElement } from "../ui/dom.js";
+import { createButton, createInput, element, textElement } from "../ui/dom.js";
 import { loadList, saveList, saveFile, signed, currentName } from "../ui/common.js";
+import { attachAutocomplete } from "../ui/autocomplete.js";
 import { recipesToText } from "../data/export.js";
 import { encodeRecipe, decodeRecipe } from "../data/share.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
@@ -282,75 +283,21 @@ let suggestionLists = 0;
 
 // Offers pantry items under an ingredient's name box as it is typed in
 function suggestFromPantry(input) {
-  const options = textElement("ul", "", "suggestions");
-  options.id = `ingredient-suggestions-${(suggestionLists += 1)}`;
+  const options = element("ul", { id: `ingredient-suggestions-${(suggestionLists += 1)}`, className: "suggestions", hidden: true });
   options.setAttribute("role", "listbox");
   options.setAttribute("aria-label", "Pantry items");
-  options.hidden = true;
-  for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-controls", options.id], ["aria-expanded", "false"]]) {
-    input.setAttribute(name, value);
-  }
-  let active = -1;
-
-  const hide = () => {
-    options.replaceChildren();
-    options.hidden = true;
-    active = -1;
-    input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-  };
-
-  input.addEventListener("input", () => {
-    hide();
-    const typed = input.value.trim().toLowerCase();
-    if (!typed) {
-      return;
-    }
-    // Names that start with the typed text come first, then names that contain it
-    const matches = stockedNames()
-      .filter((name) => name.toLowerCase().includes(typed) && name.toLowerCase() !== typed)
-      .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed))
-      .slice(0, 6);
-    matches.forEach((name, index) => {
-      const option = textElement("li", name);
-      option.id = `${options.id}-${index}`;
-      option.setAttribute("role", "option");
-      option.setAttribute("aria-selected", "false");
-      // Keep focus in the name box, so the list is not closed before the click lands
-      option.addEventListener("mousedown", (event) => event.preventDefault());
-      option.addEventListener("click", () => {
-        input.value = name;
-        hide();
-      });
-      options.append(option);
-    });
-    options.hidden = matches.length === 0;
-    input.setAttribute("aria-expanded", String(matches.length > 0));
-  });
-  input.addEventListener("blur", hide);
-  input.addEventListener("keydown", (event) => {
-    if (options.hidden) {
-      return;
-    }
-    const all = [...options.children];
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      const step = event.key === "ArrowDown" ? 1 : -1;
-      active = (active < 0 && step < 0 ? all.length - 1 : active + step + all.length) % all.length;
-      all.forEach((option, i) => option.setAttribute("aria-selected", String(i === active)));
-      input.setAttribute("aria-activedescendant", all[active].id);
-    } else if (event.key === "Enter" && active >= 0) {
-      event.preventDefault();
-      all[active].click();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      hide();
+  // Names that start with the typed text come first, then names that contain it
+  attachAutocomplete(input, options, {
+    suggest: (typed) =>
+      stockedNames()
+        .filter((name) => name.toLowerCase().includes(typed) && name.toLowerCase() !== typed)
+        .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed))
+        .map((name) => [name, name]),
+    choose: (name) => {
+      input.value = name;
     }
   });
-
-  const field = textElement("div", "", "suggest-name");
-  field.append(input, options);
-  return field;
+  return element("div", { className: "suggest-name" }, input, options);
 }
 
 function addRow({ quantity = "", unit = "", name = "" } = {}) {

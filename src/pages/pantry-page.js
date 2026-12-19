@@ -4,7 +4,7 @@ import { createButton, createInput } from "../ui/dom.js";
 import { loadList, saveList, signed, currentName } from "../ui/common.js";
 import { pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "../data/pantry.js";
 import { itemsToBuy } from "../data/shopping-list.js";
-import { createScannerControls, findByBarcode, lookUpProduct, wireScanner } from "../ui/barcode.js";
+import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
 import { readNutrition } from "../data/recipes.js";
 
@@ -44,37 +44,25 @@ const scannerControls = createScannerControls();
 form.prepend(scannerControls.wrapper);
 const barcodeStatus = scannerControls.elements.status;
 
-async function useBarcode(code, isCurrent) {
+function useBarcode(code, isCurrent) {
   barcode = code;
-  const known = findByBarcode(currentItems(), code) ?? findByBarcode(loadList(HISTORY_KEY), code);
-  if (known) {
-    fields.name.value = known.name;
-    fields.brand.value = known.brand ?? "";
-    barcodeStatus.textContent = "Filled in from what you have had before. Check the quantity.";
-    return;
-  }
-
-  barcodeStatus.textContent = "Looking up the product...";
-  let product;
-  try {
-    product = await lookUpProduct(code);
-  } catch {
-    if (isCurrent()) {
-      barcodeStatus.textContent = "Could not reach the product database. Enter the details; the barcode will be remembered.";
+  const fill = (item) => {
+    fields.name.value = item.name;
+    fields.brand.value = item.brand ?? "";
+  };
+  return identifyProduct(code, isCurrent, {
+    status: barcodeStatus,
+    previous: findByBarcode(currentItems(), code) ?? findByBarcode(loadList(HISTORY_KEY), code),
+    usePrevious: fill,
+    useProduct: fill,
+    onUnknown: () => fields.name.focus(),
+    messages: {
+      previous: "Filled in from what you have had before. Check the quantity.",
+      unreachable: "Could not reach the product database. Enter the details; the barcode will be remembered.",
+      unknown: "Product not found. Enter the details once and the barcode will be remembered.",
+      found: "Found in Open Food Facts. Check the details and quantity."
     }
-    return;
-  }
-  if (!isCurrent()) {
-    return;
-  }
-  if (!product) {
-    barcodeStatus.textContent = "Product not found. Enter the details once and the barcode will be remembered.";
-    fields.name.focus();
-    return;
-  }
-  fields.name.value = product.name;
-  fields.brand.value = product.brand;
-  barcodeStatus.textContent = "Found in Open Food Facts. Check the details and quantity.";
+  });
 }
 
 const scanner = wireScanner(scannerControls.elements, useBarcode);

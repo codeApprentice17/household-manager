@@ -12,7 +12,7 @@ const unverified = { ...verified, emailVerified: false };
 // A page with the given stored data, and a stand-in for Firebase
 async function setUp(stored = {}) {
   // As on the Account page, which holds the household and profile
-  const page = '<body><main><a class="account-link" href="account.html">Account</a><div id="account"></div></main></body>';
+  const page = '<body><main><div id="account"></div></main><nav class="tab-bar"><a href="account.html">Account</a></nav></body>';
   const { window } = new JSDOM(page, { url: "http://localhost/" });
   for (const [key, value] of Object.entries(stored)) {
     window.localStorage.setItem(key, JSON.stringify(value));
@@ -236,7 +236,8 @@ test("joining a household switches to its lists without copying your own into it
   backend.household.invitations = [invitation];
   backend.setUser(verified);
   await tick();
-  assert.equal(document.querySelector(".account-link").textContent, "Account (1 invitation)");
+  assert.equal(document.querySelector(".tab-bar a").dataset.badge, "1");
+  assert.equal(document.querySelector(".tab-bar a").getAttribute("aria-label"), "Account, 1 invitation");
   assert.equal(backend.watched.items, "user-1");
 
   await click(document, "Join owner@example.test's household");
@@ -290,14 +291,17 @@ test("the account page shows who is signed in and saves a display name", async (
   await tick();
   assert.equal(document.querySelector("#profile-email").textContent, "Signed in as a@example.test");
   assert.equal(document.querySelector("#profile-name").value, "Sam");
+  assert.equal(localStorage.getItem("shopping-list-name"), "Sam");
 
   document.querySelector("#profile-name").value = " Alex ";
   document.querySelector("#profile-name-form").dispatchEvent(new window.Event("submit", { cancelable: true }));
   await tick();
   assert.deepEqual(backend.names, ["Alex"]);
+  assert.equal(localStorage.getItem("shopping-list-name"), "Alex");
 
   backend.setUser(null);
   assert.equal(document.querySelector("#profile-panel").hidden, true);
+  assert.equal(localStorage.getItem("shopping-list-name"), null);
   assert.equal(document.querySelector("#profile-name").value, "");
 });
 

@@ -1,4 +1,4 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile } from "./common.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile, signed, currentName } from "./common.js";
 import { recipesToText } from "./export.js";
 import { PANTRY_KEY, pantryItems } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
@@ -63,7 +63,7 @@ function verdict(checks) {
 function addToList(recipe, names) {
   const list = loadList(STORAGE_KEY);
   const items = itemsToBuy(names.map(shoppingName), list, loadList(HISTORY_KEY));
-  saveList(STORAGE_KEY, [...list, ...items]);
+  saveList(STORAGE_KEY, [...list, ...items.map(signed)]);
   added = { id: recipe.id, text: `Added to your shopping list: ${items.map((item) => item.name).join(", ")}.` };
   render();
 }
@@ -407,6 +407,12 @@ form.addEventListener("submit", (event) => {
         : fields[field] ?? ingredientRows.querySelector("input");
     control?.focus();
     return;
+  }
+  // The creator is whoever first added it; editing does not change that
+  const previous = loadList(RECIPES_KEY).find((other) => other.id === recipe.id);
+  const creator = previous ? previous.createdBy : currentName();
+  if (creator) {
+    recipe.createdBy = creator;
   }
   const others = loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id);
   saveList(RECIPES_KEY, [...others, recipe]);

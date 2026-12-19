@@ -65,6 +65,7 @@ export function pantryItems(history, records) {
       expires: quantity > 0 && !record?.removed ? record?.expires ?? "" : "",
       id,
       name,
+      addedBy: record?.addedBy ?? "",
       brand: record?.brand ?? purchases[0]?.brand ?? "",
       quantity,
       lastBought: purchases[0]?.purchasedAt,
@@ -102,7 +103,7 @@ export function removeItems(records, items) {
 }
 
 // Adding something already there adds to its count. Returns the new records and the name it went under.
-export function addItem(history, records, { name, brand, quantity, expires = "" }) {
+export function addItem(history, records, { name, brand, quantity, expires = "", addedBy = "" }) {
   const idFor = idFinder(records);
   const id = idFor(name);
   const brandChange = brand.trim() ? { brand: brand.trim() } : {};
@@ -120,7 +121,7 @@ export function addItem(history, records, { name, brand, quantity, expires = "" 
   return {
     name: name.trim(),
     existed: false,
-    records: withRecord(records, id, { name: name.trim(), quantity, counted, expires, ...brandChange })
+    records: withRecord(records, id, { name: name.trim(), quantity, counted, expires, ...brandChange, ...(addedBy ? { addedBy } : {}) })
   };
 }
 

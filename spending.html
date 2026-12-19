@@ -47,7 +47,11 @@
       </div>
     </aside>
     <main class="container" id="spending">
-      <a class="account-link" href="account.html">Account</a>
+      <nav class="section-nav" aria-label="History sections">
+        <a href="history.html">Purchases</a>
+        <a href="spending.html" aria-current="page">Spending</a>
+        <a href="recurring.html">Recurring</a>
+      </nav>
       <h1>Spending</h1>
       <section id="budgets" aria-labelledby="budgets-heading">
         <h2 id="budgets-heading">Monthly budgets</h2>
@@ -86,13 +90,13 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg>
         Recipes
       </a>
-      <a href="history.html">
+      <a href="history.html" aria-current="true">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
         History
       </a>
-      <a href="spending.html" aria-current="page">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>
-        Spending
+      <a href="account.html">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/></svg>
+        Account
       </a>
     </nav>
   </body>

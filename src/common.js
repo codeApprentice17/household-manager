@@ -1,7 +1,7 @@
 // Helpers shared by the pages. Nothing here touches the page when the module loads.
 import { createItem, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { firebaseConfig } from "./firebase-config.js";
-import { recordChanges } from "./sync.js";
+import { recordChanges, NAME_KEY } from "./sync.js";
 import { findByBarcode, lookUpProduct, wireScanner, createScannerControls } from "./barcode.js";
 
 export const STORAGE_KEY = "shopping-list-items";
@@ -21,6 +21,14 @@ export function saveList(key, list) {
     recordChanges(key, loadList(key), list);
   }
   localStorage.setItem(key, JSON.stringify(list));
+}
+
+export const currentName = () => localStorage.getItem(NAME_KEY) ?? "";
+
+// Marks something as added by whoever is signed in, if they have a display name
+export function signed(entry) {
+  const name = currentName();
+  return name ? { ...entry, addedBy: name } : entry;
 }
 
 export function formatPrice(amount) {
@@ -156,6 +164,10 @@ export function createEditForm(entry, { onSave, onCancel }) {
         details.purchasedAt = values.purchasedAt === originalDate
           ? entry.purchasedAt
           : moveToDay(entry.purchasedAt, values.purchasedAt);
+      }
+      // Editing does not change who added it
+      if (entry.addedBy) {
+        details.addedBy = entry.addedBy;
       }
       // Not a field on the form: the one just scanned, or the one the item already had
       if (scanned || entry.barcode) {

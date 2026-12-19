@@ -1215,16 +1215,6 @@ body:not(.signed-out) #verify-panel {
   min-height: 2.75rem;
 }
 
-.page-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  margin-bottom: 0.5rem;
-  color: #1c5cab;
-  font-weight: bold;
-  text-decoration: none;
-}
-
 #budget-list {
   padding: 0;
   list-style: none;
@@ -1308,16 +1298,6 @@ body:not(.signed-out) #verify-panel {
   display: none;
 }
 
-.account-link {
-  display: flex;
-  justify-content: flex-end;
-  width: fit-content;
-  margin: -0.75rem 0 0 auto;
-  padding: 0.5rem 0 0.5rem 0.5rem;
-  color: #1c5cab;
-  font-size: 0.9em;
-}
-
 #profile-panel {
   overflow-wrap: anywhere;
 }
@@ -1349,6 +1329,54 @@ body:not(.signed-out) #verify-panel {
 #profile-panel form p {
   margin: 0;
   color: #555;
+}
+
+.section-nav {
+  display: flex;
+  margin-bottom: 0.75rem;
+  border: 1px solid #1c5cab;
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.section-nav a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  color: #1c5cab;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.section-nav a[aria-current] {
+  background: #1c5cab;
+  color: white;
+}
+
+.tab-bar a[data-badge] {
+  position: relative;
+}
+
+.tab-bar a[data-badge]::after {
+  content: attr(data-badge);
+  position: absolute;
+  top: 0.2rem;
+  left: calc(50% + 0.4rem);
+  min-width: 1.1rem;
+  border-radius: 1rem;
+  background: #c02b25;
+  color: white;
+  font-size: 0.7rem;
+  font-weight: bold;
+  line-height: 1.1rem;
+  text-align: center;
+}
+
+#shopping-list .added-by {
+  color: #555;
+  font-size: 0.85em;
 }
 
 .scan-button {

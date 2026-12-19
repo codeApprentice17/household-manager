@@ -14,7 +14,7 @@ const PASSWORD_ERRORS = {
   "auth/network-request-failed": "No connection. Connect to the internet and try again."
 };
 
-export function createProfilePanel(backend) {
+export function createProfilePanel(backend, onRename) {
   const email = element("p", { id: "profile-email" });
 
   const name = element("input", { id: "profile-name", type: "text", autocomplete: "name", maxLength: 80 });
@@ -56,6 +56,7 @@ export function createProfilePanel(backend) {
     nameMessage.textContent = "";
     try {
       await backend.updateName(name.value.trim());
+      onRename(name.value.trim());
       nameMessage.textContent = "Saved.";
     } catch {
       nameMessage.textContent = "Could not save the name. Check your connection.";

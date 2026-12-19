@@ -167,8 +167,8 @@ export function webAddress(text = "") {
 // Times saved before they had a unit are plain text
 const formatTime = (time) => (typeof time === "string" ? time : time && `${time.amount} ${time.unit}`);
 
-export function summary({ servings, prep, cook }) {
-  return [servings && `Serves ${servings}`, prep && `Prep ${formatTime(prep)}`, cook && `Cook ${formatTime(cook)}`].filter(Boolean).join(" · ");
+export function summary({ servings, prep, cook, createdBy }) {
+  return [createdBy && `By ${createdBy}`, servings && `Serves ${servings}`, prep && `Prep ${formatTime(prep)}`, cook && `Cook ${formatTime(cook)}`].filter(Boolean).join(" · ");
 }
 
 // The words of a name, ignoring case, simple plurals and notes such as ", minced" or "(softened)"

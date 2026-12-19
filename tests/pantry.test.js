@@ -80,7 +80,7 @@ test("items can be added by hand, and adding one already there adds to its count
 
   const reloaded = await app.reload();
   assert.deepEqual(rows(reloaded.document), ["Eggs x6", "Rice x3"]);
-  assert.match(reloaded.document.querySelector("#pantry-list").textContent, /Tilda · added by you/);
+  assert.match(reloaded.document.querySelector("#pantry-list").textContent, /Tilda · added by hand/);
 });
 
 test("an edited item keeps its new name and takes purchases under either name", async () => {

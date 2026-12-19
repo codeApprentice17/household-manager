@@ -1,4 +1,4 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput } from "./common.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, signed, currentName } from "./common.js";
 import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
 
@@ -57,7 +57,7 @@ function addToList(item) {
   const added = itemsToBuy([item.name], list, loadList(HISTORY_KEY));
   // An item added by hand has no purchase to take the brand from
   const items = added.map((entry) => (entry.brand || !item.brand ? entry : { ...entry, brand: item.brand }));
-  saveList(STORAGE_KEY, [...list, ...items]);
+  saveList(STORAGE_KEY, [...list, ...items.map(signed)]);
   render();
   status.textContent = `Added ${item.name} to your shopping list.`;
 }
@@ -93,7 +93,7 @@ function createRow(item) {
   const details = document.createElement("span");
   const bought = item.lastBought
     ? `last bought ${new Date(item.lastBought).toLocaleDateString(undefined, { dateStyle: "medium" })}`
-    : "added by you";
+    : item.addedBy ? `added by ${item.addedBy}` : "added by hand";
   details.textContent = [item.brand, bought].filter(Boolean).join(" · ");
 
   const less = createButton("−", `One less ${item.name}`, () => count(item, item.quantity - 1));
@@ -171,7 +171,7 @@ form.addEventListener("submit", (event) => {
   const history = loadList(HISTORY_KEY);
   const records = loadList(PANTRY_KEY);
   if (editingId === null) {
-    const added = addItem(history, records, values);
+    const added = addItem(history, records, { ...values, addedBy: currentName() });
     closeForm();
     save(added.records);
     status.textContent = added.existed ? `Added to ${added.name}, already in the pantry.` : `Added ${added.name}.`;

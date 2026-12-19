@@ -1,5 +1,5 @@
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm } from "./common.js";
+import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, signed } from "./common.js";
 import { findByBarcode, lookUpProduct, wireScanner } from "./barcode.js";
 
 const form = document.querySelector("#item-form");
@@ -146,6 +146,10 @@ function createItemRow(item) {
     // "each" makes clear that this is the unit price when there are several
     const several = (item.quantity ?? 1) > 1;
     addText("price", several ? `${formatPrice(item.price)} each` : formatPrice(item.price));
+  }
+
+  if (item.addedBy) {
+    addText("added-by", `Added by ${item.addedBy}`);
   }
 
   const editButton = createButton("Edit", `Edit ${item.name}`, () => {
@@ -315,7 +319,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   try {
-    const item = createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value);
+    const item = signed(createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value));
     items = [...items, barcode ? { ...item, barcode } : item];
     saveItems();
     render();

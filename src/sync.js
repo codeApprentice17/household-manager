@@ -2,6 +2,8 @@
 // and every change also waits in an outbox until the server has confirmed it.
 const OUTBOX_KEY = "shopping-list-outbox";
 export const OWNER_KEY = "shopping-list-owner";
+// The display name of whoever is signed in on this device
+export const NAME_KEY = "shopping-list-name";
 // Storage key of each list, and the name of its collection in the cloud
 export const LISTS = { "shopping-list-items": "items", "shopping-list-history": "history", "shopping-list-recurring": "recurring", "shopping-list-pantry": "pantry", "shopping-list-recipes": "recipes", "shopping-list-budgets": "budgets" };
 

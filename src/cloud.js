@@ -1,11 +1,20 @@
 // Sign-in gate and syncing, for whatever backend it is given
-import { LISTS, OWNER_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
+import { LISTS, OWNER_KEY, NAME_KEY, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
 import { addDueCharges } from "./recurring.js";
 
 // Which account last used this device
 const ACCOUNT_KEY = "shopping-list-account";
+
+// The signed-in person's display name, kept for the pages to mark what they add
+function rememberName(name) {
+  if (name) {
+    localStorage.setItem(NAME_KEY, name);
+  } else {
+    localStorage.removeItem(NAME_KEY);
+  }
+}
 
 function element(tag, properties = {}, ...children) {
   const node = Object.assign(document.createElement(tag), properties);
@@ -295,14 +304,22 @@ export function startCloud(backend) {
     join: (id) => change(() => backend.join(account, id)),
     leave: (id) => change(() => backend.leave(account, id))
   });
-  const profile = createProfilePanel(backend);
+  const profile = createProfilePanel(backend, (name) => rememberName(name));
   // Only the Account page has somewhere to put these
   document.querySelector("#account")?.append(profile.panel, household.panel, signOut);
 
+  // An invitation shows on the Account tab, whichever page is open
   function announce(invitations) {
-    const link = document.querySelector(".account-link");
-    if (link) {
-      link.textContent = invitations ? `Account (${invitations} invitation${invitations === 1 ? "" : "s"})` : "Account";
+    const tab = document.querySelector('.tab-bar a[href="account.html"]');
+    if (!tab) {
+      return;
+    }
+    if (invitations) {
+      tab.dataset.badge = String(invitations);
+      tab.setAttribute("aria-label", `Account, ${invitations} invitation${invitations === 1 ? "" : "s"}`);
+    } else {
+      delete tab.dataset.badge;
+      tab.removeAttribute("aria-label");
     }
   }
   window.addEventListener("online", lookUp);
@@ -316,6 +333,7 @@ export function startCloud(backend) {
     // Nothing is shown, uploaded or downloaded for an address that is not verified
     const unverified = Boolean(user) && !user.emailVerified;
     account = user && !unverified ? user : null;
+    rememberName(account?.displayName);
     showGate(true);
     form.hidden = unverified;
     verify.panel.hidden = !unverified;

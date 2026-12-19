@@ -1,4 +1,5 @@
-// Reads purchase history from a CSV file with the headers ID, Date, Name, Price, Category, Brand, Store
+// Reads purchase history from a CSV file with the headers ID, Date, Name, Price, Category, Brand, Store,
+// and optionally Quantity and Barcode, which the app's own export adds
 import { createItem, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 
 // Splits CSV text into rows of fields. Quoted fields may hold commas, quotes ("") and line breaks.
@@ -93,7 +94,8 @@ export function readPurchases(text, history, now = new Date()) {
     if (fields.every((value) => !value)) {
       return;
     }
-    const cell = (header) => fields[names.indexOf(header)] ?? "";
+    // The export marks text a spreadsheet might take for a formula
+    const cell = (header) => (fields[names.indexOf(header)] ?? "").replace(/^'(?=[=+@-])/, "");
     const date = parseDate(cell("date"), now);
     if (!date || !cell("name")) {
       // Counting the header line, as a spreadsheet does
@@ -102,8 +104,11 @@ export function readPurchases(text, history, now = new Date()) {
     }
 
     // Slashes are not allowed in the cloud's record names
-    const id = cell("id") ? `import-${cell("id").replaceAll("/", "-")}` : crypto.randomUUID();
-    if (known.has(id)) {
+    // An ID the app made itself is kept, so restoring a backup does not rename anything
+    const given = cell("id").replaceAll("/", "-");
+    const own = /^(import-|recurring-|[0-9a-f]{8}-[0-9a-f]{4}-)/i.test(given);
+    const id = !given ? crypto.randomUUID() : own ? given : `import-${given}`;
+    if (known.has(id) || known.has(given)) {
       result.duplicates += 1;
       return;
     }
@@ -123,15 +128,20 @@ export function readPurchases(text, history, now = new Date()) {
       result.unknownCategories.add(cell("category"));
     }
 
+    const quantity = /^\d+$/.test(cell("quantity")) && Number(cell("quantity")) > 0 ? Number(cell("quantity")) : 1;
+
     const { completed, ...details } = createItem(
       cell("name"),
-      1,
+      quantity,
       store ?? "",
       id,
       price,
       cell("brand"),
       category ?? (cell("category") ? "Other" : CATEGORIES[0])
     );
+    if (cell("barcode")) {
+      details.barcode = cell("barcode");
+    }
     result.entries.push({ ...details, purchasedAt: date.toISOString() });
   });
   return result;

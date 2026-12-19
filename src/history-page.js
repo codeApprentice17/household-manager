@@ -1,7 +1,9 @@
 import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
-import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes } from "./common.js";
+import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes, saveFile } from "./common.js";
 import { setUpSidebar } from "./sidebar.js";
 import { readPurchases, describeImport } from "./import.js";
+import { historyToCsv } from "./export.js";
+import { localDay } from "./shopping-list.js";
 
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
@@ -165,6 +167,16 @@ const importFile = document.querySelector("#import-file");
 const importStatus = document.querySelector("#import-status");
 
 importButton.addEventListener("click", () => importFile.click());
+// Everything, whatever the filters show
+document.querySelector("#export-button").addEventListener("click", async () => {
+  const history = loadList(HISTORY_KEY);
+  if (history.length === 0) {
+    importStatus.textContent = "There is nothing to export yet.";
+    return;
+  }
+  const saved = await saveFile(`purchase-history-${localDay(new Date())}.csv`, historyToCsv(history), "text/csv");
+  importStatus.textContent = saved ? `Exported ${history.length} ${history.length === 1 ? "purchase" : "purchases"}.` : "";
+});
 importFile.addEventListener("change", async () => {
   const file = importFile.files[0];
   if (!file) {

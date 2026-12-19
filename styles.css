@@ -1305,6 +1305,14 @@ body:not(.signed-out) #verify-panel {
   margin: 0;
 }
 
+#export-recipes {
+  min-height: 2.75rem;
+}
+
+#export-recipes[hidden] {
+  display: none;
+}
+
 .scan-button {
   margin-bottom: 0.5rem;
 }

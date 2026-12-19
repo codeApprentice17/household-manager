@@ -1,4 +1,5 @@
-import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput } from "./common.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput, saveFile } from "./common.js";
+import { recipesToText } from "./export.js";
 import { PANTRY_KEY, pantryItems } from "./pantry.js";
 import { itemsToBuy } from "./shopping-list.js";
 import {
@@ -10,6 +11,7 @@ const list = document.querySelector("#recipe-list");
 const emptyMessage = document.querySelector("#recipe-empty-message");
 const search = document.querySelector("#recipe-search");
 const noMatch = document.querySelector("#recipe-no-match");
+const exportButton = document.querySelector("#export-recipes");
 const view = document.querySelector("#recipe-view");
 const form = document.querySelector("#recipe-form");
 const fields = Object.fromEntries(
@@ -185,6 +187,7 @@ function render() {
     })
   );
   search.hidden = recipes.length === 0;
+  exportButton.hidden = recipes.length === 0;
   emptyMessage.hidden = recipes.length > 0;
   noMatch.hidden = recipes.length === 0 || matches.length > 0;
 }
@@ -349,6 +352,9 @@ function closeForm() {
 document.querySelector("#show-recipe-form").addEventListener("click", () => openForm());
 document.querySelector("#cancel-recipe").addEventListener("click", closeForm);
 search.addEventListener("input", render);
+exportButton.addEventListener("click", () =>
+  saveFile(`recipes-${new Date().toISOString().slice(0, 10)}.txt`, recipesToText(loadList(RECIPES_KEY)), "text/plain")
+);
 document.querySelector("#add-ingredient").addEventListener("click", () => addRow().querySelector("input").focus());
 document.querySelector("#recipe-paste-add").addEventListener("click", () => {
   const lines = toLines(pasteText.value);

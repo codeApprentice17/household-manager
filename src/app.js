@@ -25,6 +25,7 @@ function loadList(key) {
 
 let items = loadList(STORAGE_KEY);
 let history = loadList(HISTORY_KEY);
+let editingId = null;
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -37,12 +38,119 @@ function createPriceElement(price) {
   return element;
 }
 
+function saveHistory() {
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+}
+
+function createButton(text, label, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.setAttribute("aria-label", label);
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+// The value format of a datetime-local input, in the user's time zone
+function toLocalInputValue(isoDate) {
+  const date = new Date(isoDate);
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+function createField(labelText, control, name, value) {
+  const label = document.createElement("label");
+  control.name = name;
+  control.value = value;
+  label.append(labelText, control);
+  return label;
+}
+
+function createInput(type, attributes = {}) {
+  const element = document.createElement("input");
+  element.type = type;
+  Object.assign(element, attributes);
+  return element;
+}
+
+function closeEditor(id) {
+  editingId = null;
+  renderHistory();
+  historyList.querySelector(`[data-id="${id}"] button`)?.focus();
+}
+
+function createEditForm(entry) {
+  const editForm = document.createElement("form");
+  editForm.classList.add("history-form");
+
+  const storeControl = document.createElement("select");
+  storeControl.required = true;
+  for (const [value, text] of [["", "Select a store"], ...VALID_STORES.map((store) => [store, store])]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    storeControl.append(option);
+  }
+
+  const originalDate = toLocalInputValue(entry.purchasedAt);
+
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.textContent = "Save";
+
+  editForm.append(
+    createField("Name", createInput("text", { required: true }), "name", entry.name),
+    createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
+    createField("Store", storeControl, "store", entry.store ?? ""),
+    createField("Price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? ""),
+    createField("Purchased", createInput("datetime-local", { required: true }), "purchasedAt", originalDate),
+    save,
+    createButton("Cancel", "Cancel editing", () => closeEditor(entry.id))
+  );
+
+  editForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(
+      [...editForm.querySelectorAll("[name]")].map((control) => [control.name, control.value])
+    );
+
+    try {
+      const { completed, ...details } = createItem(values.name, values.quantity, values.store, entry.id, values.price);
+      // Keep the exact original timestamp unless the date was changed
+      const purchasedAt = values.purchasedAt === originalDate
+        ? entry.purchasedAt
+        : new Date(values.purchasedAt).toISOString();
+      history = history.map((other) => (other.id === entry.id ? { ...details, purchasedAt } : other));
+      saveHistory();
+      closeEditor(entry.id);
+    } catch {
+      editForm.querySelector("input").focus();
+    }
+  });
+
+  return editForm;
+}
+
 function renderHistory() {
+  // Reuse an open editor so that redrawing the list does not discard typing
+  const openRow = historyList.querySelector("form")?.parentElement;
   historyList.replaceChildren();
   historyEmptyMessage.hidden = history.length > 0;
 
   for (const entry of history) {
+    if (entry.id === editingId && openRow?.dataset.id === entry.id) {
+      historyList.append(openRow);
+      continue;
+    }
+
     const row = document.createElement("li");
+    row.dataset.id = entry.id;
+
+    if (entry.id === editingId) {
+      row.append(createEditForm(entry));
+      historyList.append(row);
+      continue;
+    }
 
     const name = document.createElement("span");
     name.classList.add("item-name");
@@ -63,7 +171,20 @@ function renderHistory() {
       timeStyle: "short"
     });
 
-    row.append(name, details, date);
+    const editButton = createButton("Edit", `Edit ${entry.name} in history`, () => {
+      editingId = entry.id;
+      renderHistory();
+      historyList.querySelector("form input")?.focus();
+    });
+
+    const deleteButton = createButton("Delete", `Delete ${entry.name} from history`, () => {
+      history = history.filter((other) => other.id !== entry.id);
+      saveHistory();
+      renderHistory();
+    });
+    deleteButton.classList.add("delete-button");
+
+    row.append(name, details, date, editButton, deleteButton);
     historyList.append(row);
   }
 }
@@ -250,7 +371,7 @@ if (deleteAllButton) {
 purchaseButton.addEventListener("click", () => {
   ({ items, history } = purchaseCompleted(items, history));
   // Save history first so a failed write cannot lose purchased items
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  saveHistory();
   saveItems();
   render();
   renderHistory();

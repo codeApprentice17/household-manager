@@ -161,13 +161,43 @@ button {
 }
 
 #history-list .item-name {
-  flex: 1;
+  flex: 1 0 100%;
 }
 
 #history-list .history-details,
 #history-list time {
   color: #555;
   font-size: 0.9em;
+}
+
+#history-list time {
+  margin-right: auto;
+}
+
+.history-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.history-form label {
+  display: flex;
+  flex-direction: column;
+}
+
+.history-form label:first-child {
+  flex-basis: 100%;
+}
+
+.history-form input[type="datetime-local"] {
+  padding: 0.55rem;
+  font: inherit;
+}
+
+.history-form input[type="number"] {
+  width: 6rem;
 }
 
 #empty-message,

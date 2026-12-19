@@ -62,3 +62,68 @@ test("'Delete all' leaves the purchase history alone", async () => {
 
   assert.deepEqual(historyNames(document), ["Milk", "Eggs"]);
 });
+
+const ENTRIES = [
+  { id: "item-1", name: "Milk", quantity: 2, store: "Costco", price: 3.5, purchasedAt: "2026-01-15T12:00:30.000Z" },
+  { id: "item-3", name: "Eggs", quantity: 1, store: "Walmart", purchasedAt: WHEN }
+];
+
+function loadHistory() {
+  return loadApp({ storage: { [HISTORY_KEY]: JSON.stringify(ENTRIES) } });
+}
+
+function saved(app) {
+  return JSON.parse(app.window.localStorage.getItem(HISTORY_KEY));
+}
+
+function submitEdit(document, values) {
+  const form = document.querySelector("#history-list form");
+  for (const [name, value] of Object.entries(values)) {
+    form.querySelector(`[name="${name}"]`).value = value;
+  }
+  form.dispatchEvent(new document.defaultView.Event("submit", { bubbles: true, cancelable: true }));
+}
+
+test("deleting a history entry removes only that entry, also after reload", async () => {
+  const app = await loadHistory();
+
+  click(findButton(app.document, "Delete Milk from history"));
+
+  assert.deepEqual(historyNames(app.document), ["Eggs"]);
+  const reloaded = await app.reload();
+  assert.deepEqual(historyNames(reloaded.document), ["Eggs"]);
+});
+
+test("editing saves the new details and keeps the original timestamp", async () => {
+  const app = await loadHistory();
+
+  click(findButton(app.document, "Edit Milk in history"));
+  submitEdit(app.document, { name: "Oat milk", quantity: "3", store: "Aldi", price: "" });
+
+  assert.deepEqual(saved(app)[0], {
+    id: "item-1", name: "Oat milk", quantity: 3, store: "Aldi", purchasedAt: ENTRIES[0].purchasedAt
+  });
+  assert.deepEqual(saved(app)[1], ENTRIES[1]);
+  assert.equal(app.document.querySelector("#history-list form"), null);
+});
+
+test("the purchase date can be edited", async () => {
+  const app = await loadHistory();
+
+  click(findButton(app.document, "Edit Milk in history"));
+  submitEdit(app.document, { purchasedAt: "2026-02-01T09:30" });
+
+  assert.equal(saved(app)[0].purchasedAt, new Date("2026-02-01T09:30").toISOString());
+});
+
+test("cancelling or entering invalid values changes nothing", async () => {
+  const app = await loadHistory();
+
+  click(findButton(app.document, "Edit Milk in history"));
+  submitEdit(app.document, { name: "   " });
+  assert.deepEqual(saved(app), ENTRIES);
+
+  click(findButton(app.document, "Cancel editing"));
+  assert.deepEqual(historyNames(app.document), ["Milk", "Eggs"]);
+  assert.deepEqual(saved(app), ENTRIES);
+});

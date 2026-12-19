@@ -11,7 +11,9 @@
     <aside id="filters-panel" class="sidebar" aria-label="Filters">
       <div class="sidebar-header">
         <h2>Filters</h2>
+        <button id="filters-toggle" type="button" aria-controls="filters-body" aria-expanded="false">Filters</button>
       </div>
+      <div id="filters-body">
       <div id="spending-presets" role="group" aria-label="Preset date ranges">
         <button type="button" data-preset="this-month">This month</button>
         <button type="button" data-preset="past-week">Past week</button>
@@ -33,6 +35,7 @@
         <fieldset id="spending-stores"><legend>Store</legend></fieldset>
         <button id="spending-clear" type="button">Clear filters</button>
       </form>
+      </div>
     </aside>
     <main class="container" id="spending">
       <h1>Spending</h1>

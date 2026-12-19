@@ -11,7 +11,9 @@
     <aside id="filters-panel" class="sidebar" aria-label="Filters">
       <div class="sidebar-header">
         <h2>Filters</h2>
+        <button id="filters-toggle" type="button" aria-controls="filters-body" aria-expanded="false">Filters</button>
       </div>
+      <div id="filters-body">
       <form id="history-filters" aria-label="Filter purchase history">
         <label>Search item or brand <input id="filter-text" type="search" autocomplete="off"></label>
         <fieldset id="filter-categories"><legend>Category</legend></fieldset>
@@ -20,6 +22,7 @@
         <label>To <input id="filter-to" type="date"></label>
         <button type="reset">Clear filters</button>
       </form>
+      </div>
     </aside>
     <main class="container">
         <h1 id="history-heading">Purchase History</h1>

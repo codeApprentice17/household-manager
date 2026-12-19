@@ -153,15 +153,13 @@ function createItemRow(item) {
     list.querySelector("form input")?.focus();
   });
 
-  const deleteButton = document.createElement("button");
-  deleteButton.type = "button";
-  deleteButton.textContent = `Delete ${item.name}`;
-  deleteButton.classList.add("delete-button");
-  deleteButton.addEventListener("click", () => {
+  // The visible word is short; the accessible name still says which item
+  const deleteButton = createButton("Delete", `Delete ${item.name}`, () => {
     items = items.filter((other) => other.id !== item.id);
     saveItems();
     render();
   });
+  deleteButton.classList.add("delete-button");
 
   editButton.classList.add("edit-button");
 

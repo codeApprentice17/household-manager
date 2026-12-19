@@ -506,7 +506,7 @@ body {
   font-size: 1.2em;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 48rem) and (min-height: 30rem) {
   body:has(.sidebar:not([hidden])) {
     padding-left: 19rem;
   }
@@ -522,5 +522,223 @@ body {
     overflow-y: auto;
     border-width: 0 1px 0 0;
     border-radius: 0;
+  }
+}
+
+#filters-toggle {
+  display: none;
+}
+
+/* Phones, upright or sideways: the filters fold away behind a button that stays in reach */
+@media (max-width: 47.99rem), (max-height: 29.99rem) {
+  .sidebar {
+    position: sticky;
+    z-index: 2;
+    top: env(safe-area-inset-top);
+    max-height: calc(100dvh - 5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.5rem;
+  }
+
+  .sidebar h2,
+  .sidebar:not(.open) #filters-body {
+    display: none;
+  }
+
+  #filters-toggle {
+    display: block;
+    width: 100%;
+  }
+
+  .sidebar.open #filters-body {
+    margin-top: 0.75rem;
+  }
+}
+
+/* Touch screens and narrow windows */
+@media (pointer: coarse), (max-width: 36rem) {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Keeps clear of the notch and rounded corners */
+  body {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-right: max(0.5rem, env(safe-area-inset-right));
+    padding-left: max(0.5rem, env(safe-area-inset-left));
+  }
+
+  /* Anything under 16px makes iPhone Safari zoom in when the field is tapped */
+  input,
+  select,
+  #history-filters input,
+  #spending-range input,
+  #spending-range select,
+  #history-table input,
+  #history-table select {
+    font-size: 16px;
+  }
+
+  /* Apple's minimum comfortable touch target is 44 points */
+  button,
+  select,
+  input:not([type="checkbox"]),
+  #history-table .history-actions button {
+    min-height: 44px;
+    touch-action: manipulation;
+  }
+
+  input[type="date"] {
+    min-width: 9rem;
+    -webkit-appearance: none;
+    appearance: none;
+    background: white;
+    border: 1px solid #999;
+    border-radius: 0.25rem;
+  }
+
+  input[type="checkbox"] {
+    width: 1.35rem;
+    height: 1.35rem;
+    flex-shrink: 0;
+  }
+
+  .sidebar fieldset label {
+    min-height: 44px;
+  }
+}
+
+/* Each purchase becomes a card, so nothing scrolls sideways */
+@media (max-width: 36rem) {
+  #history-table,
+  #history-table thead,
+  #history-table tbody,
+  #history-table td {
+    display: block;
+  }
+
+  #history-table[hidden] {
+    display: none;
+  }
+
+  /* The column headings turn into a row of sort buttons */
+  #history-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 0.75rem;
+  }
+
+  #history-table thead tr::before {
+    content: "Sort by";
+    width: 100%;
+    color: #555;
+  }
+
+  #history-table th {
+    padding: 0;
+    border: none;
+  }
+
+  #history-table th:not([data-sort]) {
+    display: none;
+  }
+
+  #history-table th button {
+    padding: 0 0.7rem;
+    border: 1px solid #ccc;
+    border-radius: 2rem;
+  }
+
+  #history-table th[aria-sort] button {
+    border-color: #1c5cab;
+    color: #1c5cab;
+  }
+
+  #history-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 0.5rem;
+  }
+
+  #history-table td {
+    padding: 0.1rem 0;
+    border: none;
+  }
+
+  #history-table td:empty {
+    display: none;
+  }
+
+  #history-table td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: #666;
+  }
+
+  #history-table td.item-name {
+    order: -1;
+    width: 100%;
+    font-size: 1.15em;
+    font-weight: bold;
+  }
+
+  #history-table td.item-name::before {
+    content: none;
+  }
+
+  #history-table td.history-actions {
+    display: flex;
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+
+  #history-table .history-actions button {
+    flex: 1;
+  }
+
+  #history-table td[colspan] {
+    width: 100%;
+  }
+}
+
+/* Says whether tapping will open or close the filters */
+#filters-toggle::after {
+  content: " \25BC";
+}
+
+#filters-toggle[aria-expanded="true"]::after {
+  content: " \25B2";
+}
+
+/* A shopping list row on a phone: name and details on top, two wide buttons underneath */
+@media (max-width: 36rem) {
+  #shopping-list li input[type="checkbox"] {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  #shopping-list li .item-content {
+    flex: 1 1 calc(100% - 3.5rem);
+    column-gap: 0.75rem;
+    row-gap: 0;
+  }
+
+  #shopping-list li .item-name {
+    flex-basis: 100%;
+    font-size: 1.1em;
+  }
+
+  #shopping-list li .edit-button,
+  #shopping-list li .delete-button {
+    flex: 1;
+  }
+
+  #shopping-list li .edit-button {
+    margin-left: 2.9rem;
   }
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { loadApp } from "./helpers.js";
+import { loadApp, click } from "./helpers.js";
 
 const HISTORY = [{ id: "a", name: "Milk", quantity: 1, store: "Costco", price: 3, purchasedAt: new Date().toISOString() }];
 const STORAGE = { "shopping-list-history": JSON.stringify(HISTORY) };
@@ -14,6 +14,25 @@ for (const page of ["history", "spending"]) {
     assert.ok(panel.querySelector("input[type='checkbox']"), "the filters are inside the sidebar");
     assert.equal(document.querySelector("main input"), null);
     assert.equal(panel.nextElementSibling, document.querySelector("main"));
+  });
+}
+
+for (const page of ["history", "spending"]) {
+  test(`the ${page} Filters button opens and closes the filters and counts them`, async () => {
+    const { document } = await loadApp({ page, storage: STORAGE });
+    const panel = document.querySelector("#filters-panel");
+    const toggle = document.querySelector("#filters-toggle");
+
+    click(toggle);
+    assert.equal(panel.classList.contains("open"), true);
+    assert.equal(toggle.getAttribute("aria-expanded"), "true");
+
+    panel.querySelector("input[type='checkbox']").click();
+    assert.equal(toggle.textContent, "Filters (1)");
+
+    click(toggle);
+    assert.equal(panel.classList.contains("open"), false);
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
   });
 }
 

@@ -1,5 +1,6 @@
 import { filterHistory, sortHistory, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm, tickedValues, addCheckboxes } from "./common.js";
+import { setUpSidebar } from "./sidebar.js";
 
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
@@ -12,6 +13,7 @@ const filterTo = document.querySelector("#filter-to");
 const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
 const historyEmptyMessage = document.querySelector("#history-empty-message");
 const filterPanel = document.querySelector("#filters-panel");
+const showFilterCount = setUpSidebar();
 
 let history = loadList(HISTORY_KEY);
 let editingId = null;
@@ -47,6 +49,8 @@ function renderHistory() {
   historyList.replaceChildren();
   historyTable.hidden = history.length === 0;
   filterPanel.hidden = history.length === 0;
+  const searches = [filterText, filterFrom, filterTo].filter((control) => control.value.trim()).length;
+  showFilterCount(searches + filterForm.querySelectorAll("input[type='checkbox']:checked").length);
 
   const visible = visibleHistory();
   historyEmptyMessage.hidden = visible.length > 0;
@@ -98,8 +102,9 @@ function renderHistory() {
       String(entry.quantity ?? 1),
       entry.store || "No store",
       typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price"
-    ].map((content) => {
+    ].map((content, index) => {
       const cell = document.createElement("td");
+      cell.dataset.label = sortHeadings[index].textContent.trim();
       cell.append(content);
       return cell;
     });

@@ -35,6 +35,17 @@ input[type="text"] {
   font: inherit;
 }
 
+input[type="number"] {
+  width: 4rem;
+  padding: 0.6rem;
+  font: inherit;
+}
+
+select {
+  padding: 0.6rem;
+  font: inherit;
+}
+
 button {
   padding: 0.55rem 0.9rem;
   font: inherit;
@@ -57,6 +68,32 @@ button {
 #shopping-list li.completed span {
   color: #777;
   text-decoration: line-through;
+}
+
+#shopping-list li .item-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+#shopping-list li .item-name {
+  flex: 1;
+}
+
+#shopping-list li .quantity,
+#shopping-list li .store {
+  color: #555;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+#shopping-list li .store::before {
+  content: "(";
+}
+
+#shopping-list li .store::after {
+  content: ")";
 }
 
 #empty-message {

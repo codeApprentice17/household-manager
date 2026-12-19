@@ -1,0 +1,7 @@
+Along with the item, allow the user to also specify quantity and store. Quantity should be prefilled as 1 by default and store should not have a default value. Quantity should only be a positive number and store should be one of "Costco", "Aldi", or "Walmart" from a dropdown. Here are some details:
+- The add-item form gets a field labeled "Quantity" and a dropdown labeled "Store". Quantity starts at 1 and must be a whole number of at least 1. The store options are "Costco", "Aldi", and "Walmart". No store is selected at first.
+- An item can't be added without a store or with an invalid quantity. In those cases the list stays unchanged.
+- Each item in the list shows its quantity and its store.
+- Quantity and store are still there after the page is reloaded, like the rest of the list.
+- Lists saved before this change still load and work.
+- Keep the existing tests passing, updating them where needed.

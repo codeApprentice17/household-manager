@@ -14,6 +14,15 @@
         <label for="item-input">New item</label>
         <div class="form-row">
           <input id="item-input" name="item" type="text" autocomplete="off" required>
+          <label for="item-quantity">Quantity</label>
+          <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
+          <label for="item-store">Store</label>
+          <select id="item-store" name="store" required>
+            <option value="" disabled selected>Select a store</option>
+            <option value="Costco">Costco</option>
+            <option value="Aldi">Aldi</option>
+            <option value="Walmart">Walmart</option>
+          </select>
           <button type="submit">Add item</button>
         </div>
       </form>

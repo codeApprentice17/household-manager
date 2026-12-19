@@ -1,7 +1,8 @@
 import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput } from "./common.js";
 import { PANTRY_KEY, pantryItems } from "./pantry.js";
+import { itemsToBuy } from "./shopping-list.js";
 import {
-  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry, itemsToBuy
+  RECIPES_KEY, UNITS, createRecipe, webAddress, summary, toLines, parseIngredient, formatIngredient, checkPantry, shoppingName
 } from "./recipes.js";
 
 const overview = document.querySelector("#recipe-overview");
@@ -59,7 +60,7 @@ function verdict(checks) {
 
 function addToList(recipe, names) {
   const list = loadList(STORAGE_KEY);
-  const items = itemsToBuy(names, list, loadList(HISTORY_KEY));
+  const items = itemsToBuy(names.map(shoppingName), list, loadList(HISTORY_KEY));
   saveList(STORAGE_KEY, [...list, ...items]);
   added = { id: recipe.id, text: `Added to your shopping list: ${items.map((item) => item.name).join(", ")}.` };
   render();
@@ -67,7 +68,7 @@ function addToList(recipe, names) {
 
 function shoppingParts(recipe, missing) {
   const parts = [];
-  if (itemsToBuy(missing, loadList(STORAGE_KEY), []).length > 0) {
+  if (itemsToBuy(missing.map(shoppingName), loadList(STORAGE_KEY), []).length > 0) {
     parts.push(createButton("Add missing to shopping list", "Add missing to shopping list", () => addToList(recipe, missing)));
     parts[0].classList.add("add-missing");
   }

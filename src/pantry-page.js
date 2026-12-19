@@ -1,5 +1,6 @@
-import { HISTORY_KEY, loadList, saveList, createButton, createInput } from "./common.js";
+import { HISTORY_KEY, STORAGE_KEY, loadList, saveList, createButton, createInput } from "./common.js";
 import { PANTRY_KEY, pantryItems, countItem, removeItems, addItem, editItem } from "./pantry.js";
+import { itemsToBuy } from "./shopping-list.js";
 
 const lists = {
   stocked: document.querySelector("#pantry-list"),
@@ -49,6 +50,25 @@ function closeForm() {
   showButton.hidden = false;
 }
 
+function addToList(item) {
+  const list = loadList(STORAGE_KEY);
+  const added = itemsToBuy([item.name], list, loadList(HISTORY_KEY));
+  // An item added by hand has no purchase to take the brand from
+  const items = added.map((entry) => (entry.brand || !item.brand ? entry : { ...entry, brand: item.brand }));
+  saveList(STORAGE_KEY, [...list, ...items]);
+  render();
+  status.textContent = `Added ${item.name} to your shopping list.`;
+}
+
+// For something used up: a way to buy more
+function restockButton(item) {
+  const listed = itemsToBuy([item.name], loadList(STORAGE_KEY), []).length === 0;
+  const button = createButton(listed ? "On your list" : "Add to shopping list", listed ? `${item.name} is on your list` : `Add ${item.name} to the shopping list`, () => addToList(item));
+  button.disabled = listed;
+  button.classList.add("restock-button");
+  return button;
+}
+
 function createRow(item) {
   const row = document.createElement("li");
   row.dataset.id = item.id;
@@ -86,6 +106,9 @@ function createRow(item) {
   remove.classList.add("delete-button");
 
   row.append(name, details, less, input, more, edit, remove);
+  if (item.quantity === 0) {
+    row.append(restockButton(item));
+  }
   return row;
 }
 

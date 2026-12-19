@@ -117,3 +117,19 @@ test("remove all empties the pantry but not the history", async () => {
   buy(app, bought("3", "Milk"));
   assert.deepEqual(rows(app.document), ["Milk x1"]);
 });
+
+test("a used-up item can be put on the shopping list once", async () => {
+  const app = await loadApp({
+    page: "pantry",
+    storage: withHistory(bought("1", "Eggs", { quantity: 1, store: "Aldi", price: 3.25, brand: "Farm" }), bought("2", "Milk"))
+  });
+  assert.equal(findButton(app.document, "Add Eggs to the shopping list"), null);
+
+  click(findButton(app.document, "One less Eggs"));
+  click(findButton(app.document, "Add Eggs to the shopping list"));
+
+  const list = JSON.parse(app.window.localStorage.getItem("shopping-list-items"));
+  assert.deepEqual(list.map((item) => [item.name, item.quantity, item.store, item.price, item.brand]), [["Eggs", 1, "Aldi", 3.25, "Farm"]]);
+  assert.equal(findButton(app.document, "Eggs is on your list").disabled, true);
+  assert.match(app.document.querySelector("#pantry-status").textContent, /Added Eggs/);
+});

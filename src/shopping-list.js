@@ -134,3 +134,20 @@ export function sortHistory(history, key = "purchasedAt", direction = "descendin
     return order || String(second.purchasedAt).localeCompare(String(first.purchasedAt));
   });
 }
+
+// Shopping list items for the names not on it yet: one of each, with the brand, store and price of
+// its last purchase
+export function itemsToBuy(names, list, history) {
+  const listed = new Set(list.map((item) => item.name.trim().toLowerCase()));
+  const last = latestPurchases(history);
+  const items = [];
+  for (const name of names) {
+    const key = name.trim().toLowerCase();
+    if (!listed.has(key)) {
+      listed.add(key);
+      const previous = last.get(key);
+      items.push(createItem(name, 1, previous?.store, undefined, previous?.price ?? "", previous?.brand));
+    }
+  }
+  return items;
+}

@@ -1,5 +1,3 @@
-import { createItem, latestPurchases } from "./shopping-list.js";
-
 // Recipes: ingredients are a name, with a quantity and unit where known; steps are one per line
 export const RECIPES_KEY = "shopping-list-recipes";
 
@@ -205,21 +203,4 @@ export function checkPantry(ingredients, pantryNames) {
 }
 
 // What to call an ingredient on the shopping list: without notes such as ", minced" or "(softened)"
-const shoppingName = (name) => name.replace(/\([^)]*\)/g, " ").split(",")[0].replace(/\s+/g, " ").trim() || name.trim();
-
-// Shopping list items for the names not on it yet. A recipe's "2 cups" says nothing about how many to
-// buy, so each is one, with the brand, store and price of its last purchase.
-export function itemsToBuy(names, list, history) {
-  const listed = new Set(list.map((item) => item.name.trim().toLowerCase()));
-  const last = latestPurchases(history);
-  const items = [];
-  for (const name of names.map(shoppingName)) {
-    const key = name.toLowerCase();
-    if (!listed.has(key)) {
-      listed.add(key);
-      const previous = last.get(key);
-      items.push(createItem(name, 1, previous?.store, undefined, previous?.price ?? "", previous?.brand));
-    }
-  }
-  return items;
-}
+export const shoppingName = (name) => name.replace(/\([^)]*\)/g, " ").split(",")[0].replace(/\s+/g, " ").trim() || name.trim();

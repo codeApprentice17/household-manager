@@ -984,6 +984,10 @@ body:not(.signed-out) #verify-panel {
   margin-left: auto;
 }
 
+.pantry-list .restock-button {
+  flex-basis: 100%;
+}
+
 #pantry-remove-all {
   display: block;
   margin: 1rem auto 0;

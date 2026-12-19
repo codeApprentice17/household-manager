@@ -11,6 +11,8 @@ const categorySelect = document.querySelector("#item-category");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const suggestions = document.querySelector("#item-suggestions");
+const showFormButton = document.querySelector("#show-item-form");
+const cancelButton = document.querySelector("#cancel-item");
 
 let items = loadList(STORAGE_KEY);
 let history = loadList(HISTORY_KEY);
@@ -194,6 +196,33 @@ function render() {
   }
 }
 
+// The page shows just the list until the user asks to add an item
+function openForm() {
+  form.hidden = false;
+  showFormButton.hidden = true;
+  showFormButton.setAttribute("aria-expanded", "true");
+  input.focus();
+}
+
+// Closing discards whatever was typed
+function closeForm() {
+  form.reset();
+  hideSuggestions();
+  form.hidden = true;
+  showFormButton.hidden = false;
+  showFormButton.setAttribute("aria-expanded", "false");
+  showFormButton.focus();
+}
+
+showFormButton.addEventListener("click", openForm);
+cancelButton.addEventListener("click", closeForm);
+form.addEventListener("keydown", (event) => {
+  // The first Escape closes the suggestions, which marks the event as handled
+  if (event.key === "Escape" && !event.defaultPrevented) {
+    closeForm();
+  }
+});
+
 input.addEventListener("input", showSuggestions);
 input.addEventListener("blur", hideSuggestions);
 
@@ -230,15 +259,8 @@ form.addEventListener("submit", (event) => {
   try {
     items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value)];
     saveItems();
-    input.value = "";
-    hideSuggestions();
-    quantityInput.value = "1";
-    storeSelect.value = "";
-    priceInput.value = "";
-    brandInput.value = "";
-    categorySelect.value = CATEGORIES[0];
     render();
-    input.focus();
+    closeForm();
   } catch {
     input.focus();
   }

@@ -10,6 +10,22 @@
   <body>
     <main class="container" id="spending">
       <h1>Spending</h1>
+      <button id="open-filters" type="button" aria-controls="filters-panel" aria-expanded="false">Filters</button>
+      <p id="spending-caption"></p>
+      <p id="spending-summary" role="status"></p>
+      <h2>Over time</h2>
+      <ul id="spending-by-period" class="bar-chart" aria-label="Spending over time"></ul>
+      <h2>By category</h2>
+      <ul id="spending-by-category" class="bar-chart" aria-label="Spending by category"></ul>
+      <h2>By store</h2>
+      <ul id="spending-by-store" class="bar-chart" aria-label="Spending by store"></ul>
+    </main>
+    <div id="filters-backdrop" hidden></div>
+    <aside id="filters-panel" class="sidebar" aria-label="Filters" hidden>
+      <div class="sidebar-header">
+        <h2>Filters</h2>
+        <button id="close-filters" type="button">Done</button>
+      </div>
       <div id="spending-presets" role="group" aria-label="Preset date ranges">
         <button type="button" data-preset="this-month">This month</button>
         <button type="button" data-preset="past-week">Past week</button>
@@ -31,14 +47,7 @@
         <fieldset id="spending-stores"><legend>Store</legend></fieldset>
         <button id="spending-clear" type="button">Clear filters</button>
       </form>
-      <p id="spending-summary" role="status"></p>
-      <h2>Over time</h2>
-      <ul id="spending-by-period" class="bar-chart" aria-label="Spending over time"></ul>
-      <h2>By category</h2>
-      <ul id="spending-by-category" class="bar-chart" aria-label="Spending by category"></ul>
-      <h2>By store</h2>
-      <ul id="spending-by-store" class="bar-chart" aria-label="Spending by store"></ul>
-    </main>
+    </aside>
     <nav class="tab-bar" aria-label="Main">
       <a href="index.html">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>

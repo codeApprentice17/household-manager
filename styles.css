@@ -211,10 +211,6 @@ button {
   font-size: 0.9em;
 }
 
-#history-filters[hidden] {
-  display: none;
-}
-
 #history-filters label {
   display: flex;
   flex-direction: column;
@@ -488,5 +484,61 @@ body {
 
   .bar-chart li {
     grid-template-columns: 7rem 1fr 4.5rem;
+  }
+}
+
+/* Filters slide in from the right, over the page and the toolbar */
+#open-filters {
+  margin-bottom: 0.75rem;
+}
+
+#open-filters[hidden],
+#filters-backdrop[hidden],
+.sidebar[hidden] {
+  display: none;
+}
+
+#filters-backdrop {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  background: rgb(0 0 0 / 35%);
+}
+
+.sidebar {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(20rem, 88vw);
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background: white;
+  box-shadow: -4px 0 16px rgb(0 0 0 / 15%);
+  animation: slide-in 0.2s ease-out;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.sidebar-header h2 {
+  margin: 0;
+  font-size: 1.2em;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar {
+    animation: none;
   }
 }

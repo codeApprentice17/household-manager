@@ -1,0 +1,66 @@
+// Network first, so a reachable server always wins; the saved copy is for when it is not
+const CACHE = "shopping-list-v1";
+const FILES = [
+  "./",
+  "index.html",
+  "history.html",
+  "spending.html",
+  "styles.css",
+  "manifest.webmanifest",
+  "src/app.js",
+  "src/common.js",
+  "src/history-page.js",
+  "src/pwa.js",
+  "src/shopping-list.js",
+  "src/sidebar.js",
+  "src/spending-page.js",
+  "src/spending.js",
+  "icons/apple-touch-icon.png",
+  "icons/icon-192.png",
+  "icons/icon-512.png"
+];
+const URLS = new Set(FILES.map((file) => new URL(file, self.location).href));
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE)
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name.startsWith("shopping-list-") && name !== CACHE).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim())
+  );
+});
+
+async function respond(request, url) {
+  const cache = await caches.open(CACHE);
+  try {
+    // "no-cache" asks the server whether the browser's own copy is still current
+    const response = await fetch(request, { cache: "no-cache" });
+    if (response.ok) {
+      await cache.put(url, response.clone());
+    }
+    return response;
+  } catch (error) {
+    const saved = await cache.match(url);
+    if (saved) {
+      return saved;
+    }
+    throw error;
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  url.search = "";
+  if (event.request.method === "GET" && URLS.has(url.href)) {
+    event.respondWith(respond(event.request, url.href));
+  }
+});

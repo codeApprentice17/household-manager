@@ -933,3 +933,50 @@ body:not(.signed-out) #verify-panel {
 #recurring-list li span {
   flex-basis: 100%;
 }
+
+#scan-barcode {
+  margin-bottom: 0.5rem;
+}
+
+#scanner[hidden] {
+  display: none;
+}
+
+#scanner-video {
+  display: block;
+  width: 100%;
+  max-height: 40vh;
+  background: black;
+  border-radius: 0.25rem;
+  object-fit: cover;
+}
+
+.scanner-manual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+#barcode-number {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#scanner .hint {
+  margin: 0.25rem 0 0;
+  color: #555;
+  font-size: 0.9em;
+}
+
+#barcode-status {
+  margin: 0 0 0.5rem;
+  color: #555;
+}
+
+#barcode-status:empty {
+  display: none;
+}

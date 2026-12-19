@@ -84,8 +84,12 @@ test("installing saves every page, script and icon the app needs", async () => {
   for (const folder of ["src", "icons"]) {
     needed.push(...readdirSync(new URL(folder, root)).map((name) => `${folder}/${name}`));
   }
+  const scanner = [
+    "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",
+    "https://fastly.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/reader/zxing_reader.wasm"
+  ];
   const library = ["app", "auth", "firestore"].map((part) => `https://www.gstatic.com/firebasejs/13.5.1/firebase-${part}.js`);
-  assert.deepEqual([...worker.saved.keys()].sort(), [...needed.map((file) => ORIGIN + file), ...library].sort());
+  assert.deepEqual([...worker.saved.keys()].sort(), [...needed.map((file) => ORIGIN + file), ...scanner, ...library].sort());
   assert.ok(needed.every((file) => existsSync(new URL(file, root))));
 });
 

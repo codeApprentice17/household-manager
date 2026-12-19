@@ -1,5 +1,6 @@
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm } from "./common.js";
+import { cleanBarcode, findByBarcode, lookUpProduct, startScanner } from "./barcode.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
@@ -194,6 +195,113 @@ function render() {
   }
 }
 
+const scanButton = document.querySelector("#scan-barcode");
+const scanner = document.querySelector("#scanner");
+const video = document.querySelector("#scanner-video");
+const barcodeNumber = document.querySelector("#barcode-number");
+const barcodeStatus = document.querySelector("#barcode-status");
+
+// The barcode to save with the item being added
+let barcode = "";
+let stopCamera = () => {};
+// Bumped whenever a scan or lookup stops mattering, so that a late answer is ignored
+let scanTurn = 0;
+
+function closeScanner() {
+  scanTurn += 1;
+  stopCamera();
+  stopCamera = () => {};
+  scanner.hidden = true;
+  barcodeNumber.value = "";
+}
+
+async function useBarcode(code) {
+  closeScanner();
+  const turn = scanTurn;
+  // Nothing left over from an earlier scan or from typing
+  form.reset();
+  hideSuggestions();
+  barcode = code;
+
+  const previous = findByBarcode(history, code);
+  if (previous) {
+    input.value = previous.name;
+    fillFrom(previous);
+    barcodeStatus.textContent = "Filled in from your last purchase.";
+    return;
+  }
+
+  barcodeStatus.textContent = "Looking up the product...";
+  let product;
+  try {
+    product = await lookUpProduct(code);
+  } catch {
+    if (turn === scanTurn) {
+      barcodeStatus.textContent = "Could not reach the product database. Enter the details; the barcode will be remembered.";
+    }
+    return;
+  }
+  if (turn !== scanTurn) {
+    return;
+  }
+  if (!product) {
+    barcodeStatus.textContent = "Product not found. Enter the details once and the barcode will be remembered.";
+    input.focus();
+    return;
+  }
+  // Anything typed while waiting is kept
+  input.value ||= product.name;
+  brandInput.value ||= product.brand;
+  barcodeStatus.textContent = "Found in Open Food Facts. Check the details and add the price and store.";
+}
+
+scanButton.addEventListener("click", async () => {
+  closeScanner();
+  const turn = scanTurn;
+  barcodeStatus.textContent = "";
+  scanner.hidden = false;
+  try {
+    const stop = await startScanner(video, useBarcode, () => {
+      barcodeStatus.textContent = "The scanner is not working. Type the number under the barcode instead.";
+    });
+    if (turn === scanTurn) {
+      stopCamera = stop;
+      barcodeStatus.textContent ||= "Looking for a barcode...";
+    } else {
+      stop();
+    }
+  } catch (error) {
+    if (turn === scanTurn) {
+      barcodeStatus.textContent =
+        error?.name === "NotAllowedError"
+          ? "Camera access was not allowed. Type the number under the barcode instead."
+          : "The camera is not available. Type the number under the barcode instead.";
+    }
+  }
+});
+
+function lookUpTyped() {
+  const code = cleanBarcode(barcodeNumber.value);
+  if (code) {
+    useBarcode(code);
+  } else {
+    barcodeStatus.textContent = "A barcode has 8 to 14 digits.";
+  }
+}
+
+document.querySelector("#barcode-lookup").addEventListener("click", lookUpTyped);
+barcodeNumber.addEventListener("keydown", (event) => {
+  // Enter would otherwise add the item
+  if (event.key === "Enter") {
+    event.preventDefault();
+    lookUpTyped();
+  }
+});
+document.querySelector("#scanner-close").addEventListener("click", closeScanner);
+// The camera should not stay on behind another app
+document.addEventListener("visibilitychange", () => document.hidden && closeScanner());
+window.addEventListener("pagehide", closeScanner);
+
 // The page shows just the list until the user asks to add an item
 function openForm() {
   form.hidden = false;
@@ -204,6 +312,9 @@ function openForm() {
 
 // Closing discards whatever was typed
 function closeForm() {
+  closeScanner();
+  barcode = "";
+  barcodeStatus.textContent = "";
   form.reset();
   hideSuggestions();
   form.hidden = true;
@@ -255,7 +366,8 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   try {
-    items = [...items, createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value)];
+    const item = createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value);
+    items = [...items, barcode ? { ...item, barcode } : item];
     saveItems();
     render();
     closeForm();

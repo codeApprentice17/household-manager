@@ -111,6 +111,10 @@ export function createEditForm(entry, { onSave, onCancel }) {
           ? entry.purchasedAt
           : moveToDay(entry.purchasedAt, values.purchasedAt);
       }
+      // Not on the form, but still true of the item after editing
+      if (entry.barcode) {
+        details.barcode = entry.barcode;
+      }
       onSave(details);
     } catch {
       editForm.querySelector("input").focus();

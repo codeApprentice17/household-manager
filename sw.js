@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v7";
+const CACHE = "shopping-list-v9";
 const FILES = [
   "./",
   "index.html",
@@ -9,6 +9,7 @@ const FILES = [
   "styles.css",
   "manifest.webmanifest",
   "src/app.js",
+  "src/barcode.js",
   "src/cloud-boot.js",
   "src/cloud.js",
   "src/common.js",
@@ -25,6 +26,9 @@ const FILES = [
   "src/spending.js",
   "src/sync.js",
   // The sign-in and database library, so the installed app still starts offline
+  // The barcode scanner, so scanning works with a poor signal in a store
+  "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",
+  "https://fastly.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/reader/zxing_reader.wasm",
   "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js",
   "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js",
   "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js",

@@ -21,6 +21,17 @@
       <h1>Shopping List</h1>
       <button id="show-item-form" type="button" aria-controls="item-form" aria-expanded="false">+ Add item</button>
       <form id="item-form" hidden>
+        <button id="scan-barcode" type="button">Scan barcode</button>
+        <div id="scanner" hidden>
+          <video id="scanner-video" playsinline muted autoplay></video>
+          <p class="hint">Hold the barcode level and well lit, about 6 inches (15 cm) away.</p>
+          <div class="scanner-manual">
+            <input id="barcode-number" type="text" inputmode="numeric" autocomplete="off" aria-label="Barcode number" placeholder="Or type the number">
+            <button id="barcode-lookup" type="button">Look up</button>
+            <button id="scanner-close" type="button">Stop</button>
+          </div>
+        </div>
+        <p id="barcode-status" role="status"></p>
         <label for="item-input">New item</label>
         <div class="form-row">
           <div class="suggest-field">

@@ -11,6 +11,7 @@ const PAGES = {
   list: { html: "index.html", script: "pages/list-page.js" },
   pantry: { html: "pantry.html", script: "pages/pantry-page.js" },
   recipes: { html: "recipes.html", script: "pages/recipes-page.js" },
+  mealplan: { html: "mealplan.html", script: "pages/mealplan-page.js" },
   account: { html: "account.html" },
   shared: { html: "shared.html", script: "pages/shared-page.js" },
   history: { html: "history.html", script: "pages/history-page.js" },

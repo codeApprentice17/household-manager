@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Meal Plan</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
+    <script type="module" src="src/pages/mealplan-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <nav class="section-nav" aria-label="Recipe sections" data-current="mealplan.html"></nav>
+      <h1>Meal plan</h1>
+      <div id="meal-weeks">
+        <button id="meal-previous" type="button" aria-label="Previous week">‹</button>
+        <p id="meal-week-label" role="status"></p>
+        <button id="meal-next" type="button" aria-label="Next week">›</button>
+      </div>
+      <button id="meal-this-week" type="button" hidden>Back to this week</button>
+      <button id="meal-shop" type="button" hidden>Add missing ingredients</button>
+      <form id="meal-shop-form" aria-label="Missing ingredients" hidden>
+        <p class="hint">Not in your pantry. Untick anything you don't need.</p>
+        <ul id="meal-needs"></ul>
+        <div class="recurring-every">
+          <button type="submit">Add to shopping list</button>
+          <button id="meal-shop-cancel" type="button">Cancel</button>
+        </div>
+      </form>
+      <p id="meal-covered" class="hint"></p>
+      <p id="meal-status" role="status"></p>
+      <ul id="meal-days" aria-label="Meals by day"></ul>
+    </main>
+    <nav class="tab-bar" aria-label="Main" data-current="recipes.html"></nav>
+  </body>
+</html>

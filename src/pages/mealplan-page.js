@@ -1,0 +1,181 @@
+import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, MEALPLAN_KEY } from "../data/keys.js";
+import { dayToDate, formatDay } from "../data/format.js";
+import { stockedNames } from "../data/pantry.js";
+import { weekDays, createMeal, shoppingNeeds } from "../data/mealplan.js";
+import { itemsToBuy, localDay } from "../data/shopping-list.js";
+import { loadList, saveList, signed } from "../data/storage.js";
+import { element, createButton } from "../ui/dom.js";
+
+const weekLabel = document.querySelector("#meal-week-label");
+const dayList = document.querySelector("#meal-days");
+const shopButton = document.querySelector("#meal-shop");
+const shopForm = document.querySelector("#meal-shop-form");
+const needList = document.querySelector("#meal-needs");
+const status = document.querySelector("#meal-status");
+const thisWeek = document.querySelector("#meal-this-week");
+
+// Weeks from this one
+let offset = 0;
+// The day a meal is being added to
+let addingTo = null;
+
+const recipeSelect = element("select", { id: "meal-recipe" });
+const textInput = element("input", { id: "meal-text", autocomplete: "off", placeholder: "Leftovers, eating out…" });
+const message = element("p", { id: "meal-message" });
+message.setAttribute("role", "alert");
+const cancel = element("button", { type: "button", id: "meal-cancel" }, "Cancel");
+// Kept and moved about rather than rebuilt, so that a redraw does not discard what was typed
+const mealForm = element(
+  "form",
+  { id: "meal-form", className: "money-form" },
+  element("label", {}, "Recipe", recipeSelect),
+  element("label", {}, "Or something else", textInput),
+  element("div", { className: "recurring-every" }, element("button", { type: "submit" }, "Add"), cancel),
+  message
+);
+
+const weekday = (day) => dayToDate(day).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+
+function openForm(day) {
+  addingTo = day;
+  const recipes = loadList(RECIPES_KEY).sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+  mealForm.reset();
+  recipeSelect.replaceChildren(
+    element("option", { value: "" }, recipes.length > 0 ? "Choose a recipe" : "No recipes yet"),
+    ...recipes.map((recipe) => element("option", { value: recipe.id }, recipe.name))
+  );
+  message.textContent = "";
+  render();
+  recipeSelect.focus();
+}
+
+function closeForm() {
+  addingTo = null;
+  render();
+}
+
+function mealRow(meal, recipes) {
+  const recipe = recipes.get(meal.recipeId);
+  const name = recipe
+    ? element("a", { href: `recipes.html?open=${encodeURIComponent(recipe.id)}` }, recipe.name)
+    : element("span", {}, meal.recipeId ? `${meal.name} (recipe deleted)` : meal.name);
+  const remove = createButton("Remove", `Remove ${meal.name} from ${formatDay(meal.date)}`, () => {
+    saveList(MEALPLAN_KEY, loadList(MEALPLAN_KEY).filter((other) => other.id !== meal.id));
+    render();
+  });
+  remove.classList.add("delete-button");
+  return element("li", {}, name, remove);
+}
+
+const currentNeeds = () => {
+  const today = localDay(new Date());
+  // Days already gone need no shopping
+  const days = weekDays(today, offset).filter((day) => day >= today);
+  return shoppingNeeds(loadList(MEALPLAN_KEY), days, loadList(RECIPES_KEY), stockedNames(loadList(HISTORY_KEY), loadList(PANTRY_KEY)), loadList(STORAGE_KEY));
+};
+
+// What can be added, each ticked unless the user has unticked it
+function renderNeeds() {
+  const unticked = new Set([...needList.querySelectorAll("input:not(:checked)")].map((box) => box.value));
+  const needs = currentNeeds();
+  const toAdd = needs.filter((need) => !need.listed);
+  needList.replaceChildren(
+    ...toAdd.map((need) => {
+      const box = element("input", { type: "checkbox", value: need.name, checked: !unticked.has(need.name) });
+      return element("li", {}, element("label", {}, box, element("span", {}, need.name), element("small", {}, `for ${need.recipes.join(", ")}`)));
+    })
+  );
+  if (toAdd.length === 0) {
+    shopForm.hidden = true;
+    needList.replaceChildren();
+  }
+  shopButton.hidden = !shopForm.hidden || toAdd.length === 0;
+  document.querySelector("#meal-covered").textContent =
+    needs.length > 0 && toAdd.length === 0 ? "Everything missing for the planned recipes is on your shopping list." : "";
+}
+
+function render() {
+  const today = localDay(new Date());
+  const days = weekDays(today, offset);
+  const meals = loadList(MEALPLAN_KEY);
+  const recipes = new Map(loadList(RECIPES_KEY).map((recipe) => [recipe.id, recipe]));
+  weekLabel.textContent = `${formatDay(days[0])} – ${formatDay(days[6])}`;
+  thisWeek.hidden = offset === 0;
+
+  // A form left open on a week that is no longer showing is dropped
+  if (!days.includes(addingTo)) {
+    addingTo = null;
+  }
+  dayList.replaceChildren(
+    ...days.map((day) => {
+      const planned = meals.filter((meal) => meal.date === day);
+      const add = createButton("+ Add meal", `Add a meal on ${weekday(day)}`, () => openForm(day));
+      const item = element(
+        "li",
+        { className: day === today ? "today" : "" },
+        element("h2", {}, day === today ? `${weekday(day)} · Today` : weekday(day)),
+        element("ul", {}, ...planned.map((meal) => mealRow(meal, recipes))),
+        day === addingTo ? mealForm : add
+      );
+      item.dataset.date = day;
+      return item;
+    })
+  );
+  renderNeeds();
+}
+
+function showWeek(next) {
+  offset = next;
+  shopForm.hidden = true;
+  needList.replaceChildren();
+  status.textContent = "";
+  render();
+}
+
+document.querySelector("#meal-previous").addEventListener("click", () => showWeek(offset - 1));
+document.querySelector("#meal-next").addEventListener("click", () => showWeek(offset + 1));
+thisWeek.addEventListener("click", () => showWeek(0));
+cancel.addEventListener("click", closeForm);
+
+mealForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const recipe = loadList(RECIPES_KEY).find((other) => other.id === recipeSelect.value);
+  let meal;
+  try {
+    meal = createMeal(addingTo, { recipe, text: textInput.value });
+  } catch (error) {
+    message.textContent = error.message;
+    return;
+  }
+  saveList(MEALPLAN_KEY, [...loadList(MEALPLAN_KEY), signed(meal)]);
+  status.textContent = "";
+  closeForm();
+});
+
+shopButton.addEventListener("click", () => {
+  shopForm.hidden = false;
+  status.textContent = "";
+  renderNeeds();
+});
+
+document.querySelector("#meal-shop-cancel").addEventListener("click", () => {
+  shopForm.hidden = true;
+  needList.replaceChildren();
+  renderNeeds();
+});
+
+shopForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const names = [...needList.querySelectorAll("input:checked")].map((box) => box.value);
+  const list = loadList(STORAGE_KEY);
+  const items = itemsToBuy(names, list, loadList(HISTORY_KEY));
+  saveList(STORAGE_KEY, [...list, ...items.map(signed)]);
+  shopForm.hidden = true;
+  needList.replaceChildren();
+  status.textContent = items.length > 0 ? `Added to your shopping list: ${items.map((item) => item.name).join(", ")}.` : "Nothing was ticked.";
+  renderNeeds();
+});
+
+window.addEventListener("storage", render);
+window.addEventListener("pageshow", render);
+render();

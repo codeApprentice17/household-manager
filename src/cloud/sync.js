@@ -1,7 +1,7 @@
 // Keeps the saved lists in step with the cloud. localStorage stays the working copy the pages read,
 // and every change also waits in an outbox until the server has confirmed it.
 import {
-  STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, OUTBOX_KEY, OWNER_KEY
+  STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, MEALPLAN_KEY, OUTBOX_KEY, OWNER_KEY
 } from "../data/keys.js";
 
 // Each synced list, and the name of its collection in the cloud
@@ -12,7 +12,8 @@ export const LISTS = {
   [PANTRY_KEY]: "pantry",
   [RECIPES_KEY]: "recipes",
   [BUDGETS_KEY]: "budgets",
-  [INCOME_KEY]: "income"
+  [INCOME_KEY]: "income",
+  [MEALPLAN_KEY]: "mealplan"
 };
 
 // Set by cloud.js to send changes as soon as they are made

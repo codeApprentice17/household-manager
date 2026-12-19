@@ -92,8 +92,7 @@ function createEditForm(entry) {
   editForm.classList.add("history-form");
 
   const storeControl = document.createElement("select");
-  storeControl.required = true;
-  for (const [value, text] of [["", "Select a store"], ...VALID_STORES.map((store) => [store, store])]) {
+  for (const [value, text] of [["", "No store"], ...VALID_STORES.map((store) => [store, store])]) {
     const option = document.createElement("option");
     option.value = value;
     option.textContent = text;

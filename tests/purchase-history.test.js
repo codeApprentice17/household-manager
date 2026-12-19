@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { purchaseCompleted } from "../src/shopping-list.js";
-import { STORAGE_KEY, loadApp, seedItems, makeItem, findButton, itemNames, click } from "./helpers.js";
+import { STORAGE_KEY, loadApp, seedItems, makeItem, findButton, itemNames, click, addItemViaForm } from "./helpers.js";
 
 const HISTORY_KEY = "shopping-list-history";
 const WHEN = "2026-01-15T12:00:00.000Z";
@@ -269,4 +269,26 @@ test("rows are sorted latest first, also after a date is edited", async () => {
   assert.deepEqual(historyNames(app.document), ["Eggs", "milk", "Milk"]);
   const reloaded = await app.reload();
   assert.deepEqual(historyNames(reloaded.document), ["Eggs", "milk", "Milk"]);
+});
+
+test("items can be added with Trader Joe's or with no store, and moved to history", async () => {
+  const { document } = await loadApp();
+
+  addItemViaForm(document, "Hummus", "1", "Trader Joe's");
+  addItemViaForm(document, "Salt", "1", "");
+
+  const headings = [...document.querySelectorAll("#shopping-list .section-heading")];
+  assert.deepEqual(headings.map((el) => el.textContent), ["Trader Joe's", "No store"]);
+
+  tick(document, "Salt");
+  assert.equal(document.querySelector("#history-list tr td:nth-child(3)").textContent, "No store");
+});
+
+test("a history entry's store can be cleared", async () => {
+  const app = await loadHistory();
+
+  click(findButton(app.document, "Edit Milk in history"));
+  submitEdit(app.document, { store: "" });
+
+  assert.equal(saved(app)[0].store, "");
 });

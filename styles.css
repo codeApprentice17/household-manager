@@ -167,6 +167,11 @@ button {
   white-space: nowrap;
 }
 
+/* Without this an item with no store would show empty parentheses */
+#shopping-list li .store:empty {
+  display: none;
+}
+
 #shopping-list li .store::before {
   content: "(";
 }

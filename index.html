@@ -20,11 +20,12 @@
           <label for="item-quantity">Quantity</label>
           <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
           <label for="item-store">Store</label>
-          <select id="item-store" name="store" required>
-            <option value="" disabled selected>Select a store</option>
+          <select id="item-store" name="store">
+            <option value="" selected>No store</option>
             <option value="Costco">Costco</option>
             <option value="Aldi">Aldi</option>
             <option value="Walmart">Walmart</option>
+            <option value="Trader Joe's">Trader Joe's</option>
           </select>
           <span class="price-field">
             <label for="item-price">Price ($, optional)</label>

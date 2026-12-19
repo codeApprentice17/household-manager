@@ -36,15 +36,13 @@ test("rejects invalid quantity (decimal)", () => {
   });
 });
 
-test("rejects missing store", () => {
-  assert.throws(() => createItem("Milk", 1, "", "item-1"), {
-    message: "Store must be one of: Costco, Aldi, Walmart."
-  });
+test("accepts an item without a store", () => {
+  assert.strictEqual(createItem("Milk", 1, "", "item-1").store, "");
 });
 
 test("rejects invalid store", () => {
   assert.throws(() => createItem("Milk", 1, "Target", "item-1"), {
-    message: "Store must be one of: Costco, Aldi, Walmart."
+    message: "Store must be one of: Costco, Aldi, Walmart, Trader Joe's."
   });
 });
 

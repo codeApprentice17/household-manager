@@ -1,4 +1,4 @@
-export const VALID_STORES = ["Costco", "Aldi", "Walmart"];
+export const VALID_STORES = ["Costco", "Aldi", "Walmart", "Trader Joe's"];
 
 export function createItem(text, quantity = 1, store = "", id = crypto.randomUUID(), price = "") {
   const name = text.trim();
@@ -12,8 +12,9 @@ export function createItem(text, quantity = 1, store = "", id = crypto.randomUUI
     throw new Error("Quantity must be a positive integer.");
   }
 
-  if (!store || !VALID_STORES.includes(store)) {
-    throw new Error("Store must be one of: Costco, Aldi, Walmart.");
+  // Store is optional, but a given store must be a known one
+  if (store && !VALID_STORES.includes(store)) {
+    throw new Error(`Store must be one of: ${VALID_STORES.join(", ")}.`);
   }
 
   const item = { id, name, completed: false, quantity: qty, store };

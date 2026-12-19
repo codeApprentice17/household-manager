@@ -447,7 +447,11 @@ filterForm.addEventListener("input", renderHistory);
 filterForm.addEventListener("change", renderHistory);
 filterForm.addEventListener("submit", (event) => event.preventDefault());
 // The reset event fires before the fields are cleared, so redraw afterwards
-filterForm.addEventListener("reset", () => setTimeout(renderHistory));
+filterForm.addEventListener("reset", () => {
+  sortKey = "purchasedAt";
+  sortDirection = "descending";
+  setTimeout(renderHistory);
+});
 
 for (const heading of sortHeadings) {
   heading.querySelector("button").addEventListener("click", () => {

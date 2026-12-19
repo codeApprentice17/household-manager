@@ -122,3 +122,16 @@ test("deleting while filtered removes only that entry", async () => {
 
   assert.deepEqual(names(document), ["aspirin", "Milk"]);
 });
+
+test("clearing the filters also restores the default sort", async () => {
+  const { document } = await load();
+  sortBy(document, "Total");
+  assert.deepEqual(names(document), ["Milk", "aspirin", "Bread"]);
+
+  click(findButton(document, "Clear filters"));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+
+  assert.deepEqual(names(document), ["aspirin", "Bread", "Milk"]);
+  assert.equal(document.querySelector('th[data-sort="purchasedAt"]').getAttribute("aria-sort"), "descending");
+  assert.equal(document.querySelector('th[data-sort="total"]').hasAttribute("aria-sort"), false);
+});

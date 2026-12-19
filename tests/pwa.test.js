@@ -81,7 +81,7 @@ test("installing saves every page, script and icon the app needs", async () => {
   await worker.install();
 
   const needed = ["", ...PAGES, "styles.css", "manifest.webmanifest"];
-  for (const folder of ["src", "icons"]) {
+  for (const folder of ["src", "styles", "icons"]) {
     const entries = readdirSync(new URL(folder, root), { recursive: true });
     needed.push(...entries.filter((name) => name.includes(".")).map((name) => `${folder}/${name}`));
   }

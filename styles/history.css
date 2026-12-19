@@ -1,0 +1,106 @@
+/* Purchase history */
+
+#history-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9em;
+}
+
+#history-filters label {
+  display: flex;
+  flex-direction: column;
+}
+
+#history-filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+#history-filters fieldset label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+#history-filters input,
+#history-filters select {
+  padding: 0.4rem;
+  font: inherit;
+}
+
+#history-filters button {
+  padding: 0.4rem 0.6rem;
+}
+
+#history-table th button {
+  padding: 0;
+  border: none;
+  background: none;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+#history-table th[aria-sort="ascending"] button::after {
+  content: " \25B2";
+}
+
+#history-table th[aria-sort="descending"] button::after {
+  content: " \25BC";
+}
+
+#history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+#history-table th,
+#history-table td {
+  padding: 0.5rem 0.3rem;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--divider);
+}
+
+#history-table th {
+  border-bottom-color: var(--border);
+}
+
+#history-table .history-actions {
+  white-space: nowrap;
+}
+
+#history-table .history-actions button {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.9em;
+}
+
+#history-table .history-actions button + button {
+  margin-left: 0.3rem;
+}
+
+/* The history table is wider than a phone, so it scrolls sideways on its own */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.import {
+  margin-bottom: 0.75rem;
+}
+
+#import-status {
+  margin: 0.4rem 0 0;
+  white-space: pre-line;
+}
+
+#import-status:empty {
+  display: none;
+}

@@ -1,0 +1,98 @@
+/* Pantry */
+
+.pantry-list {
+  padding: 0;
+  list-style: none;
+}
+
+.pantry-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.pantry-list li strong,
+.pantry-list li span {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pantry-list li button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+
+.pantry-list input {
+  width: 3.5rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+  text-align: center;
+}
+
+.pantry-list .delete-button {
+  margin-left: auto;
+}
+
+.pantry-list .restock-button {
+  flex-basis: 100%;
+}
+
+.pantry-list .expiry.soon,
+.pantry-list .expiry.expired,
+#pantry-soon {
+  color: var(--warning);
+  font-weight: bold;
+}
+
+#pantry-remove-all {
+  display: block;
+  margin: 1rem auto 0;
+  min-height: 2.75rem;
+}
+
+#pantry-search,
+#recipe-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+#pantry-search,
+#recipe-search,
+#recipe-form input,
+#recipe-form select,
+#recipe-form textarea {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#pantry-detail h2 {
+  overflow-wrap: anywhere;
+}
+
+#pantry-detail .product-facts {
+  margin: 0 0 1rem;
+}
+
+#pantry-detail .expiry {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.pantry-list li .item-name {
+  min-height: 2.5rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}

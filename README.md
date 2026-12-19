@@ -14,10 +14,11 @@ Then open http://localhost:8000 in your browser.
 
 ## Tests
 
-Requires Node.js 18 or newer. Run:
+Requires Node.js 24. Run:
 
 ```sh
+npm ci
 npm test
 ```
 
-Tests use Node's built-in test runner and require no installed dependencies.
+Tests use Node's built-in test runner, with jsdom standing in for the browser. GitHub Actions runs them on every pull request and on pushes to `develop` and `main` (see `.github/workflows/ci.yml`). Merges to `develop` are then deployed to a temporary test link, and merges to `main` to the live app; the one-time setup is in [SETUP.md](SETUP.md).

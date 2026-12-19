@@ -168,8 +168,7 @@ button {
 #shopping-list li .brand,
 #shopping-list li .quantity,
 #shopping-list li .store,
-#shopping-list li .price,
-#shopping-list li .total {
+#shopping-list li .price {
   color: #555;
   font-size: 0.9em;
   white-space: nowrap;

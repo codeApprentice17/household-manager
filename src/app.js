@@ -255,7 +255,6 @@ function renderHistory() {
       entry.brand ?? "",
       String(entry.quantity ?? 1),
       entry.store || "No store",
-      typeof entry.price === "number" ? formatPrice(entry.price) : "No price",
       typeof entry.price === "number" ? formatPrice(totalPrice(entry)) : "No price",
       date
     ].map((content) => {
@@ -331,12 +330,9 @@ function createItemRow(item) {
   addText("quantity", `Qty: ${item.quantity ?? 1}`);
   addText("store", item.store ?? "");
   if (typeof item.price === "number") {
-    // With one of an item the unit price and total are the same, so show it once
+    // "each" makes clear that this is the unit price when there are several
     const several = (item.quantity ?? 1) > 1;
     addText("price", several ? `${formatPrice(item.price)} each` : formatPrice(item.price));
-    if (several) {
-      addText("total", `${formatPrice(totalPrice(item))} total`);
-    }
   }
 
   const editButton = createButton("Edit", `Edit ${item.name}`, () => {

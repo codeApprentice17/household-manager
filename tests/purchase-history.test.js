@@ -246,7 +246,7 @@ test("the history is a table with a header row, hidden while empty", async () =>
   assert.equal(table.hidden, false);
   assert.deepEqual(
     [...table.querySelectorAll("thead th")].map((th) => th.textContent),
-    ["Item", "Brand", "Qty", "Store", "Unit price", "Total", "Purchased", "Actions"]
+    ["Item", "Brand", "Qty", "Store", "Total", "Purchased", "Actions"]
   );
   assert.equal(table.querySelectorAll("tbody tr").length, 1);
 });

@@ -52,21 +52,22 @@ test("the total is the unit price times the quantity", () => {
   assert.equal(totalPrice({ quantity: 3 }), undefined);
 });
 
-test("both lists show the total, and editing the quantity updates it", async () => {
+test("the list shows the unit price and the history shows the total", async () => {
   const { document } = await loadApp();
   document.querySelector("#item-price").value = "1.25";
   addItemViaForm(document, "Milk", "4");
 
   assert.deepEqual(priceTexts(document), ["$1.25 each"]);
-  assert.equal(document.querySelector("#shopping-list .total").textContent, "$5.00 total");
+  assert.equal(document.querySelector("#shopping-list .total"), null);
 
   document.querySelector("#shopping-list input[type='checkbox']").click();
   const cells = () => [...document.querySelectorAll("#history-list tr td")].map((cell) => cell.textContent);
-  assert.deepEqual(cells().slice(4, 6), ["$1.25", "$5.00"]);
+  assert.equal(cells()[4], "$5.00");
+  assert.equal(cells().includes("$1.25"), false);
 
   document.querySelector("#history-list button").click();
   const form = document.querySelector("#history-list form");
   form.querySelector('[name="quantity"]').value = "2";
   form.dispatchEvent(new document.defaultView.Event("submit", { bubbles: true, cancelable: true }));
-  assert.deepEqual(cells().slice(4, 6), ["$1.25", "$2.50"]);
+  assert.equal(cells()[4], "$2.50");
 });

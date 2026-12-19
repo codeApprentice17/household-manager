@@ -1,4 +1,4 @@
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, VALID_STORES, CATEGORIES } from "./shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, totalPrice, filterHistory, sortHistory, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
 const HISTORY_KEY = "shopping-list-history";
@@ -13,6 +13,13 @@ const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const historyList = document.querySelector("#history-list");
 const historyTable = document.querySelector("#history-table");
+const filterForm = document.querySelector("#history-filters");
+const filterText = document.querySelector("#filter-text");
+const filterCategory = document.querySelector("#filter-category");
+const filterStore = document.querySelector("#filter-store");
+const filterFrom = document.querySelector("#filter-from");
+const filterTo = document.querySelector("#filter-to");
+const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
 const suggestions = document.querySelector("#item-suggestions");
 const historyEmptyMessage = document.querySelector("#history-empty-message");
 
@@ -29,6 +36,8 @@ let items = loadList(STORAGE_KEY);
 let history = loadList(HISTORY_KEY);
 let editingId = null;
 let editingItemId = null;
+let sortKey = "purchasedAt";
+let sortDirection = "descending";
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -214,19 +223,42 @@ function highlightSuggestion(index) {
   input.setAttribute("aria-activedescendant", options[activeSuggestion].id);
 }
 
+// The dropdowns' "All" choices have the value "all", because "" already means "no store"
+function visibleHistory() {
+  const filtered = filterHistory(history, {
+    text: filterText.value,
+    category: filterCategory.value === "all" ? undefined : filterCategory.value,
+    store: filterStore.value === "all" ? undefined : filterStore.value,
+    from: filterFrom.value,
+    to: filterTo.value
+  });
+  // An entry being edited stays in view even if the filters no longer match it
+  const shown = history.filter((entry) => entry.id === editingId || filtered.includes(entry));
+  return sortHistory(shown, sortKey, sortDirection);
+}
+
 function renderHistory() {
   hideSuggestions();
 
   // Reuse an open editor so that redrawing the list does not discard typing
   const openRow = historyList.querySelector("form")?.closest("tr");
   historyList.replaceChildren();
-  historyEmptyMessage.hidden = history.length > 0;
   historyTable.hidden = history.length === 0;
+  filterForm.hidden = history.length === 0;
 
-  // Latest first, even after a purchase date has been edited
-  const latestFirst = [...history].sort((a, b) => String(b.purchasedAt).localeCompare(String(a.purchasedAt)));
+  const visible = visibleHistory();
+  historyEmptyMessage.hidden = visible.length > 0;
+  historyEmptyMessage.textContent = history.length === 0 ? "No purchases yet." : "No purchases match these filters.";
 
-  for (const entry of latestFirst) {
+  for (const heading of sortHeadings) {
+    if (heading.dataset.sort === sortKey) {
+      heading.setAttribute("aria-sort", sortDirection);
+    } else {
+      heading.removeAttribute("aria-sort");
+    }
+  }
+
+  for (const entry of visible) {
     if (entry.id === editingId && openRow?.dataset.id === entry.id) {
       historyList.append(openRow);
       continue;
@@ -396,6 +428,38 @@ function render() {
       list.append(reuse ? openRow : createItemRow(item));
     }
   }
+}
+
+function fillSelect(select, choices) {
+  for (const [value, text] of choices) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    select.append(option);
+  }
+}
+
+fillSelect(filterCategory, CATEGORIES.map((category) => [category, category]));
+fillSelect(filterStore, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
+
+filterForm.addEventListener("input", renderHistory);
+filterForm.addEventListener("change", renderHistory);
+filterForm.addEventListener("submit", (event) => event.preventDefault());
+// The reset event fires before the fields are cleared, so redraw afterwards
+filterForm.addEventListener("reset", () => setTimeout(renderHistory));
+
+for (const heading of sortHeadings) {
+  heading.querySelector("button").addEventListener("click", () => {
+    const key = heading.dataset.sort;
+    if (key === sortKey) {
+      sortDirection = sortDirection === "ascending" ? "descending" : "ascending";
+    } else {
+      sortKey = key;
+      // Dates start with the latest; everything else starts from A or the smallest
+      sortDirection = key === "purchasedAt" ? "descending" : "ascending";
+    }
+    renderHistory();
+  });
 }
 
 input.addEventListener("input", showSuggestions);

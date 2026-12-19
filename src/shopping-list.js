@@ -85,3 +85,49 @@ export function latestPurchases(history) {
 export function totalPrice({ price, quantity = 1 }) {
   return typeof price === "number" ? (Math.round(price * 100) * quantity) / 100 : undefined;
 }
+
+// The local calendar day of a timestamp, as a date input writes it (YYYY-MM-DD)
+function localDay(isoDate) {
+  const date = new Date(isoDate);
+  const pad = (number) => String(number).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// A filter left undefined or empty matches everything, except that a store of "" means "no store"
+export function filterHistory(history, { text = "", category, store, from, to } = {}) {
+  const needle = text.trim().toLowerCase();
+
+  return history.filter((entry) =>
+    (!needle || `${entry.name}\n${entry.brand ?? ""}`.toLowerCase().includes(needle)) &&
+    (!category || (entry.category ?? CATEGORIES[0]) === category) &&
+    (store === undefined || (entry.store ?? "") === store) &&
+    (!from || localDay(entry.purchasedAt) >= from) &&
+    (!to || localDay(entry.purchasedAt) <= to)
+  );
+}
+
+const SORT_VALUES = {
+  name: (entry) => entry.name,
+  brand: (entry) => entry.brand,
+  category: (entry) => entry.category ?? CATEGORIES[0],
+  quantity: (entry) => entry.quantity ?? 1,
+  store: (entry) => entry.store,
+  total: (entry) => totalPrice(entry),
+  purchasedAt: (entry) => entry.purchasedAt
+};
+
+// Entries with nothing in the sorted column go last in both directions; ties are latest first
+export function sortHistory(history, key = "purchasedAt", direction = "descending") {
+  const value = SORT_VALUES[key];
+  const sign = direction === "ascending" ? 1 : -1;
+  const missing = (v) => v === undefined || v === "";
+  const compare = (a, b) =>
+    typeof a === "number" ? a - b : String(a).localeCompare(String(b), undefined, { sensitivity: "base" });
+
+  return [...history].sort((first, second) => {
+    const a = value(first);
+    const b = value(second);
+    const order = missing(a) || missing(b) ? missing(a) - missing(b) : sign * compare(a, b);
+    return order || String(second.purchasedAt).localeCompare(String(first.purchasedAt));
+  });
+}

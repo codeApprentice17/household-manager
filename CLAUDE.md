@@ -1,3 +1,7 @@
+Before changing anything, read [DEVELOPMENT.md](DEVELOPMENT.md): how to design, build, check and release work here.
+
+@DEVELOPMENT.md
+
 # Development workflow
 
 For all development work:

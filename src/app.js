@@ -1,6 +1,6 @@
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { STORAGE_KEY, HISTORY_KEY, loadList, saveList, formatPrice, createButton, createEditForm } from "./common.js";
-import { cleanBarcode, findByBarcode, lookUpProduct, startScanner } from "./barcode.js";
+import { findByBarcode, lookUpProduct, wireScanner } from "./barcode.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
@@ -195,29 +195,12 @@ function render() {
   }
 }
 
-const scanButton = document.querySelector("#scan-barcode");
-const scanner = document.querySelector("#scanner");
-const video = document.querySelector("#scanner-video");
-const barcodeNumber = document.querySelector("#barcode-number");
 const barcodeStatus = document.querySelector("#barcode-status");
 
 // The barcode to save with the item being added
 let barcode = "";
-let stopCamera = () => {};
-// Bumped whenever a scan or lookup stops mattering, so that a late answer is ignored
-let scanTurn = 0;
 
-function closeScanner() {
-  scanTurn += 1;
-  stopCamera();
-  stopCamera = () => {};
-  scanner.hidden = true;
-  barcodeNumber.value = "";
-}
-
-async function useBarcode(code) {
-  closeScanner();
-  const turn = scanTurn;
+async function useBarcode(code, isCurrent) {
   // Nothing left over from an earlier scan or from typing
   form.reset();
   hideSuggestions();
@@ -236,12 +219,12 @@ async function useBarcode(code) {
   try {
     product = await lookUpProduct(code);
   } catch {
-    if (turn === scanTurn) {
+    if (isCurrent()) {
       barcodeStatus.textContent = "Could not reach the product database. Enter the details; the barcode will be remembered.";
     }
     return;
   }
-  if (turn !== scanTurn) {
+  if (!isCurrent()) {
     return;
   }
   if (!product) {
@@ -255,52 +238,18 @@ async function useBarcode(code) {
   barcodeStatus.textContent = "Found in Open Food Facts. Check the details and add the price and store.";
 }
 
-scanButton.addEventListener("click", async () => {
-  closeScanner();
-  const turn = scanTurn;
-  barcodeStatus.textContent = "";
-  scanner.hidden = false;
-  try {
-    const stop = await startScanner(video, useBarcode, () => {
-      barcodeStatus.textContent = "The scanner is not working. Type the number under the barcode instead.";
-    });
-    if (turn === scanTurn) {
-      stopCamera = stop;
-      barcodeStatus.textContent ||= "Looking for a barcode...";
-    } else {
-      stop();
-    }
-  } catch (error) {
-    if (turn === scanTurn) {
-      barcodeStatus.textContent =
-        error?.name === "NotAllowedError"
-          ? "Camera access was not allowed. Type the number under the barcode instead."
-          : "The camera is not available. Type the number under the barcode instead.";
-    }
-  }
-});
-
-function lookUpTyped() {
-  const code = cleanBarcode(barcodeNumber.value);
-  if (code) {
-    useBarcode(code);
-  } else {
-    barcodeStatus.textContent = "A barcode has 8 to 14 digits.";
-  }
-}
-
-document.querySelector("#barcode-lookup").addEventListener("click", lookUpTyped);
-barcodeNumber.addEventListener("keydown", (event) => {
-  // Enter would otherwise add the item
-  if (event.key === "Enter") {
-    event.preventDefault();
-    lookUpTyped();
-  }
-});
-document.querySelector("#scanner-close").addEventListener("click", closeScanner);
-// The camera should not stay on behind another app
-document.addEventListener("visibilitychange", () => document.hidden && closeScanner());
-window.addEventListener("pagehide", closeScanner);
+const scanner = wireScanner(
+  {
+    button: document.querySelector("#scan-barcode"),
+    panel: document.querySelector("#scanner"),
+    video: document.querySelector("#scanner-video"),
+    number: document.querySelector("#barcode-number"),
+    lookup: document.querySelector("#barcode-lookup"),
+    close: document.querySelector("#scanner-close"),
+    status: barcodeStatus
+  },
+  useBarcode
+);
 
 // The page shows just the list until the user asks to add an item
 function openForm() {
@@ -312,7 +261,7 @@ function openForm() {
 
 // Closing discards whatever was typed
 function closeForm() {
-  closeScanner();
+  scanner.close();
   barcode = "";
   barcodeStatus.textContent = "";
   form.reset();

@@ -2,6 +2,7 @@
 import { createItem, localDay, VALID_STORES, CATEGORIES } from "./shopping-list.js";
 import { firebaseConfig } from "./firebase-config.js";
 import { recordChanges } from "./sync.js";
+import { findByBarcode, lookUpProduct, wireScanner, createScannerControls } from "./barcode.js";
 
 export const STORAGE_KEY = "shopping-list-items";
 export const HISTORY_KEY = "shopping-list-history";
@@ -94,7 +95,52 @@ export function createEditForm(entry, { onSave, onCancel }) {
   if (originalDate) {
     editForm.append(createField("Purchased", createInput("date", { required: true }), "purchasedAt", originalDate));
   }
-  editForm.append(save, createButton("Cancel", "Cancel editing", onCancel));
+  // Scanning replaces what the barcode says about the item; nothing is saved until Save
+  let scanned = "";
+  const { elements, wrapper } = createScannerControls();
+  const field = (name) => editForm.querySelector(`[name="${name}"]`);
+  const scanner = wireScanner(elements, async (code, isCurrent) => {
+    const { status } = elements;
+    scanned = code;
+
+    const previous = findByBarcode(loadList(HISTORY_KEY), code);
+    if (previous) {
+      field("name").value = previous.name;
+      field("brand").value = previous.brand ?? "";
+      field("category").value = previous.category ?? CATEGORIES[0];
+      // A purchase without a price or store says nothing about them
+      field("price").value = previous.price ?? field("price").value;
+      field("store").value = previous.store || field("store").value;
+      status.textContent = "Replaced with your last purchase of this barcode. Check, then Save.";
+      return;
+    }
+
+    status.textContent = "Looking up the product...";
+    let product;
+    try {
+      product = await lookUpProduct(code);
+    } catch {
+      if (isCurrent()) {
+        status.textContent = "Could not reach the product database. Save to remember this barcode for this item.";
+      }
+      return;
+    }
+    if (!isCurrent()) {
+      return;
+    }
+    if (!product) {
+      status.textContent = "Product not found. Save to remember this barcode for this item.";
+      return;
+    }
+    field("name").value = product.name;
+    field("brand").value = product.brand;
+    status.textContent = "Replaced the name and brand. Check the price and store, then Save.";
+  });
+
+  editForm.append(wrapper, save, createButton("Cancel", "Cancel editing", () => {
+    scanner.close();
+    onCancel();
+  }));
 
   editForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -111,10 +157,11 @@ export function createEditForm(entry, { onSave, onCancel }) {
           ? entry.purchasedAt
           : moveToDay(entry.purchasedAt, values.purchasedAt);
       }
-      // Not on the form, but still true of the item after editing
-      if (entry.barcode) {
-        details.barcode = entry.barcode;
+      // Not a field on the form: the one just scanned, or the one the item already had
+      if (scanned || entry.barcode) {
+        details.barcode = scanned || entry.barcode;
       }
+      scanner.close();
       onSave(details);
     } catch {
       editForm.querySelector("input").focus();

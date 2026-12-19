@@ -137,3 +137,51 @@ test("closing the form while scanning turns the camera off", async () => {
   click(app.document.querySelector("#cancel-item"));
   assert.equal(used.stopped, 1);
 });
+
+const milk = { id: "m", name: "Milk", completed: false, quantity: 3, store: "Costco", price: 4 };
+const stored = (app, key) => JSON.parse(app.window.localStorage.getItem(key))[0];
+
+async function editAndLookUp(storage, label = "Edit Milk", page = "list") {
+  const app = await loadApp({ page, storage });
+  click(findButton(app.document, label));
+  const form = app.document.querySelector(".edit-form");
+  click(form.querySelector(".scan-button"));
+  form.querySelector(".barcode-number").value = CODE;
+  click(form.querySelector(".barcode-lookup"));
+  await tick();
+  const save = () => form.dispatchEvent(new app.window.Event("submit", { cancelable: true }));
+  return { app, form, save };
+}
+
+test("scanning while editing replaces the name and brand, keeping quantity, price and store", async () => {
+  stubFetch(found);
+  const { app, save } = await editAndLookUp({ "shopping-list-items": JSON.stringify([milk]) });
+  assert.equal(stored(app, "shopping-list-items").name, "Milk");
+  save();
+
+  const item = stored(app, "shopping-list-items");
+  assert.deepEqual(
+    [item.name, item.brand, item.quantity, item.store, item.price, item.barcode],
+    ["Rice noodles", "Thai Kitchen", 3, "Costco", 4, CODE]
+  );
+});
+
+test("a barcode bought before also replaces the price and store", async () => {
+  const { app, save } = await editAndLookUp({
+    "shopping-list-items": JSON.stringify([milk]),
+    "shopping-list-history": JSON.stringify([bought])
+  });
+  save();
+
+  const item = stored(app, "shopping-list-items");
+  assert.deepEqual([item.name, item.quantity, item.store, item.price], ["Noodles", 3, "Aldi", 2.5]);
+});
+
+test("an unknown barcode is remembered on a history entry without changing its details", async () => {
+  stubFetch(() => ({ ok: false, status: 404 }));
+  const entry = { id: "h", name: "Tofu", quantity: 1, store: "", purchasedAt: "2026-02-03T12:00:00.000Z" };
+  const { app, save } = await editAndLookUp({ "shopping-list-history": JSON.stringify([entry]) }, "Edit Tofu in history", "history");
+  save();
+
+  assert.deepEqual(stored(app, "shopping-list-history"), { ...entry, barcode: CODE });
+});

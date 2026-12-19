@@ -86,6 +86,11 @@ export async function startScanner(video, onCode, onError) {
     if (done) {
       return;
     }
+    // The form holding the picture has gone
+    if (!video.isConnected) {
+      stop();
+      return;
+    }
     // Nothing to read until the first picture has arrived
     if (video.readyState >= 2) {
       try {
@@ -113,4 +118,108 @@ export async function startScanner(video, onCode, onError) {
   }
   look();
   return stop;
+}
+
+// Only one scanner is in use at a time
+let closeOpenScanner = () => {};
+
+// Wires up one set of scanner controls. onCode(code, isCurrent) is given each barcode, scanned or typed;
+// isCurrent() turns false once a later answer would no longer be wanted.
+export function wireScanner({ button, panel, video, number, lookup, close: closeButton, status }, onCode) {
+  let stopCamera = () => {};
+  let turn = 0;
+
+  function close() {
+    turn += 1;
+    stopCamera();
+    stopCamera = () => {};
+    panel.hidden = true;
+    number.value = "";
+  }
+
+  function use(code) {
+    close();
+    const asked = turn;
+    onCode(code, () => asked === turn);
+  }
+
+  button.addEventListener("click", async () => {
+    closeOpenScanner();
+    closeOpenScanner = close;
+    close();
+    const asked = turn;
+    status.textContent = "";
+    panel.hidden = false;
+    try {
+      const stop = await startScanner(video, use, () => {
+        status.textContent = "The scanner is not working. Type the number under the barcode instead.";
+      });
+      if (asked === turn) {
+        stopCamera = stop;
+        status.textContent ||= "Looking for a barcode...";
+      } else {
+        stop();
+      }
+    } catch (error) {
+      if (asked === turn) {
+        status.textContent =
+          error?.name === "NotAllowedError"
+            ? "Camera access was not allowed. Type the number under the barcode instead."
+            : "The camera is not available. Type the number under the barcode instead.";
+      }
+    }
+  });
+
+  function lookUpTyped() {
+    const code = cleanBarcode(number.value);
+    if (code) {
+      use(code);
+    } else {
+      status.textContent = "A barcode has 8 to 14 digits.";
+    }
+  }
+
+  lookup.addEventListener("click", lookUpTyped);
+  number.addEventListener("keydown", (event) => {
+    // Enter would otherwise submit the form around the scanner
+    if (event.key === "Enter") {
+      event.preventDefault();
+      lookUpTyped();
+    }
+  });
+  closeButton.addEventListener("click", close);
+  // The camera should not stay on behind another app
+  document.addEventListener("visibilitychange", () => document.hidden && close());
+  window.addEventListener("pagehide", close);
+
+  return { close };
+}
+
+// The same controls as the add item form has in index.html, built for an edit form
+export function createScannerControls() {
+  const element = (tag, properties = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), properties);
+    node.append(...children);
+    return node;
+  };
+  const button = element("button", { type: "button", className: "scan-button" }, "Scan barcode");
+  const video = element("video", { className: "scanner-video", muted: true, autoplay: true });
+  video.setAttribute("playsinline", "");
+  const number = element("input", { type: "text", className: "barcode-number", inputMode: "numeric", autocomplete: "off", placeholder: "Or type the number" });
+  number.setAttribute("aria-label", "Barcode number");
+  const lookup = element("button", { type: "button", className: "barcode-lookup" }, "Look up");
+  const close = element("button", { type: "button", className: "scanner-close" }, "Stop");
+  const panel = element(
+    "div",
+    { className: "scanner", hidden: true },
+    video,
+    element("p", { className: "hint" }, "Hold the barcode level and well lit, about 6 inches (15 cm) away."),
+    element("div", { className: "scanner-manual" }, number, lookup, close)
+  );
+  const status = element("p", { className: "barcode-status" });
+  status.setAttribute("role", "status");
+  return {
+    elements: { button, panel, video, number, lookup, close, status },
+    wrapper: element("div", { className: "edit-scanner" }, button, panel, status)
+  };
 }

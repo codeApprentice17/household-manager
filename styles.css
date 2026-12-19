@@ -934,15 +934,15 @@ body:not(.signed-out) #verify-panel {
   flex-basis: 100%;
 }
 
-#scan-barcode {
+.scan-button {
   margin-bottom: 0.5rem;
 }
 
-#scanner[hidden] {
+.scanner[hidden] {
   display: none;
 }
 
-#scanner-video {
+.scanner-video {
   display: block;
   width: 100%;
   max-height: 40vh;
@@ -958,7 +958,7 @@ body:not(.signed-out) #verify-panel {
   margin-top: 0.5rem;
 }
 
-#barcode-number {
+.barcode-number {
   flex: 1;
   min-width: 0;
   padding: 0.6rem;
@@ -966,17 +966,21 @@ body:not(.signed-out) #verify-panel {
   font-size: 16px;
 }
 
-#scanner .hint {
+.scanner .hint {
   margin: 0.25rem 0 0;
   color: #555;
   font-size: 0.9em;
 }
 
-#barcode-status {
+.barcode-status {
   margin: 0 0 0.5rem;
   color: #555;
 }
 
-#barcode-status:empty {
+.barcode-status:empty {
   display: none;
+}
+
+.edit-scanner {
+  width: 100%;
 }

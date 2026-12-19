@@ -1,0 +1,116 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import path from "node:path";
+import { JSDOM } from "jsdom";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const HTML = readFileSync(path.join(ROOT, "index.html"), "utf8");
+const APP_URL = pathToFileURL(path.join(ROOT, "src", "app.js")).href;
+
+export const STORAGE_KEY = "shopping-list-items";
+
+let loadCount = 0;
+
+/**
+ * Loads index.html into a fresh jsdom window and runs src/app.js against it.
+ * `storage` is a plain object of localStorage contents to carry over, which
+ * lets a test simulate a page reload.
+ */
+export async function loadApp({ storage = {}, confirmResult = true } = {}) {
+  const dom = new JSDOM(HTML, { url: "http://localhost/", pretendToBeVisual: true });
+  const { window } = dom;
+
+  for (const [key, value] of Object.entries(storage)) {
+    window.localStorage.setItem(key, value);
+  }
+
+  const confirmCalls = [];
+  const confirmStub = (message) => {
+    confirmCalls.push(message);
+    return confirmResult;
+  };
+  window.confirm = confirmStub;
+
+  const globals = {
+    window,
+    document: window.document,
+    localStorage: window.localStorage,
+    HTMLElement: window.HTMLElement,
+    Event: window.Event,
+    MouseEvent: window.MouseEvent,
+    Node: window.Node,
+    confirm: confirmStub,
+    alert: () => {}
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  }
+
+  loadCount += 1;
+  await import(`${APP_URL}?load=${loadCount}`);
+
+  return {
+    window,
+    document: window.document,
+    confirmCalls,
+    snapshotStorage() {
+      const out = {};
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const key = window.localStorage.key(i);
+        out[key] = window.localStorage.getItem(key);
+      }
+      return out;
+    },
+    async reload() {
+      return loadApp({ storage: this.snapshotStorage(), confirmResult });
+    }
+  };
+}
+
+export function seedItems(items) {
+  return { [STORAGE_KEY]: JSON.stringify(items) };
+}
+
+export function makeItem(id, name, store = "Costco", extra = {}) {
+  return { id, name, completed: false, quantity: 1, store, ...extra };
+}
+
+function accessibleName(el) {
+  const label = el.getAttribute("aria-label");
+  if (label) return label.trim();
+  const labelledBy = el.getAttribute("aria-labelledby");
+  if (labelledBy) {
+    return labelledBy
+      .split(/\s+/)
+      .map((id) => el.ownerDocument.getElementById(id)?.textContent ?? "")
+      .join(" ")
+      .trim();
+  }
+  return (el.textContent ?? "").replace(/\s+/g, " ").trim();
+}
+
+export function getButtons(document) {
+  return [...document.querySelectorAll("button, [role='button'], input[type='button']")];
+}
+
+export function findButton(document, name) {
+  return getButtons(document).find((b) => accessibleName(b) === name) ?? null;
+}
+
+export function itemNames(document) {
+  return [...document.querySelectorAll("#shopping-list .item-name")].map((el) =>
+    el.textContent.trim()
+  );
+}
+
+export function click(el) {
+  el.dispatchEvent(new el.ownerDocument.defaultView.MouseEvent("click", { bubbles: true, cancelable: true }));
+}
+
+export function addItemViaForm(document, name, quantity = "1", store = "Costco") {
+  document.querySelector("#item-input").value = name;
+  document.querySelector("#item-quantity").value = quantity;
+  document.querySelector("#item-store").value = store;
+  const form = document.querySelector("#item-form");
+  form.dispatchEvent(new form.ownerDocument.defaultView.Event("submit", { bubbles: true, cancelable: true }));
+}

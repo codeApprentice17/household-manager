@@ -1,6 +1,7 @@
-import { createItem, toggleItem, VALID_STORES } from "./shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, VALID_STORES } from "./shopping-list.js";
 
 const STORAGE_KEY = "shopping-list-items";
+const HISTORY_KEY = "shopping-list-history";
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
 const quantityInput = document.querySelector("#item-quantity");
@@ -9,17 +10,21 @@ const priceInput = document.querySelector("#item-price");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
 const deleteAllButton = document.querySelector("#delete-all");
+const purchaseButton = document.querySelector("#purchase-completed");
+const historyList = document.querySelector("#history-list");
+const historyEmptyMessage = document.querySelector("#history-empty-message");
 
-function loadItems() {
+function loadList(key) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(saved) ? saved : [];
   } catch {
     return [];
   }
 }
 
-let items = loadItems();
+let items = loadList(STORAGE_KEY);
+let history = loadList(HISTORY_KEY);
 
 function saveItems() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
@@ -32,6 +37,37 @@ function createPriceElement(price) {
   return element;
 }
 
+function renderHistory() {
+  historyList.replaceChildren();
+  historyEmptyMessage.hidden = history.length > 0;
+
+  for (const entry of history) {
+    const row = document.createElement("li");
+
+    const name = document.createElement("span");
+    name.classList.add("item-name");
+    name.textContent = entry.name;
+
+    const details = document.createElement("span");
+    details.classList.add("history-details");
+    details.textContent = [
+      `Qty: ${entry.quantity ?? 1}`,
+      entry.store || "No store",
+      typeof entry.price === "number" ? `$${entry.price.toFixed(2)}` : "No price"
+    ].join(" · ");
+
+    const date = document.createElement("time");
+    date.dateTime = entry.purchasedAt;
+    date.textContent = new Date(entry.purchasedAt).toLocaleString(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short"
+    });
+
+    row.append(name, details, date);
+    historyList.append(row);
+  }
+}
+
 function render() {
   list.replaceChildren();
   emptyMessage.hidden = items.length > 0;
@@ -40,6 +76,8 @@ function render() {
   if (deleteAllButton) {
     deleteAllButton.disabled = items.length === 0;
   }
+
+  purchaseButton.disabled = !items.some((item) => item.completed);
 
   // Group items by store
   const itemsByStore = new Map();
@@ -209,4 +247,14 @@ if (deleteAllButton) {
   });
 }
 
+purchaseButton.addEventListener("click", () => {
+  ({ items, history } = purchaseCompleted(items, history));
+  // Save history first so a failed write cannot lose purchased items
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  saveItems();
+  render();
+  renderHistory();
+});
+
 render();
+renderHistory();

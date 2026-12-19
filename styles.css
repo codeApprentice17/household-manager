@@ -69,7 +69,12 @@ button {
   margin-bottom: 1rem;
 }
 
-#delete-all:disabled {
+#purchase-completed {
+  margin-left: 0.5rem;
+}
+
+#delete-all:disabled,
+#purchase-completed:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -141,6 +146,31 @@ button {
   content: ")";
 }
 
-#empty-message {
+#history-list {
+  padding: 0;
+  list-style: none;
+}
+
+#history-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.6rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid #eee;
+}
+
+#history-list .item-name {
+  flex: 1;
+}
+
+#history-list .history-details,
+#history-list time {
+  color: #555;
+  font-size: 0.9em;
+}
+
+#empty-message,
+#history-empty-message {
   color: #666;
 }

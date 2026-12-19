@@ -35,3 +35,15 @@ export function toggleItem(items, id) {
     item.id === id ? { ...item, completed: !item.completed } : item
   );
 }
+
+// Moves completed items off the list and onto the front of the purchase history
+export function purchaseCompleted(items, history, purchasedAt = new Date().toISOString()) {
+  const purchased = items
+    .filter((item) => item.completed)
+    .map(({ completed, ...details }) => ({ ...details, purchasedAt }));
+
+  return {
+    items: items.filter((item) => !item.completed),
+    history: [...purchased, ...history]
+  };
+}

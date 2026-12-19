@@ -32,6 +32,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm test
 
   # A temporary test link for what is on develop. Only the site goes up: the security rules are shared

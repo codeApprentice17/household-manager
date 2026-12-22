@@ -43,27 +43,29 @@
       <p id="recurring-status" role="status"></p>
       <ul id="recurring-list" class="money-list" aria-label="Recurring purchases"></ul>
       <p id="recurring-empty-message">No recurring purchases yet.</p>
-      <h2>Income</h2>
-      <button id="show-paid-form" type="button" aria-controls="paid-form">+ Add repeating income</button>
-      <form id="paid-form" class="money-form" aria-label="Repeating income" novalidate hidden>
-        <label>Source <input id="paid-source" autocomplete="off"></label>
-        <label>Amount ($) <input id="paid-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Type <select id="paid-type"></select></label>
-        <div class="recurring-every">
-          <label>Every <input id="paid-every" type="number" min="1" step="1"></label>
-          <label>Period <select id="paid-unit"></select></label>
-        </div>
-        <label>Next pay date <input id="paid-start" type="date"></label>
-        <p class="hint">A date today or earlier adds each payment since then to your income.</p>
-        <div class="recurring-every">
-          <button type="submit">Add</button>
-          <button id="cancel-paid" type="button">Cancel</button>
-        </div>
-        <p id="paid-message" role="alert"></p>
-      </form>
-      <p id="paid-status" role="status"></p>
-      <ul id="paid-list" class="money-list" aria-label="Repeating income"></ul>
-      <p id="paid-empty-message">No repeating income yet.</p>
+      <div data-extension="budget">
+        <h2>Income</h2>
+        <button id="show-paid-form" type="button" aria-controls="paid-form">+ Add repeating income</button>
+        <form id="paid-form" class="money-form" aria-label="Repeating income" novalidate hidden>
+          <label>Source <input id="paid-source" autocomplete="off"></label>
+          <label>Amount ($) <input id="paid-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Type <select id="paid-type"></select></label>
+          <div class="recurring-every">
+            <label>Every <input id="paid-every" type="number" min="1" step="1"></label>
+            <label>Period <select id="paid-unit"></select></label>
+          </div>
+          <label>Next pay date <input id="paid-start" type="date"></label>
+          <p class="hint">A date today or earlier adds each payment since then to your income.</p>
+          <div class="recurring-every">
+            <button type="submit">Add</button>
+            <button id="cancel-paid" type="button">Cancel</button>
+          </div>
+          <p id="paid-message" role="alert"></p>
+        </form>
+        <p id="paid-status" role="status"></p>
+        <ul id="paid-list" class="money-list" aria-label="Repeating income"></ul>
+        <p id="paid-empty-message">No repeating income yet.</p>
+      </div>
     </main>
     <nav class="tab-bar" aria-label="Main" data-current="cashflow.html"></nav>
   </body>

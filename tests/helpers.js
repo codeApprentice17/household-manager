@@ -12,13 +12,19 @@ const PAGES = {
   pantry: { html: "pantry.html", script: "pages/pantry-page.js" },
   recipes: { html: "recipes.html", script: "pages/recipes-page.js" },
   mealplan: { html: "mealplan.html", script: "pages/mealplan-page.js" },
-  account: { html: "account.html" },
+  account: { html: "account.html", script: "pages/account-page.js" },
   shared: { html: "shared.html", script: "pages/shared-page.js" },
   history: { html: "history.html", script: "pages/history-page.js" },
   spending: { html: "spending.html", script: "pages/spending-page.js" }
 };
 
 export const STORAGE_KEY = "shopping-list-items";
+export const SETTINGS_KEY = "shopping-list-settings";
+
+// What a person who has turned every extension on has saved. Pages load this way unless a test says otherwise.
+export const ALL_EXTENSIONS = {
+  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["recipes", "mealplan", "budget"] }])
+};
 
 let loadCount = 0;
 
@@ -28,8 +34,12 @@ let loadCount = 0;
  * `storage` is a plain object of localStorage contents to carry over, which
  * lets a test simulate a page reload or moving to another page.
  */
-export async function loadApp({ page = "list", storage = {}, confirmResult = true } = {}) {
+export async function loadApp({ page = "list", storage = {}, confirmResult = true, extensions = "all" } = {}) {
   const { html, script } = PAGES[page];
+  // "infer" leaves the choice unsaved, as for an account that has never opened the Features panel
+  if (extensions === "all" && !(SETTINGS_KEY in storage)) {
+    storage = { ...ALL_EXTENSIONS, ...storage };
+  }
   const dom = new JSDOM(readFileSync(path.join(ROOT, html), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
   const { window } = dom;
 
@@ -82,7 +92,7 @@ export async function loadApp({ page = "list", storage = {}, confirmResult = tru
       return this.open(page);
     },
     async open(otherPage) {
-      return loadApp({ page: otherPage, storage: this.snapshotStorage(), confirmResult });
+      return loadApp({ page: otherPage, storage: this.snapshotStorage(), confirmResult, extensions });
     }
   };
 }

@@ -1,5 +1,5 @@
 // What someone sees on opening a shared recipe. No account is needed, and nothing is saved here.
-import { textElement } from "../ui/dom.js";
+import { createButton, createInput, textElement } from "../ui/dom.js";
 import { formatIngredient, nutritionLines, summary, webAddress } from "../data/recipes.js";
 import { decodeRecipe } from "../data/share.js";
 
@@ -9,6 +9,26 @@ function list(tag, entries) {
   const node = document.createElement(tag);
   node.append(...entries.map((entry) => textElement("li", entry)));
   return node;
+}
+
+// The installed app cannot be opened from here, so the link is carried over by hand
+function copyParts() {
+  const button = createButton("Copy link", "Copy link", async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      note.textContent = "Link copied.";
+    } catch {
+      const field = createInput("text", { value: window.location.href, readOnly: true });
+      field.setAttribute("aria-label", "Link to this recipe");
+      note.replaceChildren("Copy this link: ", field);
+      field.select();
+    }
+  });
+  button.className = "copy-shared";
+  const note = textElement("p", "", "hint");
+  note.setAttribute("role", "status");
+  const hint = textElement("p", "Already use the app from your home screen? Copy the link, open the app, then go to Recipes and choose Add from a link.", "hint");
+  return [hint, button, note];
 }
 
 async function render() {
@@ -48,7 +68,7 @@ async function render() {
   }
   const save = textElement("a", "Save to my recipes", "save-shared");
   save.href = `recipes.html#save=${code}`;
-  parts.push(save, textElement("p", "Saving needs a free account for this app.", "hint"));
+  parts.push(save, textElement("p", "Saving needs a free account for this app.", "hint"), ...copyParts());
   view.replaceChildren(...parts);
   document.title = recipe.name;
 }

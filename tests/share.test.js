@@ -76,3 +76,35 @@ test("Share gives a link to the open recipe", async () => {
   assert.match(link, /^http:\/\/localhost\/shared\.html#/);
   assert.equal((await decodeRecipe(link.split("#")[1])).name, "Crêpes 🥞");
 });
+
+test("a pasted link offers the recipe inside the app", async () => {
+  const app = await loadApp({ page: "recipes" });
+  const paste = async (value) => {
+    click(findButton(app.document, "Add from a link"));
+    app.document.querySelector("#link-address").value = value;
+    app.document.querySelector("#link-form").dispatchEvent(new app.window.Event("submit", { cancelable: true }));
+    await settle();
+  };
+
+  await paste("https://example.test/shared.html#nonsense");
+  assert.match(app.document.querySelector("#link-message").textContent, /not a shared recipe link/);
+
+  await paste(`Crêpes https://example.test/shared.html#${await encodeRecipe(recipe)}`);
+  assert.equal(app.document.querySelector("#link-form").hidden, true);
+  click(findButton(app.document, "Save to my recipes"));
+  assert.equal(saved(app)[0].name, "Crêpes 🥞");
+});
+
+test("the shared page copies its link, to paste into the installed app", async () => {
+  const app = await open("shared", await encodeRecipe(recipe));
+  const copied = [];
+  const before = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", { value: { clipboard: { writeText: async (text) => copied.push(text) } }, configurable: true });
+  try {
+    click(findButton(app.document, "Copy link"));
+    await settle();
+    assert.deepEqual(copied, [app.window.location.href]);
+  } finally {
+    Object.defineProperty(globalThis, "navigator", { value: before, configurable: true });
+  }
+});

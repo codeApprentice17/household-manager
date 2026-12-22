@@ -4,6 +4,7 @@ import {
   STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, MEALPLAN_KEY, SETTINGS_KEY,
   OUTBOX_KEY, OWNER_KEY, PERSONAL_OWNER_KEY
 } from "../data/keys.js";
+import { firebaseConfig } from "./firebase-config.js";
 
 // Each synced list, and the name of its collection in the cloud
 export const LISTS = {
@@ -28,6 +29,13 @@ const PERSONAL_NAMES = new Set(Object.values(PERSONAL_LISTS));
 
 // Whether a collection is the person's own, from the name in an outbox path such as "settings/extensions"
 export const isPersonal = (name) => PERSONAL_NAMES.has(name);
+
+// Whether every list has been read from the cloud since signing in. Without a cloud there is nothing to wait for.
+let synced = false;
+export const isSynced = () => !firebaseConfig || synced;
+export const setSynced = (value) => {
+  synced = value;
+};
 
 // Set by cloud.js to send changes as soon as they are made
 let notify = () => {};

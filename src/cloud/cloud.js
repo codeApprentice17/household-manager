@@ -2,7 +2,7 @@
 import { OWNER_KEY, ACCOUNT_KEY, NAME_KEY } from "../data/keys.js";
 import { element } from "../ui/dom.js";
 import {
-  LISTS, PERSONAL_LISTS, isPersonal, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, claimPersonal, forgetLocalData
+  LISTS, PERSONAL_LISTS, isPersonal, setSynced, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, claimPersonal, forgetLocalData
 } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
@@ -250,6 +250,7 @@ export function startCloud(backend) {
     stopWatching.forEach((stop) => stop());
     stopWatching = [];
     userId = null;
+    setSynced(false);
   }
 
   // Shows and syncs the lists of one account: the person's own, or their household's
@@ -271,12 +272,22 @@ export function startCloud(backend) {
     // Charges are worked out only from the server's latest copy, so that a device left behind
     // cannot bring back a deleted subscription
     const waiting = new Set(Object.keys(LISTS));
+    // Everything has been read once the household's lists and the person's own have each arrived
+    const arrived = new Set();
+    const total = Object.keys(LISTS).length + Object.keys(PERSONAL_LISTS).length;
+    const arrive = (key) => {
+      arrived.add(key);
+      if (arrived.size === total) {
+        setSynced(true);
+      }
+    };
     stopWatching = Object.entries(LISTS).map(([key, name]) =>
       backend.watch(
         space,
         name,
         (entries) => {
           applyRemote(key, entries);
+          arrive(key);
           waiting.delete(key);
           if (waiting.size === 0) {
             addDueCharges();
@@ -296,6 +307,7 @@ export function startCloud(backend) {
         name,
         (entries) => {
           applyRemote(key, entries);
+          arrive(key);
           window.dispatchEvent(new window.Event("storage"));
         },
         () => {}

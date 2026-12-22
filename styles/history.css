@@ -24,7 +24,8 @@
   border-radius: 0.25rem;
 }
 
-#history-filters fieldset label {
+#history-filters fieldset label,
+#history-filters .check-line {
   flex-direction: row;
   align-items: center;
   gap: 0.3rem;

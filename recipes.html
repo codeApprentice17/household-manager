@@ -30,6 +30,16 @@
       </aside>
       <div id="recipe-overview">
         <button id="show-recipe-form" type="button" aria-controls="recipe-form">+ Add recipe</button>
+        <button id="show-link-form" type="button" aria-controls="link-form">Add from a link</button>
+        <form id="link-form" aria-label="Add from a link" novalidate hidden>
+          <label for="link-address">Shared recipe link</label>
+          <input id="link-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
+          <div class="recurring-every">
+            <button type="submit">Open link</button>
+            <button id="link-cancel" type="button">Cancel</button>
+          </div>
+          <p id="link-message" role="status"></p>
+        </form>
         <input id="recipe-search" type="search" placeholder="Search by name or ingredient" aria-label="Search recipes" hidden>
         <ul id="recipe-list" aria-label="Recipes"></ul>
         <p id="recipe-empty-message">No recipes yet.</p>

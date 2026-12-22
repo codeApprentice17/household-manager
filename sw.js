@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v29";
+const CACHE = "shopping-list-v30";
 const FILES = [
   "./",
   "index.html",

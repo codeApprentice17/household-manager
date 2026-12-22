@@ -1,6 +1,6 @@
-// Arriving from a shared link: offer to keep a copy. Waits for a click, which comes after any sign-in.
+// Arriving from a shared link, or pasting one: offer to keep a copy. Waits for a click, which comes after any sign-in.
 import { RECIPES_KEY } from "../../data/keys.js";
-import { decodeRecipe } from "../../data/share.js";
+import { decodeRecipe, linkedCode } from "../../data/share.js";
 import { loadList, saveList } from "../../data/storage.js";
 
 export function setUpSharedOffer({ onSaved }) {
@@ -15,16 +15,46 @@ export function setUpSharedOffer({ onSaved }) {
     window.history.replaceState(null, "", window.location.pathname);
   }
 
-  async function readOffer() {
-    const code = window.location.hash.match(/^#save=(.+)$/)?.[1];
-    if (!code) {
-      return;
-    }
+  async function offerRecipe(code) {
     offered = await decodeRecipe(code);
     offerText.textContent = offered ? `Someone shared "${offered.name}" with you.` : "That shared link does not hold a recipe.";
     offerSave.hidden = !offered;
     offer.hidden = false;
   }
+
+  function readOffer() {
+    const code = window.location.hash.match(/^#save=(.+)$/)?.[1];
+    if (code) {
+      offerRecipe(code);
+    }
+  }
+
+  // A link opened from a message goes to the browser, not to the installed app, so it can be pasted here
+  const start = document.querySelector("#show-link-form");
+  const form = document.querySelector("#link-form");
+  const address = document.querySelector("#link-address");
+  const message = document.querySelector("#link-message");
+  const showForm = (shown) => {
+    form.hidden = !shown;
+    start.hidden = shown;
+  };
+  start.addEventListener("click", () => {
+    address.value = message.textContent = "";
+    showForm(true);
+    address.focus();
+  });
+  document.querySelector("#link-cancel").addEventListener("click", () => showForm(false));
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const code = linkedCode(address.value);
+    if (!(code && (await decodeRecipe(code)))) {
+      message.textContent = "That is not a shared recipe link. Copy the whole link and paste it here.";
+      return;
+    }
+    showForm(false);
+    await offerRecipe(code);
+    offer.scrollIntoView?.({ block: "nearest" });
+  });
 
   const sameRecipe = (a, b) => JSON.stringify([a.name, a.ingredients, a.steps]) === JSON.stringify([b.name, b.ingredients, b.steps]);
 

@@ -35,6 +35,7 @@ const FILES = [
   "src/cloud/firebase-config.js",
   "src/cloud/household.js",
   "src/cloud/sync.js",
+  "src/cloud/token.js",
   "src/data/budgets.js",
   "src/data/cashflow.js",
   "src/data/export.js",

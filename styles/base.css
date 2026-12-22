@@ -129,3 +129,12 @@ button {
 body {
   padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
 }
+
+/* How to add the app to a phone's home screen */
+.install { max-width: 48rem; margin: 0.75rem auto; padding: 0.75rem 1rem; background: #fff; border: 2px solid var(--accent); border-radius: 0.5rem; }
+.install h2 { margin: 0; font-size: 1.05rem; }
+.install p { margin: 0.5rem 0; }
+@media (max-width: 50rem) { .install { margin-inline: 1rem; } }
+.install .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.install button { min-height: 2.75rem; padding: 0.5rem 0.75rem; font: inherit; }
+.install .primary { background: var(--accent); border: 1px solid var(--accent); color: #fff; }

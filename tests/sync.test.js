@@ -463,3 +463,19 @@ test("choosing a household starts the reading again", async () => {
   assert.equal(sync.isSynced(), false);
   sync.setSynced(false);
 });
+
+test("pantry details become foods once, after everything has been read", async () => {
+  const pantry = [{ id: "item-oats", name: "Oats", servingSize: "40 g", nutrition: { calories: "152" } }];
+  const { backend, watchers, sync, list } = await setUp({ "shopping-list-pantry": pantry });
+  backend.setUser(verified);
+  await tick();
+  const names = Object.keys(watchers);
+  for (const name of names.filter((other) => other !== "settings")) {
+    watchers[name](name === "pantry" ? pantry : []);
+  }
+  assert.deepEqual(list("shopping-list-foods"), [], "nothing is made while a list is still unread");
+  watchers.settings([]);
+  assert.equal(list("shopping-list-foods").length, 1);
+  assert.equal(list("shopping-list-foodlinks")[0].foodId, "pantry-item-oats");
+  sync.setSynced(false);
+});

@@ -7,6 +7,7 @@ import {
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
 import { addDueCharges, addDueIncome } from "../data/recurring.js";
+import { migratePantryFoods } from "../data/food-migration.js";
 
 // The signed-in person's display name, kept for the pages to mark what they add
 function rememberName(name) {
@@ -279,6 +280,8 @@ export function startCloud(backend) {
       arrived.add(key);
       if (arrived.size === total) {
         setSynced(true);
+        // Only once everything has been read, so that foods made on another device are not made twice
+        migratePantryFoods();
       }
     };
     stopWatching = Object.entries(LISTS).map(([key, name]) =>

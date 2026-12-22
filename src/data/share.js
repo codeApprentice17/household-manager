@@ -68,6 +68,9 @@ export async function encodeRecipe(recipe) {
   return btoa(String.fromCharCode(...packed)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
+// The recipe's code in something pasted: a whole link, perhaps with words around it
+export const linkedCode = (pasted) => /(?:shared\.html#|#save=)([\w-]+)/.exec(pasted)?.[1] ?? null;
+
 export async function decodeRecipe(code) {
   if (!code || code.length > MAX_LINK) {
     return null;

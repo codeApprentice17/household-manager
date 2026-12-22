@@ -224,6 +224,39 @@
   overflow-wrap: anywhere;
 }
 
+#show-link-form,
+.copy-shared {
+  width: 100%;
+  min-height: 2.75rem;
+}
+
+#show-link-form {
+  margin-top: 0.5rem;
+}
+
+#link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+#link-form input,
+#shared-recipe input {
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+}
+
+#link-form button {
+  min-height: 2.75rem;
+}
+
+#link-message:empty {
+  display: none;
+}
+
 .save-shared {
   display: flex;
   align-items: center;

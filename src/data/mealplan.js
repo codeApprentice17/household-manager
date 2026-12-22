@@ -1,8 +1,9 @@
 // What is planned to be eaten on each day. A meal is either a saved recipe or a few words such as
 // "Leftovers". A recipe's name is saved with the meal, so it still reads if the recipe is deleted.
 import { dayToDate } from "./format.js";
-import { localDay, itemsToBuy } from "./shopping-list.js";
-import { checkPantry, shoppingName } from "./recipes.js";
+import { localDay } from "./shopping-list.js";
+import { checkPantry } from "./recipes.js";
+import { availability, needsFromAvailability } from "./availability.js";
 
 // The seven days, Monday first, of the week that is "offset" weeks from today's
 export function weekDays(today, offset = 0) {
@@ -25,27 +26,21 @@ export function createMeal(date, { recipe, text = "" }, id = crypto.randomUUID()
   return { id, date, name: recipe.name, recipeId: recipe.id };
 }
 
-// What the recipes planned on these days need that the pantry does not have: each name once, with the
-// recipes wanting it and whether it is already on the shopping list
-export function shoppingNeeds(meals, days, recipes, pantryNames, list) {
+// What the recipes planned on these days need, compared with what is in the house. A recipe planned twice
+// needs twice as much. `context` is { links, foods, pantry } for ingredients linked to foods; without it every
+// ingredient is judged by its name alone.
+export function plannedAvailability(meals, days, recipes, context = {}) {
   const wanted = new Set(days);
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
-  const needs = new Map();
-  for (const meal of meals.filter((meal) => wanted.has(meal.date))) {
-    const recipe = byId.get(meal.recipeId);
-    if (!recipe) {
-      continue;
-    }
-    for (const { name, found } of checkPantry(recipe.ingredients ?? [], pantryNames)) {
-      if (found) {
-        continue;
-      }
-      const shown = shoppingName(name);
-      const key = shown.toLowerCase();
-      const need = needs.get(key) ?? { name: shown, recipes: new Set(), listed: itemsToBuy([shown], list, []).length === 0 };
-      need.recipes.add(recipe.name);
-      needs.set(key, need);
-    }
-  }
-  return [...needs.values()].map((need) => ({ ...need, recipes: [...need.recipes] })).sort((a, b) => a.name.localeCompare(b.name));
+  const entries = meals
+    .filter((meal) => wanted.has(meal.date) && byId.has(meal.recipeId))
+    .map((meal) => ({ recipe: byId.get(meal.recipeId), times: 1 }));
+  return availability(entries, { links: [], foods: [], pantry: [], ...context });
+}
+
+// What to buy for the planned recipes: each name once, with how many, the recipes wanting it, and whether it is
+// already on the shopping list
+export function shoppingNeeds(meals, days, recipes, pantryNames, list, context) {
+  const found = (name) => checkPantry([{ name }], pantryNames)[0].found;
+  return needsFromAvailability(plannedAvailability(meals, days, recipes, context), found, list);
 }

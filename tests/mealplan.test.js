@@ -32,8 +32,8 @@ test("each missing ingredient is asked for once, naming the recipes that want it
   ];
   const list = [{ id: "x", name: "lettuce", completed: false }];
   assert.deepEqual(shoppingNeeds(meals, weekDays("2026-03-02"), RECIPES, ["Salt"], list), [
-    { name: "Lettuce", recipes: ["Salad"], listed: true },
-    { name: "Onion", recipes: ["Soup", "Salad"], listed: false }
+    { name: "Lettuce", quantity: 1, detail: "", recipes: ["Salad"], listed: true },
+    { name: "Onion", quantity: 1, detail: "", recipes: ["Soup", "Salad"], listed: false }
   ]);
 });
 

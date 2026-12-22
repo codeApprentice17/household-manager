@@ -302,3 +302,8 @@
   box-sizing: border-box;
   width: 100%;
 }
+
+/* Could not be measured: neither found nor missing */
+.unsure {
+  color: var(--muted);
+}

@@ -1,7 +1,9 @@
 // Sign-in gate and syncing, for whatever backend it is given
 import { OWNER_KEY, ACCOUNT_KEY, NAME_KEY } from "../data/keys.js";
 import { element } from "../ui/dom.js";
-import { LISTS, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
+import {
+  LISTS, PERSONAL_LISTS, isPersonal, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, claimPersonal, forgetLocalData
+} from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
 import { addDueCharges, addDueIncome } from "../data/recurring.js";
@@ -211,10 +213,15 @@ export function startCloud(backend) {
       if (sending.has(attempt)) {
         continue;
       }
-      sending.add(attempt);
       const [name, id] = path.split("/");
+      // The person's own lists go to their own space, even while a household's is the one on show
+      const space = isPersonal(name) ? account?.uid : userId;
+      if (!space) {
+        continue;
+      }
+      sending.add(attempt);
       backend
-        .write(userId, name, id, entry)
+        .write(space, name, id, entry)
         .then(() => confirmChange(path, entry))
         // It stays in the outbox and is tried again the next time
         .catch((error) => console.warn("Could not save to the cloud:", error))
@@ -253,6 +260,7 @@ export function startCloud(backend) {
     stopSyncing();
     userId = space;
     claimDevice(space);
+    claimPersonal(account.uid);
     localStorage.setItem(ACCOUNT_KEY, account.uid);
     showGate(false);
     signOut.hidden = false;
@@ -281,6 +289,18 @@ export function startCloud(backend) {
         () => space !== account?.uid && lookUp()
       )
     );
+    // The person's own lists are always read from their own space
+    stopWatching.push(...Object.entries(PERSONAL_LISTS).map(([key, name]) =>
+      backend.watch(
+        account.uid,
+        name,
+        (entries) => {
+          applyRemote(key, entries);
+          window.dispatchEvent(new window.Event("storage"));
+        },
+        () => {}
+      )
+    ));
   }
 
   async function lookUp() {
@@ -332,7 +352,10 @@ export function startCloud(backend) {
   });
   const profile = createProfilePanel(backend, (name) => rememberName(name));
   // Only the Account page has somewhere to put these
-  document.querySelector("#account")?.append(profile.panel, household.panel, signOut);
+  // The panels the pages add themselves (such as the features) stay between the household and Sign out
+  const accountSlot = document.querySelector("#account");
+  accountSlot?.prepend(profile.panel, household.panel);
+  accountSlot?.append(signOut);
 
   // An invitation shows on the Account tab, whichever page is open
   function announce(invitations) {

@@ -2,6 +2,7 @@
 
 /* Sign-in: the app stays out of sight until someone is signed in */
 body.signed-out > main,
+body.signed-out .extension-off,
 body.signed-out .sidebar,
 body.signed-out .tab-bar,
 body:not(.signed-out) #login-form {
@@ -122,4 +123,40 @@ body:not(.signed-out) #verify-panel {
 #profile-panel form p {
   margin: 0;
   color: var(--muted);
+}
+
+/* The Features panel: one switch for each extension */
+#features-panel {
+  overflow-wrap: anywhere;
+}
+
+.features-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features-list label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: bold;
+}
+
+.features-list input {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.features-list small {
+  display: block;
+  color: var(--muted);
+}
+
+#features-message {
+  min-height: 1.5rem;
 }

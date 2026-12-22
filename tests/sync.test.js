@@ -359,3 +359,76 @@ test("changing the password needs the current one and a matching new one", async
   assert.equal(await change("test-password", "another-test-password", "another-test-password"), "Password changed.");
   assert.deepEqual(backend.passwords, ["another-test-password"]);
 });
+
+const SETTINGS = "shopping-list-settings";
+const choice = { id: "extensions", enabled: ["budget"] };
+
+test("settings go to the person's own space, even in a household", async () => {
+  const { backend, server, watchers, sync, list } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(backend.watched.items, "owner-9");
+  assert.equal(backend.watched.settings, "user-1");
+
+  sync.recordChanges(SETTINGS, [], [choice]);
+  sync.recordChanges(ITEMS, [], [milk]);
+  await tick();
+  assert.deepEqual([...server.keys()].sort(), ["owner-9/items/a", "user-1/settings/extensions"]);
+
+  watchers.settings([{ id: "extensions", enabled: ["recipes"] }]);
+  assert.deepEqual(list(SETTINGS), [{ id: "extensions", enabled: ["recipes"] }]);
+});
+
+test("settings chosen before the first sign-in go up to the account", async () => {
+  const { backend, server } = await setUp({ [SETTINGS]: [choice] });
+  backend.setUser(verified);
+  await tick();
+  assert.deepEqual([...server.keys()], ["user-1/settings/extensions"]);
+});
+
+test("joining or leaving a household keeps the person's own settings", async () => {
+  const { window, document, backend, watchers, list } = await setUp();
+  window.confirm = () => true;
+  backend.household.invitations = [invitation];
+  backend.setUser(verified);
+  await tick();
+  watchers.settings([choice]);
+  watchers.items([milk]);
+
+  await click(document, "Join owner@example.test's household");
+  assert.deepEqual(list(ITEMS), []);
+  assert.deepEqual(list(SETTINGS), [choice]);
+
+  await click(document, "Leave household");
+  assert.deepEqual(list(SETTINGS), [choice]);
+});
+
+test("another account on the same device does not get the first one's settings", async () => {
+  const { backend, server, list } = await setUp({ [SETTINGS]: [choice] });
+  localStorage.setItem("shopping-list-personal-owner", "someone-else");
+  backend.setUser(verified);
+  await tick();
+  assert.equal(server.size, 0);
+  assert.deepEqual(list(SETTINGS), []);
+});
+
+test("another member of the same household does not inherit the first one's settings", async () => {
+  const { backend, server, list } = await setUp({ [SETTINGS]: [choice] });
+  // Both belong to the household whose lists are already on the device
+  localStorage.setItem("shopping-list-owner", "owner-9");
+  localStorage.setItem("shopping-list-personal-owner", "someone-else");
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(server.size, 0);
+  assert.deepEqual(list(SETTINGS), []);
+});
+
+test("forgetting the device's data takes the settings with it", async () => {
+  const { window, sync, list } = await setUp({ [SETTINGS]: [choice] });
+  window.localStorage.setItem("shopping-list-personal-owner", "user-1");
+  sync.forgetLocalData();
+  assert.deepEqual(list(SETTINGS), []);
+  assert.equal(window.localStorage.getItem("shopping-list-personal-owner"), null);
+});

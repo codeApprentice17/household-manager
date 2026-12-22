@@ -10,9 +10,14 @@ export const BUDGETS_KEY = "shopping-list-budgets";
 export const INCOME_KEY = "shopping-list-income";
 export const MEALPLAN_KEY = "shopping-list-mealplan";
 
+// Lists that belong to the signed-in person, even inside a household: they always sync to the person's own space
+export const SETTINGS_KEY = "shopping-list-settings";
+
 // Kept on this device only, for syncing
 export const OUTBOX_KEY = "shopping-list-outbox";
 export const OWNER_KEY = "shopping-list-owner";
+// Whose personal lists this device holds. Apart from OWNER_KEY, which is whose household lists it holds.
+export const PERSONAL_OWNER_KEY = "shopping-list-personal-owner";
 // Which account last used this device
 export const ACCOUNT_KEY = "shopping-list-account";
 // The display name of whoever is signed in

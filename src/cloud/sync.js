@@ -1,7 +1,8 @@
 // Keeps the saved lists in step with the cloud. localStorage stays the working copy the pages read,
 // and every change also waits in an outbox until the server has confirmed it.
 import {
-  STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, MEALPLAN_KEY, OUTBOX_KEY, OWNER_KEY
+  STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, MEALPLAN_KEY, SETTINGS_KEY,
+  OUTBOX_KEY, OWNER_KEY, PERSONAL_OWNER_KEY
 } from "../data/keys.js";
 
 // Each synced list, and the name of its collection in the cloud
@@ -15,6 +16,18 @@ export const LISTS = {
   [INCOME_KEY]: "income",
   [MEALPLAN_KEY]: "mealplan"
 };
+
+// Lists that are the signed-in person's own. A household member's device sends the lists above to the
+// household's space, and these to their own.
+export const PERSONAL_LISTS = {
+  [SETTINGS_KEY]: "settings"
+};
+
+const NAMES = { ...LISTS, ...PERSONAL_LISTS };
+const PERSONAL_NAMES = new Set(Object.values(PERSONAL_LISTS));
+
+// Whether a collection is the person's own, from the name in an outbox path such as "settings/extensions"
+export const isPersonal = (name) => PERSONAL_NAMES.has(name);
 
 // Set by cloud.js to send changes as soon as they are made
 let notify = () => {};
@@ -33,7 +46,7 @@ export function pendingChanges() {
 
 // Notes what differs between two versions of a list. A null entry means "delete it".
 export function recordChanges(key, before, after) {
-  const name = LISTS[key];
+  const name = NAMES[key];
   const outbox = read(OUTBOX_KEY, {});
   const old = new Map(before.map((entry) => [entry.id, JSON.stringify(entry)]));
   for (const entry of after) {
@@ -67,7 +80,7 @@ export function applyRemote(key, entries) {
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
   for (const [path, entry] of pendingChanges()) {
     const [name, id] = path.split("/");
-    if (name !== LISTS[key]) {
+    if (name !== NAMES[key]) {
       continue;
     }
     if (entry) {
@@ -81,10 +94,22 @@ export function applyRemote(key, entries) {
   localStorage.setItem(key, JSON.stringify(list));
 }
 
+// Everything: on signing out
 export function forgetLocalData() {
-  for (const key of [...Object.keys(LISTS), OUTBOX_KEY, OWNER_KEY]) {
+  for (const key of [...Object.keys(LISTS), ...Object.keys(PERSONAL_LISTS), OUTBOX_KEY, OWNER_KEY, PERSONAL_OWNER_KEY]) {
     localStorage.removeItem(key);
   }
+}
+
+// Drops the waiting changes of either kind of list, keeping the other kind's
+function dropPending(personal) {
+  const outbox = read(OUTBOX_KEY, {});
+  for (const path of Object.keys(outbox)) {
+    if (isPersonal(path.split("/")[0]) === personal) {
+      delete outbox[path];
+    }
+  }
+  localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
 }
 
 // What was on the device before the first sign-in goes up to the account
@@ -94,11 +119,31 @@ export function claimDevice(userId) {
     return;
   }
   if (owner) {
-    forgetLocalData();
+    // Another space's lists go. The person's own settings stay: claimPersonal decides about those.
+    Object.keys(LISTS).forEach((key) => localStorage.removeItem(key));
+    dropPending(false);
+    localStorage.removeItem(OWNER_KEY);
   } else {
     for (const key of Object.keys(LISTS)) {
       recordChanges(key, [], read(key, []));
     }
   }
   localStorage.setItem(OWNER_KEY, userId);
+}
+
+// The same for the person's own lists, which follow the account and not the household
+export function claimPersonal(uid) {
+  const owner = localStorage.getItem(PERSONAL_OWNER_KEY);
+  if (owner === uid) {
+    return;
+  }
+  if (owner) {
+    Object.keys(PERSONAL_LISTS).forEach((key) => localStorage.removeItem(key));
+    dropPending(true);
+  } else {
+    for (const key of Object.keys(PERSONAL_LISTS)) {
+      recordChanges(key, [], read(key, []));
+    }
+  }
+  localStorage.setItem(PERSONAL_OWNER_KEY, uid);
 }

@@ -29,7 +29,7 @@
       <button id="meal-this-week" type="button" hidden>Back to this week</button>
       <button id="meal-shop" type="button" hidden>Add missing ingredients</button>
       <form id="meal-shop-form" aria-label="Missing ingredients" hidden>
-        <p class="hint">Not in your pantry. Untick anything you don't need.</p>
+        <p class="hint">Not in your pantry, or not enough of it. Untick anything you don't need.</p>
         <ul id="meal-needs"></ul>
         <div class="recurring-every">
           <button type="submit">Add to shopping list</button>
@@ -37,6 +37,10 @@
         </div>
       </form>
       <p id="meal-covered" class="hint"></p>
+      <details id="meal-unmeasured" hidden>
+        <summary></summary>
+        <ul></ul>
+      </details>
       <p id="meal-status" role="status"></p>
       <ul id="meal-days" aria-label="Meals by day"></ul>
     </main>

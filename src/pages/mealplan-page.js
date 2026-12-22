@@ -1,8 +1,10 @@
-import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, MEALPLAN_KEY } from "../data/keys.js";
+import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, MEALPLAN_KEY, FOODS_KEY, FOODLINKS_KEY } from "../data/keys.js";
 import { dayToDate, formatDay } from "../data/format.js";
-import { stockedNames } from "../data/pantry.js";
-import { weekDays, createMeal, shoppingNeeds } from "../data/mealplan.js";
-import { itemsToBuy, localDay } from "../data/shopping-list.js";
+import { pantryItems, stockedNames } from "../data/pantry.js";
+import { weekDays, createMeal, plannedAvailability } from "../data/mealplan.js";
+import { needsFromAvailability, itemsForNeeds, unmeasured } from "../data/availability.js";
+import { checkPantry } from "../data/recipes.js";
+import { localDay } from "../data/shopping-list.js";
 import { loadList, saveList, signed } from "../data/storage.js";
 import { element, createButton } from "../ui/dom.js";
 
@@ -67,22 +69,48 @@ function mealRow(meal, recipes) {
   return element("li", {}, name, remove);
 }
 
-const currentNeeds = () => {
+// What the planned days need against the pantry, with the ingredients that could not be measured
+const currentPlan = () => {
   const today = localDay(new Date());
   // Days already gone need no shopping
   const days = weekDays(today, offset).filter((day) => day >= today);
-  return shoppingNeeds(loadList(MEALPLAN_KEY), days, loadList(RECIPES_KEY), stockedNames(loadList(HISTORY_KEY), loadList(PANTRY_KEY)), loadList(STORAGE_KEY));
+  const history = loadList(HISTORY_KEY);
+  const records = loadList(PANTRY_KEY);
+  const result = plannedAvailability(loadList(MEALPLAN_KEY), days, loadList(RECIPES_KEY), {
+    links: loadList(FOODLINKS_KEY),
+    foods: loadList(FOODS_KEY),
+    pantry: pantryItems(history, records)
+  });
+  const names = stockedNames(history, records);
+  const needs = needsFromAvailability(result, (name) => checkPantry([{ name }], names)[0].found, loadList(STORAGE_KEY));
+  return { needs, unmeasured: unmeasured(result) };
 };
+
+const currentNeeds = () => currentPlan().needs;
+
+// Said apart, so that a total that could not be worked out is never passed off as nothing needed
+function renderUnmeasured(rows) {
+  const box = document.querySelector("#meal-unmeasured");
+  // A late redraw after the page has gone
+  if (!box) {
+    return;
+  }
+  box.hidden = rows.length === 0;
+  box.querySelector("summary").textContent = `Could not work out how much of ${rows.length} ${rows.length === 1 ? "ingredient" : "ingredients"} you have or need`;
+  box.querySelector("ul").replaceChildren(...rows.map((row) => element("li", {}, `${row.name} (${row.recipe}): ${row.reason}`)));
+}
 
 // What can be added, each ticked unless the user has unticked it
 function renderNeeds() {
   const unticked = new Set([...needList.querySelectorAll("input:not(:checked)")].map((box) => box.value));
-  const needs = currentNeeds();
+  const plan = currentPlan();
+  const needs = plan.needs;
+  renderUnmeasured(plan.unmeasured);
   const toAdd = needs.filter((need) => !need.listed);
   needList.replaceChildren(
     ...toAdd.map((need) => {
       const box = element("input", { type: "checkbox", value: need.name, checked: !unticked.has(need.name) });
-      return element("li", {}, element("label", {}, box, element("span", {}, need.name), element("small", {}, `for ${need.recipes.join(", ")}`)));
+      return element("li", {}, element("label", {}, box, element("span", {}, need.name), element("small", {}, [need.quantity > 1 || need.detail ? `${need.quantity} to buy` : "", need.detail, `for ${need.recipes.join(", ")}`].filter(Boolean).join(" · "))));
     })
   );
   if (toAdd.length === 0) {
@@ -166,13 +194,13 @@ document.querySelector("#meal-shop-cancel").addEventListener("click", () => {
 
 shopForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  const names = [...needList.querySelectorAll("input:checked")].map((box) => box.value);
+  const names = new Set([...needList.querySelectorAll("input:checked")].map((box) => box.value));
   const list = loadList(STORAGE_KEY);
-  const items = itemsToBuy(names, list, loadList(HISTORY_KEY));
+  const items = itemsForNeeds(currentNeeds().filter((need) => names.has(need.name)), list, loadList(HISTORY_KEY));
   saveList(STORAGE_KEY, [...list, ...items.map(signed)]);
   shopForm.hidden = true;
   needList.replaceChildren();
-  status.textContent = items.length > 0 ? `Added to your shopping list: ${items.map((item) => item.name).join(", ")}.` : "Nothing was ticked.";
+  status.textContent = items.length > 0 ? `Added to your shopping list: ${items.map((item) => (item.quantity > 1 ? `${item.name} (${item.quantity})` : item.name)).join(", ")}.` : "Nothing was ticked.";
   renderNeeds();
 });
 

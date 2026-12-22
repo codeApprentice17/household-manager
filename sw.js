@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v31";
+const CACHE = "shopping-list-v32";
 const FILES = [
   "./",
   "index.html",
@@ -30,6 +30,7 @@ const FILES = [
   "styles/spending.css",
   "manifest.webmanifest",
   "src/cloud/account.js",
+  "src/ui/install.js",
   "src/cloud/cloud-boot.js",
   "src/cloud/cloud.js",
   "src/cloud/firebase-config.js",

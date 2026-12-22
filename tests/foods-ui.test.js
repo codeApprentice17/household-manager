@@ -1,0 +1,120 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { loadApp, findButton, click } from "./helpers.js";
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 20));
+const FOODS = "shopping-list-foods";
+const LINKS = "shopping-list-foodlinks";
+const stored = (app, key) => JSON.parse(app.window.localStorage.getItem(key) ?? "[]");
+const submit = (app) => app.document.querySelector("#pantry-form").dispatchEvent(new app.window.Event("submit", { cancelable: true }));
+const set = (app, id, value) => (app.document.querySelector(`#pantry-${id}`).value = value);
+
+async function addOats(app) {
+  click(findButton(app.document, "+ Add item"));
+  set(app, "name", "Oats");
+  set(app, "brand", "Acme");
+  set(app, "serving", "40 g");
+  app.document.querySelector("#pantry-nutrition-fields input").value = "152";
+  set(app, "package", "1000");
+  submit(app);
+}
+
+test("adding a pantry item makes a food with its package size, and links it", async () => {
+  const app = await loadApp({ page: "pantry" });
+  await addOats(app);
+  const [food] = stored(app, FOODS);
+  assert.equal(food.name, "Oats");
+  assert.deepEqual(food.package, { amount: 1000, unit: "g" });
+  assert.deepEqual(food.nutrients, { calories: 380 });
+  assert.equal(stored(app, LINKS).length, 1);
+  assert.equal(stored(app, "shopping-list-pantry")[0].nutrition.calories, 152, "the pantry record still holds what was typed");
+  click(findButton(app.document, "Details of Oats"));
+  assert.match(app.document.querySelector("#pantry-detail").textContent, /Package size: 1000 g/);
+});
+
+test("editing changes the same food, and clearing the package takes it away", async () => {
+  const app = await loadApp({ page: "pantry" });
+  await addOats(app);
+  click(findButton(app.document, "Edit Oats"));
+  assert.equal(app.document.querySelector("#pantry-package").value, "1000");
+  set(app, "package", "500");
+  submit(app);
+  assert.equal(stored(app, FOODS).length, 1);
+  assert.deepEqual(stored(app, FOODS)[0].package, { amount: 500, unit: "g" });
+
+  click(findButton(app.document, "Edit Oats"));
+  set(app, "package", "");
+  submit(app);
+  assert.equal(stored(app, FOODS)[0].package, undefined);
+  assert.equal(stored(app, FOODS)[0].nutrients.calories, 380);
+});
+
+test("an item with no details gets no food, and a bad package size is refused", async () => {
+  const app = await loadApp({ page: "pantry" });
+  click(findButton(app.document, "+ Add item"));
+  set(app, "name", "Salt");
+  set(app, "quantity", "1");
+  set(app, "package", "-3");
+  submit(app);
+  assert.match(app.document.querySelector("#pantry-message").textContent, /Package size/);
+  set(app, "package", "");
+  submit(app);
+  assert.deepEqual(stored(app, FOODS), []);
+});
+
+test("a barcode that is already a food fills the form from it, without asking the database", async () => {
+  const food = { id: "0737628064502", name: "Rice noodles", brand: "Thai Kitchen", barcode: "0737628064502", basis: { amount: 100, unit: "g" }, nutrients: { calories: 360, protein: 8 }, serving: { amount: 50, unit: "g" }, package: { amount: 400, unit: "g" } };
+  const app = await loadApp({ page: "pantry", storage: { [FOODS]: JSON.stringify([food]) } });
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => assert.fail("the database should not be asked");
+  try {
+    click(findButton(app.document, "+ Add item"));
+    click(app.document.querySelector("#pantry-form .scan-button"));
+    app.document.querySelector("#pantry-form .barcode-number").value = "737628064502";
+    click(app.document.querySelector("#pantry-form .barcode-lookup"));
+    await tick();
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(app.document.querySelector("#pantry-name").value, "Rice noodles");
+  assert.equal(app.document.querySelector("#pantry-serving").value, "50 g");
+  assert.equal(app.document.querySelector("#pantry-nutrition-fields input").value, "180");
+  assert.equal(app.document.querySelector("#pantry-package").value, "400");
+});
+
+test("a product from the database brings its nutrition and package size", async () => {
+  const app = await loadApp({ page: "pantry" });
+  const real = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ product: { product_name: "Oat drink", quantity: "1 L", nutrition_data_per: "100ml", serving_quantity: 250, nutriments: { "energy-kcal_100g": 40 } } }) });
+  try {
+    click(findButton(app.document, "+ Add item"));
+    click(app.document.querySelector("#pantry-form .scan-button"));
+    app.document.querySelector("#pantry-form .barcode-number").value = "7350000000012";
+    click(app.document.querySelector("#pantry-form .barcode-lookup"));
+    await tick();
+  } finally {
+    globalThis.fetch = real;
+  }
+  assert.equal(app.document.querySelector("#pantry-package").value, "1000");
+  assert.equal(app.document.querySelector("#pantry-package-unit").value, "ml");
+  assert.equal(app.document.querySelector("#pantry-nutrition-fields input").value, "100");
+  set(app, "quantity", "1");
+  submit(app);
+  assert.equal(stored(app, FOODS)[0].basis.unit, "ml");
+  assert.deepEqual(stored(app, FOODS)[0].nutrients, { calories: 40 });
+});
+
+test("foods that were never bought are offered while typing a name", async () => {
+  const food = { id: "f1", name: "Tahini", brand: "Al Wadi", basis: { amount: 100, unit: "g" }, package: { amount: 350, unit: "g" } };
+  const app = await loadApp({ page: "pantry", storage: { [FOODS]: JSON.stringify([food]) } });
+  click(findButton(app.document, "+ Add item"));
+  const name = app.document.querySelector("#pantry-name");
+  name.value = "tah";
+  name.dispatchEvent(new app.window.Event("input"));
+  const [option] = app.document.querySelectorAll("#pantry-suggestions li");
+  assert.equal(option.textContent, "Tahini");
+  click(option);
+  assert.equal(name.value, "Tahini");
+  assert.equal(app.document.querySelector("#pantry-brand").value, "Al Wadi");
+  assert.equal(app.document.querySelector("#pantry-package").value, "350");
+});

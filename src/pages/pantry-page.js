@@ -1,4 +1,4 @@
-import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY } from "../data/keys.js";
+import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, FOODS_KEY } from "../data/keys.js";
 import { formatDate, formatDay } from "../data/format.js";
 import { createButton, createInput } from "../ui/dom.js";
 import { loadList, saveList, signed, currentName } from "../data/storage.js";
@@ -8,6 +8,8 @@ import { attachAutocomplete } from "../ui/autocomplete.js";
 import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
 import { readNutrition } from "../data/recipes.js";
+import { saveItemFood, foodForItem, findFoodByBarcode } from "../data/food-store.js";
+import { perServing } from "../data/foods.js";
 
 const lists = {
   stocked: document.querySelector("#pantry-list"),
@@ -40,6 +42,22 @@ let barcode = "";
 const nutritionSection = document.querySelector("#pantry-nutrition");
 const nutritionFields = nutritionInputs(document.querySelector("#pantry-nutrition-fields"));
 const servingField = document.querySelector("#pantry-serving");
+const packageField = document.querySelector("#pantry-package");
+const packageUnit = document.querySelector("#pantry-package-unit");
+
+// Puts a food's serving, nutrition and package size in the form. A food holds nutrition per 100 g or ml; the form
+// asks per serving, so a food with no serving size is shown per 100.
+function fillFood(food) {
+  const serving = food.serving ?? { amount: 100, unit: food.basis.unit };
+  const nutrition = food.serving ? perServing(food) : food.nutrients;
+  servingField.value = food.serving?.label ?? `${serving.amount} ${serving.unit}`;
+  for (const [key, input] of Object.entries(nutritionFields)) {
+    input.value = nutrition?.[key] ?? "";
+  }
+  nutritionSection.open = Boolean(nutrition);
+  packageField.value = food.package?.amount ?? "";
+  packageUnit.value = food.package?.unit ?? "g";
+}
 
 const scannerControls = createScannerControls();
 form.prepend(scannerControls.wrapper);
@@ -50,10 +68,15 @@ function useBarcode(code, isCurrent) {
   const fill = (item) => {
     fields.name.value = item.name;
     fields.brand.value = item.brand ?? "";
+    if (item.food) {
+      fillFood(item.food);
+    }
   };
+  // A food you already have comes first, then what you have had before
+  const food = findFoodByBarcode(loadList(FOODS_KEY), code);
   return identifyProduct(code, isCurrent, {
     status: barcodeStatus,
-    previous: findByBarcode(currentItems(), code) ?? findByBarcode(loadList(HISTORY_KEY), code),
+    previous: (food && { name: food.name, brand: food.brand, food }) ?? findByBarcode(currentItems(), code) ?? findByBarcode(loadList(HISTORY_KEY), code),
     usePrevious: fill,
     useProduct: fill,
     onUnknown: () => fields.name.focus(),
@@ -76,7 +99,12 @@ attachAutocomplete(fields.name, document.querySelector("#pantry-suggestions"), {
       return [];
     }
     const groceries = loadList(HISTORY_KEY).filter((entry) => (entry.category ?? CATEGORIES[0]) === CATEGORIES[0]);
-    return [...latestPurchases(groceries)]
+    const bought = latestPurchases(groceries);
+    // Foods that were never bought here, such as ones scanned in the pantry
+    const foods = loadList(FOODS_KEY)
+      .filter((food) => !bought.has(food.name.trim().toLowerCase()))
+      .map((food) => [food.name.trim().toLowerCase(), { name: food.name, brand: food.brand, food }]);
+    return [...bought, ...foods]
       .filter(([name]) => name.includes(typed))
       .sort(([a], [b]) => b.startsWith(typed) - a.startsWith(typed) || a.localeCompare(b))
       .map(([, entry]) => [entry.name, entry]);
@@ -84,6 +112,10 @@ attachAutocomplete(fields.name, document.querySelector("#pantry-suggestions"), {
   choose: (entry) => {
     fields.name.value = entry.name;
     fields.brand.value = entry.brand ?? "";
+    if (entry.food) {
+      barcode = entry.food.barcode ?? "";
+      fillFood(entry.food);
+    }
   }
 });
 
@@ -108,6 +140,9 @@ function openForm(item) {
   fields.quantity.value = item?.quantity ?? 1;
   fields.expires.value = item?.expires ?? "";
   servingField.value = item?.servingSize ?? "";
+  const food = item && foodForItem(item.id);
+  packageField.value = food?.package?.amount ?? "";
+  packageUnit.value = food?.package?.unit ?? "g";
   for (const [key, input] of Object.entries(nutritionFields)) {
     input.value = item?.nutrition?.[key] ?? "";
   }
@@ -216,7 +251,8 @@ function detailParts(item) {
     item.brand && `Brand: ${item.brand}`,
     `Quantity: ${item.quantity}`,
     item.lastBought ? `Last bought ${formatDate(item.lastBought)}` : item.addedBy ? `Added by ${item.addedBy}` : "Added by hand",
-    item.barcode && `Barcode: ${item.barcode}`
+    item.barcode && `Barcode: ${item.barcode}`,
+    foodForItem(item.id)?.package && `Package size: ${foodForItem(item.id).package.amount} ${foodForItem(item.id).package.unit}`
   ].filter(Boolean);
   const edit = createButton("Edit", `Edit ${item.name}`, () => {
     show(null);
@@ -304,6 +340,20 @@ form.addEventListener("submit", (event) => {
     return;
   }
   values.servingSize = servingField.value;
+  // The package is saved with the food, not the pantry record
+  const packageAmount = Number(packageField.value);
+  if (packageField.value !== "" && !(packageAmount > 0)) {
+    message.textContent = "Package size must be a number above zero, or empty.";
+    packageField.focus();
+    return;
+  }
+  const packageSize = packageField.value === "" ? undefined : { amount: packageAmount, unit: packageUnit.value };
+  const saveFood = (items, name) => {
+    const saved = items.find((other) => other.name === name);
+    if (saved) {
+      saveItemFood({ ...saved, package: packageSize });
+    }
+  };
 
   const history = loadList(HISTORY_KEY);
   const records = loadList(PANTRY_KEY);
@@ -313,6 +363,7 @@ form.addEventListener("submit", (event) => {
     // So that what was just added is not filtered out of sight
     search.value = "";
     save(added.records);
+    saveFood(currentItems(), added.name);
     status.textContent = added.existed ? `Added to ${added.name}, already in the pantry.` : `Added ${added.name}.`;
     return;
   }
@@ -332,6 +383,7 @@ form.addEventListener("submit", (event) => {
   }
   closeForm();
   save(changed);
+  saveFood(currentItems(), values.name.trim());
 });
 
 removeAllButton.addEventListener("click", () => {

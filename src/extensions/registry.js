@@ -1,13 +1,14 @@
 // The parts of the app a person can turn on or off, and where their pages sit in the toolbar.
 // No page or storage code here, so it can be tested on its own.
 //
-// Core is always on: the list, the pantry, purchases and recurring purchases, and the account.
+// Core is always on: the list, the pantry and the account. Purchases and recurring purchases are part of
+// Budget: the pantry reads what was bought from the saved history, whether or not that page is shown.
 // Turning an extension off only hides it. What it saved stays where it is.
 
 export const EXTENSIONS = [
   { id: "recipes", title: "Recipes", about: "Save recipes and share them by link.", requires: [] },
   { id: "mealplan", title: "Meal plan", about: "Plan what to eat each day of the week.", requires: ["recipes"] },
-  { id: "budget", title: "Budget", about: "Cash flow, income, spending and budgets.", requires: [] }
+  { id: "budget", title: "Budget", about: "Purchase history, recurring charges and income, cash flow, spending and budgets.", requires: [] }
 ];
 
 export const IDS = EXTENSIONS.map(({ id }) => id);
@@ -16,6 +17,8 @@ export const IDS = EXTENSIONS.map(({ id }) => id);
 const PAGE_OWNER = {
   "cashflow.html": "budget",
   "income.html": "budget",
+  "history.html": "budget",
+  "recurring.html": "budget",
   "spending.html": "budget",
   "recipes.html": "recipes",
   "mealplan.html": "mealplan"
@@ -43,10 +46,10 @@ export function withRequirements(ids) {
 
 // What an account that has never chosen would see: whatever it already uses. An empty account sees
 // only the core.
-export function inferFromData({ history = [], income = [], budgets = [], recipes = [], mealplan = [] }) {
+export function inferFromData({ history = [], income = [], budgets = [], recurring = [], recipes = [], mealplan = [] }) {
   const ids = [];
   const pricedOrFiled = history.some((entry) => entry.price !== undefined || (entry.category && entry.category !== "Grocery"));
-  if (income.length > 0 || budgets.length > 0 || pricedOrFiled) {
+  if (income.length > 0 || budgets.length > 0 || recurring.length > 0 || pricedOrFiled) {
     ids.push("budget");
   }
   if (recipes.length > 0) {
@@ -79,13 +82,6 @@ export function layout(enabled) {
       tab: "cashflow.html",
       label: "Finance sections",
       pages: [["cashflow.html", "Cash flow"], ["income.html", "Income"], ["history.html", "Purchases"], ["spending.html", "Spending"], ["recurring.html", "Recurring"]]
-    });
-  } else {
-    // Without Budget, purchases and recurring purchases sit with the pantry they feed
-    groups.push({
-      tab: "pantry.html",
-      label: "Pantry sections",
-      pages: [["pantry.html", "Pantry"], ["history.html", "Purchases"], ["recurring.html", "Recurring"]]
     });
   }
 

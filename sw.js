@@ -37,6 +37,7 @@ const FILES = [
   "src/cloud/household.js",
   "src/cloud/sync.js",
   "src/cloud/token.js",
+  "src/extensions/current.js",
   "src/extensions/enabled.js",
   "src/extensions/registry.js",
   "src/data/budgets.js",

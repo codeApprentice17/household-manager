@@ -27,6 +27,7 @@ test("an account that has never chosen sees what it already uses", () => {
   assert.deepEqual([...inferFromData({ ...empty, mealplan: [{ id: "m" }] })].sort(), ["mealplan", "recipes"]);
   assert.deepEqual([...inferFromData({ ...empty, income: [{ id: "i" }] })], ["budget"]);
   assert.deepEqual([...inferFromData({ ...empty, budgets: [{ id: "b" }] })], ["budget"]);
+  assert.deepEqual([...inferFromData({ ...empty, recurring: [{ id: "r" }] })], ["budget"]);
   // Plain groceries without a price do not call for a budget; a price or another kind of purchase does
   assert.deepEqual([...inferFromData({ ...empty, history: [{ id: "h", name: "Milk" }] })], []);
   assert.deepEqual([...inferFromData({ ...empty, history: [{ id: "h", price: 3 }] })], ["budget"]);
@@ -61,18 +62,19 @@ test("switching one on or off says what else moved", () => {
 test("the toolbar follows the extensions that are on", () => {
   const core = layout(new Set());
   assert.deepEqual(core.tabs.map(([, name]) => name), ["List", "Pantry", "Account"]);
-  // Purchases and recurring purchases sit with the pantry when there is no Budget
-  assert.deepEqual(core.groups.map((group) => group.tab), ["pantry.html"]);
+  assert.deepEqual(core.groups, []);
 
   const all = layout(new Set(["recipes", "mealplan", "budget"]));
   assert.deepEqual(all.tabs.map(([, name]) => name), ["List", "Pantry", "Recipes", "Finances", "Account"]);
   const finances = all.groups.find((group) => group.tab === "cashflow.html");
   assert.deepEqual(finances.pages.map(([file]) => file), ["cashflow.html", "income.html", "history.html", "spending.html", "recurring.html"]);
-  assert.equal(all.groups.some((group) => group.tab === "pantry.html"), false);
 
   assert.deepEqual(layout(new Set(["recipes"])).groups.find((group) => group.tab === "recipes.html").pages.length, 1);
   assert.equal(extensionOfPage("spending.html"), "budget");
-  assert.equal(extensionOfPage("history.html"), null);
+  assert.equal(extensionOfPage("history.html"), "budget");
+  assert.equal(extensionOfPage("recurring.html"), "budget");
+  assert.equal(extensionOfPage("pantry.html"), null);
+  assert.equal(extensionOfPage("index.html"), null);
 });
 
 test("a new account sees only the core in the toolbar", async () => {
@@ -86,30 +88,31 @@ test("an existing account keeps the tabs for what it uses", async () => {
   assert.deepEqual(hrefs(document, "nav.tab-bar a"), ["index.html", "pantry.html", "recipes.html", "cashflow.html", "account.html"]);
 });
 
-test("without Budget, Purchases and Recurring sit under the Pantry tab", async () => {
-  for (const page of ["pantry", "history", "recurring"]) {
-    const { document } = await loadApp({ page, storage: saved("recipes") });
-    assert.deepEqual(hrefs(document, "main .section-nav a"), ["pantry.html", "history.html", "recurring.html"], page);
-    assert.equal(document.querySelector(".tab-bar").dataset.current, "pantry.html", page);
-    assert.equal(document.querySelector(".tab-bar [aria-current]").getAttribute("href"), "pantry.html", page);
+test("the pantry stands alone in the core, with no section bar", async () => {
+  const { document } = await loadApp({ page: "pantry", storage: saved() });
+  assert.equal(document.querySelector("main .section-nav"), null);
+  assert.equal(document.querySelector(".tab-bar [aria-current]").getAttribute("href"), "pantry.html");
+});
+
+test("Purchases and Recurring come with Budget, under Finances", async () => {
+  for (const page of ["history", "recurring"]) {
+    const on = (await loadApp({ page, storage: saved("budget") })).document;
+    assert.equal(on.querySelector("main").hidden, false, page);
+    assert.equal(on.querySelector(".tab-bar [aria-current]").getAttribute("href"), "cashflow.html", page);
+    assert.deepEqual(hrefs(on, "main .section-nav a"), ["cashflow.html", "income.html", "history.html", "spending.html", "recurring.html"], page);
+
+    const off = (await loadApp({ page, storage: saved("recipes") })).document;
+    assert.equal(off.querySelector("main").hidden, true, page);
+    assert.match(off.querySelector(".extension-off").textContent, /Budget is turned off/, page);
   }
 });
 
-test("with Budget, the pantry has no section bar and Purchases stay under Finances", async () => {
-  const pantry = (await loadApp({ page: "pantry", storage: saved("budget") })).document;
-  assert.equal(pantry.querySelector("main .section-nav").hidden, true);
-
-  const history = (await loadApp({ page: "history", storage: saved("budget") })).document;
-  assert.equal(history.querySelector(".tab-bar [aria-current]").getAttribute("href"), "cashflow.html");
-});
-
-test("repeating income on the Recurring page appears only with Budget", async () => {
-  const without = (await loadApp({ page: "recurring", storage: saved() })).document;
-  assert.equal(without.querySelector('[data-extension="budget"]').hidden, true);
-  assert.equal(without.querySelector("#recurring-list").closest("[data-extension]"), null);
-
-  const withBudget = (await loadApp({ page: "recurring", storage: saved("budget") })).document;
-  assert.equal(withBudget.querySelector('[data-extension="budget"]').hidden, false);
+test("nothing in the core links to Purchases or Recurring", async () => {
+  for (const page of ["list", "pantry", "account"]) {
+    const { document } = await loadApp({ page, storage: saved() });
+    const links = hrefs(document, "a");
+    assert.equal(links.some((href) => /history\.html|recurring\.html/.test(href)), false, page);
+  }
 });
 
 test("a page whose extension is off says so, and keeps what it saved", async () => {

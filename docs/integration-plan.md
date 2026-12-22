@@ -1,6 +1,6 @@
 # Plan: one household app with a shared food model and extensions
 
-Status: draft for review. Nothing here has been built.
+Status: Phase 1 is built (pull request open). Phase 1b was added after Phase 1: List and Pantry become extensions too, and a first-run question chooses the starting set.
 
 ## Goal
 
@@ -8,24 +8,37 @@ Merge macro-tracker into shopping-list as one app. A **food item** (name, barcod
 shared object. Recipes are built from foods, so their nutrition is computed. Pantry and shopping list work in the
 same foods, so a recipe or a week of meals can say what is missing and add it to the list.
 
-Users start with a small **core** and turn on **extensions** when they want them.
+The **core** is internal: sign-in, accounts and households, sync, settings and the food model. It is not something a
+person sees or chooses. Everything a person uses is a **feature** (an extension in the code), and each person decides
+which features appear in their app. A first-run question ("What do you want to use this for?") picks a sensible
+starting set, and the Features panel on the Account page changes it at any time.
 
-## Core and extensions
+## Core and features
 
-| | Contents | Notes |
-|---|---|---|
-| **Core** (always on) | List, Pantry, Purchases (`history.html`), Recurring purchases, Foods (barcode scan, nutrition facts, package size), Account and household, Settings | Purchases stay in core because the pantry is derived from them |
-| **Recipes** | Recipes with linked ingredients, share by link, "add missing to list" | Requires core |
-| **Meal plan** | Weekly plan, needs for the whole week | Requires Recipes |
-| **Nutrition** | Daily log, targets, computed nutrition on recipes and meal plan | Requires core. Ported from macro-tracker. |
-| **Budget** | Cash flow, income (including recurring income), spending, budgets | Requires core |
+**Core (internal, never switched off):** sign-in and accounts, households, sync, the settings list, the food model
+(from Phase 2), and the Account page with its Features panel. It has no tab of its own except Account.
+
+**Features** (each is an extension in `src/extensions/registry.js`):
+
+| Feature | Contents | Needs | Suggests |
+|---|---|---|---|
+| **Shopping list** | The list, scanning barcodes, completing items into the purchase history | | |
+| **Pantry** | What is at home, expiry dates | | Shopping list |
+| **Recipes** | Recipes with linked ingredients, share by link, "add missing to list" | | Shopping list, Pantry |
+| **Meal plan** | Weekly plan, needs for the whole week | Recipes | |
+| **Nutrition** | Daily log, targets, computed nutrition on recipes and meal plan (from macro-tracker) | | |
+| **Budget** | Purchase history, recurring purchases and income, cash flow, income, spending, budgets | | Shopping list |
+
+"Needs" is a hard dependency: switching the feature on switches that one on too. "Suggests" is only offered: the
+first-run bundles include it, and the Features panel mentions it, but nothing is forced. The pantry reads what was
+bought from the saved purchase history, so it keeps working when the Purchases page (part of Budget) is hidden.
 
 Rules for users:
 
-1. Turning an extension off hides it. It never deletes its data. Turning it on again restores everything.
-2. Enabling an extension also enables what it requires, and says so first.
-3. Features inside other screens appear only when their extension is on (for example recipe nutrition needs Nutrition).
-4. Existing users keep what they see today. New accounts start with core only.
+1. Turning a feature off hides it. It never deletes its data. Turning it on again restores everything.
+2. Turning one on also turns on what it needs, and says so.
+3. Parts of other screens appear only when their feature is on (for example recipe nutrition needs Nutrition).
+4. Existing accounts keep what they use today. A new account is asked what it wants, and can skip.
 
 ## What the code looks like today (relevant facts)
 
@@ -79,22 +92,17 @@ Household members use the owner's lists. Nutrition intake is personal, so `foodl
 
 ### Extension registry
 
-A plain module, `src/extensions/registry.js`, with no page code:
-
-```
-{ id, title, requires: [], tab, pages: [{ file, label }], lists: [], defaultForExisting: bool }
-```
+A plain module, `src/extensions/registry.js`, with no page code. As built in Phase 1 it holds `{ id, title, about, requires }` and a `layout(enabled)` function for the toolbar. Phase 1b adds `suggests`.
 
 - `resolveEnabled(settings, data)` returns the enabled set with requirements added.
 - `nav.js` builds tabs and section nav from the registry and the enabled set.
 - A page for a disabled extension, opened by a bookmark, shows "This is turned off" with a link to Settings. It never breaks.
 - Settings live in one document in a new own-only list `settings`.
-- No settings yet means an existing account: infer from data (Budget if any income, recurring income, budgets or priced history exist; Recipes and Meal plan if those lists are non-empty). A brand-new empty account gets core only.
+- No settings yet: infer from data (Budget if any income, budgets, recurring plans, or priced or non-grocery purchases exist; Recipes and Meal plan if those lists are non-empty). In Phase 1b this also covers Shopping list and Pantry, so an account that has used them keeps them. An account with no data and no saved choice is new, and is asked (Phase 1b).
 
 ### Splits in the current Finances tab
 
-- **Purchases** (`history.html`) moves out of Finances into core, because the pantry depends on it.
-- **Recurring** splits: recurring purchases stay in core, recurring income moves to Budget (it is already a separate module, `recurring-income.js`).
+- **Purchases** (`history.html`) and **Recurring** (`recurring.html`, purchases and income together) stay in Budget, under Finances. The pantry reads the purchase history data directly, so it works without the page. Recurring charges still arrive in the history while Budget is off, since turning an extension off only hides it.
 - **Item category and price**: core keeps the fields. The category picker beyond Grocery shows only with Budget on.
 
 ## Phases
@@ -117,10 +125,30 @@ Done when the rules are live and the test link still works.
 2. Personal lists in sync: add `PERSONAL_LISTS` to `sync.js` so `settings` (and later `foodlog` and `targets`) always go to the signed-in person's own space, with tests for household members.
 3. Add `SETTINGS_KEY` to `keys.js` and a Settings section on `account.html` with one switch per extension and its one-line description.
 3. Rewrite `nav.js` to use the registry. Update `navigation.test.js` to cover core-only, all-on and requirement cases.
-4. Move Purchases and recurring purchases out of Finances. Move recurring income under Budget.
+4. Make Purchases and Recurring pages part of Budget (they stay under Finances).
 5. Disabled-page notice. Update `sw.js` (new files, cache bump).
 
 Done when: an existing account looks the same as today; a new account sees List, Pantry, Account; each toggle shows and hides pages; data survives a toggle off and on.
+
+### Phase 1b: every feature optional, with a first-run question (M)
+
+Builds on Phase 1 and comes before Phase 2, so that the food model is designed knowing List and Pantry are optional.
+
+1. Registry: add `list` and `pantry` as features. Add `suggests` next to `requires`. Pages need a way to say which page they are (a `data-page` attribute), because `index.html` and `pantry.html` have no section bar to read it from.
+2. Home: `index.html` is the app's entry point (`manifest.webmanifest` start URL). With Shopping list off it redirects to the first enabled tab, or to Account when nothing is on.
+3. Inference: extend it to Shopping list (items or purchase history exist) and Pantry (pantry records or grocery purchases exist), so an account that already uses them keeps them.
+4. First run: one screen, "What do you want to use this for?", with plain-language checkboxes. Each choice maps to features:
+   - Plan shopping and keep track of what is at home: Shopping list, Pantry
+   - Cook from recipes and plan meals: Recipes, Meal plan, with Shopping list and Pantry suggested
+   - Track what I eat: Nutrition
+   - Track spending and income: Budget
+
+   The next step shows the result as switches to adjust before continuing. It can be skipped, and skipping gives Shopping list. Nobody needs the word "extension".
+5. When to ask: only with no saved choice **and** after the first sync has finished with empty lists, so a returning person on a new device never sees it. `cloud.js` needs to report "first sync done" (the personal `settings` watch and the shared lists). Without a connection it does not ask.
+6. Household members are asked too, since their features are their own.
+7. Tests: each choice maps to the right set; skipping; a returning person is not asked; an existing account is not asked; the redirect; Account is always reachable.
+
+Done when: a new account is asked once and gets only what it picks; an existing account is never asked and looks the same; a person who picks only Nutrition has no List or Pantry tab and the app still opens.
 
 ### Phase 2: foods (L)
 
@@ -217,8 +245,8 @@ The Firebase project is already `household-manager-1c090`, so the app's name wou
 ## Decisions I have assumed (change any of these)
 
 1. Shopping-list is the host. Macro-tracker is retired after Phase 6.
-2. Purchases and recurring purchases stay in core; recurring income goes with Budget.
-3. Existing users start with every extension they have data for. New users start with core only.
+2. Purchases and Recurring are part of Budget. The pantry keeps working from the saved purchase history without them.
+3. The core is internal (accounts, households, sync, settings, foods). Every feature a person sees is optional, including Shopping list and Pantry. Existing accounts keep every feature they have data for. New accounts are asked once what they want, and skipping gives Shopping list.
 4. Nutrition intake is personal even inside a household.
 5. Strength-training is out of scope. It could become an extension later, but it needs its own sharing model.
 6. Foods are stored per 100 g or ml, and the nutrients are the union of both apps' lists.
@@ -227,4 +255,4 @@ The Firebase project is already `household-manager-1c090`, so the app's name wou
 
 - Should "Foods" have its own page for browsing and editing, or only appear inside the pantry and recipe screens?
 - Is a "cooked this" step that subtracts from the pantry wanted, or is that more bookkeeping than you want?
-- Do you want the app to recommend extensions (for example, a hint after the first recipe), or keep Settings as the only place?
+- Beyond the first-run question, should the app ever suggest a feature later (for example, a hint after the first recipe), or is the Features panel the only place?

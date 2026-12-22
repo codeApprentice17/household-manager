@@ -2,9 +2,7 @@
 // and pages that share a tab also have an empty <nav class="section-nav"> to switch between them.
 // Which tabs and pages there are depends on the extensions the person has turned on (see extensions/).
 import { layout, extensionOfPage, titleOf } from "../extensions/registry.js";
-import { enabledExtensions } from "../extensions/enabled.js";
-import { loadList } from "../data/storage.js";
-import { HISTORY_KEY, INCOME_KEY, BUDGETS_KEY, RECIPES_KEY, MEALPLAN_KEY, SETTINGS_KEY } from "../data/keys.js";
+import { currentExtensions } from "../extensions/current.js";
 
 const ICONS = {
   "index.html": '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -22,15 +20,6 @@ const ownTab = bar.dataset.current;
 // The page's own file name. Only the pages with a section bar can belong to an extension.
 const page = sections?.dataset.current;
 
-const enabledNow = () =>
-  enabledExtensions(loadList(SETTINGS_KEY), {
-    history: loadList(HISTORY_KEY),
-    income: loadList(INCOME_KEY),
-    budgets: loadList(BUDGETS_KEY),
-    recipes: loadList(RECIPES_KEY),
-    mealplan: loadList(MEALPLAN_KEY)
-  });
-
 const link = (file, name, current, icon = "") =>
   `<a href="${file}"${file === current ? ' aria-current="page"' : ""}>${icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg> ` : ""}${name}</a>`;
 
@@ -43,7 +32,7 @@ main?.after(notice);
 let drawn = "";
 
 function draw() {
-  const enabled = enabledNow();
+  const enabled = currentExtensions();
   const { tabs, groups } = layout(enabled);
   const group = page ? groups.find(({ pages }) => pages.some(([file]) => file === page)) : null;
   const tab = group?.tab ?? ownTab;

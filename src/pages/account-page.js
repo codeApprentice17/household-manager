@@ -1,18 +1,10 @@
 // The Features panel on the Account page: one switch for each extension
 import { EXTENSIONS } from "../extensions/registry.js";
-import { enabledExtensions, withExtension, choiceEntry, explain } from "../extensions/enabled.js";
-import { loadList, saveList } from "../data/storage.js";
-import { HISTORY_KEY, INCOME_KEY, BUDGETS_KEY, RECIPES_KEY, MEALPLAN_KEY, SETTINGS_KEY } from "../data/keys.js";
+import { withExtension, choiceEntry, explain } from "../extensions/enabled.js";
+import { currentExtensions as current } from "../extensions/current.js";
+import { saveList } from "../data/storage.js";
+import { SETTINGS_KEY } from "../data/keys.js";
 import { element } from "../ui/dom.js";
-
-const current = () =>
-  enabledExtensions(loadList(SETTINGS_KEY), {
-    history: loadList(HISTORY_KEY),
-    income: loadList(INCOME_KEY),
-    budgets: loadList(BUDGETS_KEY),
-    recipes: loadList(RECIPES_KEY),
-    mealplan: loadList(MEALPLAN_KEY)
-  });
 
 const message = element("p", { id: "features-message" });
 message.setAttribute("role", "status");

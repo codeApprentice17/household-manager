@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v33";
+const CACHE = "shopping-list-v34";
 const FILES = [
   "./",
   "index.html",
@@ -39,7 +39,9 @@ const FILES = [
   "src/cloud/token.js",
   "src/extensions/current.js",
   "src/extensions/enabled.js",
+  "src/extensions/goals.js",
   "src/extensions/registry.js",
+  "src/extensions/summaries.js",
   "src/data/budgets.js",
   "src/data/cashflow.js",
   "src/data/export.js",
@@ -77,6 +79,7 @@ const FILES = [
   "src/ui/dom.js",
   "src/ui/edit-form.js",
   "src/ui/facts-panel.js",
+  "src/ui/first-run.js",
   "src/ui/nav.js",
   "src/ui/save-file.js",
   "src/ui/sidebar.js",

@@ -1,6 +1,6 @@
 // Which extensions are on. The choice is saved as one entry, "extensions", in the person's own
 // settings list; with no entry, the account is shown what it already uses.
-import { EXTENSIONS, IDS, inferFromData, withRequirements, titleOf } from "./registry.js";
+import { EXTENSIONS, IDS, inferFromData, hasAnyData, withRequirements, titleOf } from "./registry.js";
 
 export const CHOICE_ID = "extensions";
 
@@ -10,11 +10,22 @@ export function chosenIds(settings) {
   return Array.isArray(entry?.enabled) ? entry.enabled : null;
 }
 
-// The set of enabled extension ids. "data" holds the lists used to guess for an account that has not chosen.
+// What a new account that has not been asked yet, or skipped the question, sees
+export const STARTING_SET = ["list"];
+
+// The set of enabled feature ids. "data" holds the lists used to guess for an account that has not chosen:
+// an account with data keeps what it uses, and a new one starts with the shopping list.
 export function enabledExtensions(settings, data) {
   const chosen = chosenIds(settings);
-  return chosen ? withRequirements(chosen) : inferFromData(data);
+  if (chosen) {
+    return withRequirements(chosen);
+  }
+  const inferred = inferFromData(data);
+  return inferred.size > 0 ? inferred : withRequirements(STARTING_SET);
 }
+
+// A new account: nothing chosen, nothing saved. This is the one that gets the first-run question.
+export const isNewAccount = (settings, data) => chosenIds(settings) === null && !hasAnyData(data);
 
 // Turns one extension on or off. Turning one on also turns on what it needs, and turning one off also
 // turns off what needs it; "also" names those, so that the page can say so.

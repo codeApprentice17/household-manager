@@ -1,8 +1,9 @@
 // The toolbar along the bottom. Each page has an empty <nav class="tab-bar"> naming the tab it belongs under,
 // and pages that share a tab also have an empty <nav class="section-nav"> to switch between them.
-// Which tabs and pages there are depends on the extensions the person has turned on (see extensions/).
-import { layout, extensionOfPage, titleOf } from "../extensions/registry.js";
-import { currentExtensions } from "../extensions/current.js";
+// Which tabs and pages there are depends on the features the person has turned on (see extensions/).
+import { layout, extensionOfPage, homeFor, titleOf } from "../extensions/registry.js";
+import { currentState } from "../extensions/current.js";
+import { updateFirstRun } from "./first-run.js";
 
 const ICONS = {
   "index.html": '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -15,15 +16,15 @@ const ICONS = {
 const bar = document.querySelector("nav.tab-bar");
 const sections = document.querySelector("nav.section-nav");
 const main = document.querySelector("main");
-// What the page itself says its tab is, for a page that no extension moves
+// What the page itself says its tab is, for a page that no feature moves
 const ownTab = bar.dataset.current;
-// The page's own file name. Only the pages with a section bar can belong to an extension.
-const page = sections?.dataset.current;
+// The page's own file name: set on the body, or else named by its section bar. The account page has neither.
+const page = document.body.dataset.page ?? sections?.dataset.current;
 
 const link = (file, name, current, icon = "") =>
   `<a href="${file}"${file === current ? ' aria-current="page"' : ""}>${icon ? `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg> ` : ""}${name}</a>`;
 
-// Shown in place of a page whose extension is off
+// Shown in place of a page whose feature is off
 const notice = document.createElement("div");
 notice.className = "container extension-off";
 notice.hidden = true;
@@ -31,8 +32,19 @@ main?.after(notice);
 
 let drawn = "";
 
+// A page that is off and was the front door goes to the first feature that is on. Tests listen for this event
+// and cancel it, because a test window cannot navigate.
+function goHome(enabled) {
+  const target = homeFor(enabled);
+  const redirect = new window.CustomEvent("home-redirect", { cancelable: true, detail: { to: target } });
+  if (window.dispatchEvent(redirect)) {
+    window.location.replace(target);
+  }
+}
+
 function draw() {
-  const enabled = currentExtensions();
+  const state = currentState();
+  const { enabled } = state;
   const { tabs, groups } = layout(enabled);
   const group = page ? groups.find(({ pages }) => pages.some(([file]) => file === page)) : null;
   const tab = group?.tab ?? ownTab;
@@ -61,7 +73,7 @@ function draw() {
     }
   }
 
-  // A page whose extension is off says so, and keeps its contents out of sight
+  // A page whose feature is off says so, and keeps its contents out of sight
   const needed = page ? extensionOfPage(page) : null;
   const off = needed !== null && !enabled.has(needed);
   notice.hidden = !off;
@@ -79,12 +91,17 @@ function draw() {
     account.textContent = "Account page";
     text.append(account, ".");
     notice.append(heading, text);
+    if (page === "index.html") {
+      goHome(enabled);
+    }
   }
 
-  // Parts of a page that belong to an extension
+  // Parts of a page that belong to a feature
   for (const part of document.querySelectorAll("[data-extension]")) {
     part.hidden = !enabled.has(part.dataset.extension);
   }
+
+  updateFirstRun(state);
 }
 
 draw();

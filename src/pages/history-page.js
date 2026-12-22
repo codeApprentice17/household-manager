@@ -18,10 +18,14 @@ const filterCategories = document.querySelector("#filter-categories");
 const filterStores = document.querySelector("#filter-stores");
 const filterFrom = document.querySelector("#filter-from");
 const filterTo = document.querySelector("#filter-to");
+const filterNoPrice = document.querySelector("#filter-no-price");
 const sortHeadings = [...historyTable.querySelectorAll("th[data-sort]")];
 const historyEmptyMessage = document.querySelector("#history-empty-message");
 const filterPanel = document.querySelector("#filters-panel");
 const showFilterCount = setUpSidebar();
+
+// A link such as the one after turning Budget on can open the page with the entries that lack a price
+filterNoPrice.checked = new URLSearchParams(window.location.search).get("filter") === "no-price";
 
 let history = loadList(HISTORY_KEY);
 let editingId = null;
@@ -44,7 +48,8 @@ function visibleHistory() {
     categories: tickedValues(filterCategories),
     stores: tickedValues(filterStores),
     from: filterFrom.value,
-    to: filterTo.value
+    to: filterTo.value,
+    noPrice: filterNoPrice.checked
   });
   // An entry being edited stays in view even if the filters no longer match it
   const shown = history.filter((entry) => entry.id === editingId || filtered.includes(entry));

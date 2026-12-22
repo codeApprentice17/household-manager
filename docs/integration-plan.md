@@ -1,6 +1,6 @@
 # Plan: one household app with a shared food model and extensions
 
-Status: Phase 1 is built (pull request open). Phase 1b was added after Phase 1: List and Pantry become extensions too, and a first-run question chooses the starting set.
+Status: Phase 1 is merged into `develop`. Phase 1b (List and Pantry become features too, a first-run question chooses the starting set, and switching features on later carries data over) is built on `feature/optional-features`, waiting for review.
 
 ## Goal
 
@@ -103,7 +103,7 @@ A plain module, `src/extensions/registry.js`, with no page code. As built in Pha
 ### Splits in the current Finances tab
 
 - **Purchases** (`history.html`) and **Recurring** (`recurring.html`, purchases and income together) stay in Budget, under Finances. The pantry reads the purchase history data directly, so it works without the page. Recurring charges still arrive in the history while Budget is off, since turning an extension off only hides it.
-- **Item category and price**: core keeps the fields. The category picker beyond Grocery shows only with Budget on.
+- **Item category, store and price** stay on the add-item form whether or not Budget is on, because they are how Budget gets its data later (see "Switching features on later"). If the form feels crowded they can sit under an optional "More details" fold, but they are never removed.
 
 ## Phases
 
@@ -140,15 +140,31 @@ Builds on Phase 1 and comes before Phase 2, so that the food model is designed k
 4. First run: one screen, "What do you want to use this for?", with plain-language checkboxes. Each choice maps to features:
    - Plan shopping and keep track of what is at home: Shopping list, Pantry
    - Cook from recipes and plan meals: Recipes, Meal plan, with Shopping list and Pantry suggested
-   - Track what I eat: Nutrition
+   - Track what I eat: Nutrition (added to the question when Nutrition exists, in Phase 5; until then the question has three choices)
    - Track spending and income: Budget
 
    The next step shows the result as switches to adjust before continuing. It can be skipped, and skipping gives Shopping list. Nobody needs the word "extension".
 5. When to ask: only with no saved choice **and** after the first sync has finished with empty lists, so a returning person on a new device never sees it. `cloud.js` needs to report "first sync done" (the personal `settings` watch and the shared lists). Without a connection it does not ask.
-6. Household members are asked too, since their features are their own.
-7. Tests: each choice maps to the right set; skipping; a returning person is not asked; an existing account is not asked; the redirect; Account is always reachable.
+6. Household members: a person who joins a household sees its data, so they count as an account with data and keep List and Pantry (and whatever the data suggests) without being asked. They can change it under Features. Only an account with no data anywhere is asked.
+7. Switching on later (see "Switching features on later"): keep price, store and category on the add form; add a "no price" filter to Purchases; the switch-on summary for Budget and Pantry, with its pure `summaryFor` function.
+8. Tests: each choice maps to the right set; skipping; a returning person is not asked; an existing account is not asked; the redirect; Account is always reachable; the switch-on summaries count correctly; the "no price" filter lists the right purchases. (The test that Budget shows earlier purchases when turned on later is already written.)
 
-Done when: a new account is asked once and gets only what it picks; an existing account is never asked and looks the same; a person who picks only Nutrition has no List or Pantry tab and the app still opens.
+Done when: a new account is asked once and gets only what it picks; an existing account is never asked and looks the same; a person who picks only Nutrition has no List or Pantry tab and the app still opens; turning Budget on after a month of list use shows every purchase, says how many have no price, and gets from there to the ones that need one.
+
+### Switching features on later (design rule, built in Phase 1b)
+
+**Capture always, show on demand.** What a person does is saved whether or not the feature that presents it is on. Features read and derive; they do not decide what gets recorded. So turning a feature on later shows everything already there, with no import step. Phase 1 already works this way for Budget (a test covers it: purchases made with Budget off are on the Purchases page and in the cash flow totals once it is on).
+
+Where a feature needs something a person would not enter without it, it needs one of two helps:
+
+| Feature | What carries over | What cannot | Help |
+|---|---|---|---|
+| Budget | Every purchase, with store, category and any price entered. Recurring charges and income keep arriving while it is off. | Spending counts only purchases that have a price. Without one a purchase appears as "No price" and adds nothing to totals. | Keep price, store and category on the add form. Prefill the last price for the same item (already done). A one-time summary on switching on. |
+| Pantry | Built from grocery purchases already in the history. | A month of purchases would all show as still at home. | On switching on, offer "start from today" or a quick pass to clear what has been used. |
+| Recipes, Meal plan | Nothing to carry: they are what the person writes. | | None needed. |
+| Nutrition | Nutrition facts of products already scanned (once foods exist, Phase 2). | What was eaten before it was on cannot be recovered. | None. It starts when it is turned on. |
+
+**The switch-on summary** is one short message shown when a feature is turned on from the Features panel, and it needs no action to dismiss. For Budget: "You have 142 purchases since March. 37 have prices. Add the missing prices?", linking to the Purchases entries that have none (filter for no price, entries are already editable). For Pantry: the start-from-today choice above. The counts come from a pure function per feature (`summaryFor(feature, data)`), tested on its own.
 
 ### Phase 2: foods (L)
 

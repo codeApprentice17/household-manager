@@ -432,3 +432,34 @@ test("forgetting the device's data takes the settings with it", async () => {
   assert.deepEqual(list(SETTINGS), []);
   assert.equal(window.localStorage.getItem("shopping-list-personal-owner"), null);
 });
+
+test("everything counts as read only once every list, including the person's own, has arrived", async () => {
+  const { backend, watchers, sync } = await setUp();
+  backend.setUser(verified);
+  await tick();
+  assert.equal(sync.isSynced(), false);
+
+  const names = Object.keys(watchers);
+  assert.ok(names.includes("settings"));
+  for (const name of names.filter((other) => other !== "settings")) {
+    watchers[name]([]);
+  }
+  assert.equal(sync.isSynced(), false);
+  watchers.settings([]);
+  assert.equal(sync.isSynced(), true);
+  sync.setSynced(false);
+});
+
+test("choosing a household starts the reading again", async () => {
+  const { window, document, backend, watchers, sync } = await setUp();
+  window.confirm = () => true;
+  backend.household.invitations = [invitation];
+  backend.setUser(verified);
+  await tick();
+  Object.values(watchers).forEach((deliver) => deliver([]));
+  assert.equal(sync.isSynced(), true);
+
+  await click(document, "Join owner@example.test's household");
+  assert.equal(sync.isSynced(), false);
+  sync.setSynced(false);
+});

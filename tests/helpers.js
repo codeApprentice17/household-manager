@@ -23,7 +23,7 @@ export const SETTINGS_KEY = "shopping-list-settings";
 
 // What a person who has turned every extension on has saved. Pages load this way unless a test says otherwise.
 export const ALL_EXTENSIONS = {
-  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["recipes", "mealplan", "budget"] }])
+  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["list", "pantry", "recipes", "mealplan", "budget"] }])
 };
 
 let loadCount = 0;
@@ -34,18 +34,25 @@ let loadCount = 0;
  * `storage` is a plain object of localStorage contents to carry over, which
  * lets a test simulate a page reload or moving to another page.
  */
-export async function loadApp({ page = "list", storage = {}, confirmResult = true, extensions = "all" } = {}) {
+export async function loadApp({ page = "list", storage = {}, confirmResult = true, extensions = "all", search = "" } = {}) {
   const { html, script } = PAGES[page];
   // "infer" leaves the choice unsaved, as for an account that has never opened the Features panel
   if (extensions === "all" && !(SETTINGS_KEY in storage)) {
     storage = { ...ALL_EXTENSIONS, ...storage };
   }
-  const dom = new JSDOM(readFileSync(path.join(ROOT, html), "utf8"), { url: "http://localhost/", pretendToBeVisual: true });
+  const dom = new JSDOM(readFileSync(path.join(ROOT, html), "utf8"), { url: `http://localhost/${search}`, pretendToBeVisual: true });
   const { window } = dom;
 
   for (const [key, value] of Object.entries(storage)) {
     window.localStorage.setItem(key, value);
   }
+
+  // A page that is turned off sends the person home; a test window cannot navigate, so it is noted instead
+  const redirects = [];
+  window.addEventListener("home-redirect", (event) => {
+    event.preventDefault();
+    redirects.push(event.detail.to);
+  });
 
   const confirmCalls = [];
   const confirmStub = (message) => {
@@ -80,6 +87,7 @@ export async function loadApp({ page = "list", storage = {}, confirmResult = tru
     window,
     document: window.document,
     confirmCalls,
+    redirects,
     snapshotStorage() {
       const out = {};
       for (let i = 0; i < window.localStorage.length; i += 1) {

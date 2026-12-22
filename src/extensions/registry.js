@@ -1,20 +1,57 @@
-// The parts of the app a person can turn on or off, and where their pages sit in the toolbar.
+// The features a person can turn on or off, and where their pages sit in the toolbar.
 // No page or storage code here, so it can be tested on its own.
 //
-// Core is always on: the list, the pantry and the account. Purchases and recurring purchases are part of
-// Budget: the pantry reads what was bought from the saved history, whether or not that page is shown.
-// Turning an extension off only hides it. What it saved stays where it is.
+// What is internal and always there is not in this list: sign-in, households, sync and the account page.
+// Everything a person actually uses is a feature, including the shopping list and the pantry, and each
+// person decides which of them appear. Turning one off only hides it. What it saved stays where it is.
+//
+// "requires" must be on for the feature to work, so turning it on turns those on too. "suggests" works
+// better with, and is offered but never forced.
 
 export const EXTENSIONS = [
-  { id: "recipes", title: "Recipes", about: "Save recipes and share them by link.", requires: [] },
-  { id: "mealplan", title: "Meal plan", about: "Plan what to eat each day of the week.", requires: ["recipes"] },
-  { id: "budget", title: "Budget", about: "Purchase history, recurring charges and income, cash flow, spending and budgets.", requires: [] }
+  {
+    id: "list",
+    title: "Shopping list",
+    about: "Keep a shopping list, scan barcodes and tick things off as you buy them.",
+    requires: [],
+    suggests: []
+  },
+  {
+    id: "pantry",
+    title: "Pantry",
+    about: "See what is at home, and what is about to run out or expire.",
+    requires: [],
+    suggests: ["list"]
+  },
+  {
+    id: "recipes",
+    title: "Recipes",
+    about: "Save recipes and share them by link.",
+    requires: [],
+    suggests: ["list", "pantry"]
+  },
+  {
+    id: "mealplan",
+    title: "Meal plan",
+    about: "Plan what to eat each day of the week.",
+    requires: ["recipes"],
+    suggests: []
+  },
+  {
+    id: "budget",
+    title: "Budget",
+    about: "Purchase history, recurring charges and income, cash flow, spending and budgets.",
+    requires: [],
+    suggests: ["list"]
+  }
 ];
 
 export const IDS = EXTENSIONS.map(({ id }) => id);
 
-// The extension each page belongs to. Pages not listed here are core.
+// The feature each page belongs to. Pages not listed here (the account page) are always there.
 const PAGE_OWNER = {
+  "index.html": "list",
+  "pantry.html": "pantry",
   "cashflow.html": "budget",
   "income.html": "budget",
   "history.html": "budget",
@@ -44,10 +81,21 @@ export function withRequirements(ids) {
   return wanted;
 }
 
-// What an account that has never chosen would see: whatever it already uses. An empty account sees
-// only the core.
-export function inferFromData({ history = [], income = [], budgets = [], recurring = [], recipes = [], mealplan = [] }) {
-  const ids = [];
+// What a feature works better with that is not on
+export const missingSuggestions = (id, enabled) =>
+  (EXTENSIONS.find((extension) => extension.id === id)?.suggests ?? []).filter((other) => !enabled.has(other));
+
+// Whether an account holds anything at all. An account that does not is a new one.
+export const hasAnyData = (data) => Object.values(data).some((list) => list.length > 0);
+
+// What an account that has never chosen would see: whatever it already uses. An account with data has
+// always had the list and the pantry, so it keeps them. An empty account infers nothing.
+export function inferFromData(data) {
+  const { history = [], income = [], budgets = [], recurring = [], recipes = [], mealplan = [] } = data;
+  if (!hasAnyData(data)) {
+    return new Set();
+  }
+  const ids = ["list", "pantry"];
   const pricedOrFiled = history.some((entry) => entry.price !== undefined || (entry.category && entry.category !== "Grocery"));
   if (income.length > 0 || budgets.length > 0 || recurring.length > 0 || pricedOrFiled) {
     ids.push("budget");
@@ -61,11 +109,18 @@ export function inferFromData({ history = [], income = [], budgets = [], recurri
   return withRequirements(ids);
 }
 
-// The toolbar for a set of enabled extensions: its tabs, and the groups of pages that share a tab.
+// The toolbar for a set of enabled features: its tabs, and the groups of pages that share a tab.
 // A group with a single page has nothing to switch between, and is left out of the page.
 export function layout(enabled) {
-  const tabs = [["index.html", "List"], ["pantry.html", "Pantry"]];
+  const tabs = [];
   const groups = [];
+
+  if (enabled.has("list")) {
+    tabs.push(["index.html", "List"]);
+  }
+  if (enabled.has("pantry")) {
+    tabs.push(["pantry.html", "Pantry"]);
+  }
 
   if (enabled.has("recipes")) {
     tabs.push(["recipes.html", "Recipes"]);
@@ -88,3 +143,6 @@ export function layout(enabled) {
   tabs.push(["account.html", "Account"]);
   return { tabs, groups };
 }
+
+// Where the app opens: the first feature's page, or the account page when nothing is on
+export const homeFor = (enabled) => layout(enabled).tabs[0][0];

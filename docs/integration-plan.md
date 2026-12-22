@@ -1,6 +1,58 @@
 # Plan: one household app with a shared food model and extensions
 
-Status: Phase 1 is merged into `develop`. Phase 1b (List and Pantry become features too, a first-run question chooses the starting set, and switching features on later carries data over) is built on `feature/optional-features`, waiting for review.
+## Status and handover (as of 22 December 2026)
+
+**Read this first.** It says where the work stands and what to do next. The rest of this file is the design.
+
+### Where things are
+
+| Phase | State | Pull request |
+|---|---|---|
+| 0 groundwork | Code and docs done as part of Phase 2a. **The rules are not live**, see below. | [#30](https://github.com/codeApprentice17/shopping-list/pull/30) |
+| 1 extension registry and Settings | Merged into `develop` | [#28](https://github.com/codeApprentice17/shopping-list/pull/28) |
+| 1b every feature optional, first-run question, switch-on summaries | Merged into `develop` | [#29](https://github.com/codeApprentice17/shopping-list/pull/29) |
+| 2 foods: model, units, lists (2a), migration from the pantry (2b), pantry form with package size (2c) | Merged into `develop` | #30, #31, #32 |
+| 3 recipes linked to foods: links, picker, computed nutrition (3a/3b) | Merged into `develop` | [#33](https://github.com/codeApprentice17/shopping-list/pull/33) |
+| 3c sharing a recipe with food snapshots | **Not started** | |
+| 4 availability by amount, whole packages on the list | Merged into `develop` | [#34](https://github.com/codeApprentice17/shopping-list/pull/34) |
+| 5 Nutrition extension (port from macro-tracker) | **Not started** | |
+| 6 move macro-tracker users | Not started | |
+| 7 cleanup and docs | Not started | |
+| 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
+
+### Nothing is on `main` yet
+
+`develop` holds everything above (service worker cache `shopping-list-v39`). The live app on `main` still serves v32.
+A release is a pull request from `develop` into `main`, made only when the user asks, and the diff must be read first.
+That release is also the one that makes **Phase 0 real**: it carries the `firestore.rules` change adding `foods` and
+`foodlinks` to the household lists. Until it is released, **household members cannot sync foods or links** (their
+writes are refused), and the test link has the same limit. Own-account use is unaffected.
+
+### What is built
+
+- **Extensions:** `src/extensions/` (`registry.js`, `enabled.js`, `current.js`, `goals.js`, `summaries.js`), `src/ui/nav.js`, `src/ui/first-run.js`, and the Features panel in `src/pages/account-page.js`. Features today: `list`, `pantry`, `recipes`, `mealplan`, `budget`. The choice is saved in the personal `settings` list (`PERSONAL_LISTS` in `cloud/sync.js`), which always syncs to the signed-in person's own space even inside a household.
+- **Foods:** `src/data/foods.js` (model, scaling), `units.js` (conversion through g/ml, returns `null` rather than guessing), `food-store.js` (pantry item to food, links), `food-migration.js` (seeds foods from the pantry after the first full sync, idempotent, never edits pantry records), `productToFood`/`lookUpFood` in `product-facts.js`. Lists `foods` and `foodlinks`.
+- **Recipes:** `recipe-foods.js` (links `recipe-<id>-<n>`, `recipeNutrition` with coverage), `src/pages/recipes/food-picker.js` (food choice, one-tap suggestion that never links on its own, small food editor with unit weights).
+- **Availability:** `availability.js` (needs per food, stock = pantry count x package size, verdicts have/partial/missing/unknown, whole packages), used by the recipe page, recipe list badges and the meal plan.
+- Pantry records still hold what was typed (per-serving `nutrition`, `servingSize`); foods are written alongside. This is deliberate, so older app copies keep working. Phase 7 removes the old fields only once everything reads foods.
+
+### What to do next
+
+1. **Phase 5, Nutrition extension.** Propose the design first (it adds saved data and a page), then build in slices as in Phases 2 to 4. It also adds the "Track what I eat" choice to the first-run question and `goals.js`, the Features panel, and the registry. It was left out until now on purpose. Read macro-tracker's `food-database.js` and `rules/food.js` for the pure rules to port.
+2. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created.
+3. Then Phase 6, 7, and 8 as written below.
+4. **A release to `main`** whenever the user asks (see above).
+
+### Things that are easy to get wrong
+
+- The work rules in `CLAUDE.md` and `DEVELOPMENT.md` apply to every change: feature branch off `develop`, let the user see it, **wait for approval before committing**, PR into `develop`, merge only once `Tests` passes and the user says so, then delete the branch and check the test link. A feature with real choices is proposed first and waits for approval.
+- Never delete the Firebase project `household-manager-1c090`: it is this app's live project. Phase 8 is about the old `expense-tracker-7d9dd` project, and only the user deletes things.
+- The test link and `localhost` use the **live** accounts and database. Do not sign in with the user's credentials. To check a page in a browser, serve a scratch copy with `firebaseConfig = null` (no sign-in), then delete it. This is how every UI change here was checked at 375px and desktop.
+- Camera barcode scanning, real cloud sync (a brand-new account's first read, a second device), household members and offline use have **never been run by me**. Say so in hand-overs.
+- Pantry items from before Phase 2c have no package size until edited or scanned, so many ingredients show "Cannot tell" at first. That is expected, and it is reported, never guessed.
+- `sed -i` on this machine needs an empty backup argument; use a small Python script for multi-line edits.
+- Every new file goes in `FILES` in `sw.js` and `CACHE` is bumped when saved files change (a test enforces the first).
+- A known harmless test noise: a `TypeError ... cashflow-page render` line from a late `pageshow` after teardown. It existed before this work and no test fails.
 
 ## Goal
 
@@ -268,6 +320,8 @@ The Firebase project is already `household-manager-1c090`, so the app's name wou
 6. Foods are stored per 100 g or ml, and the nutrients are the union of both apps' lists.
 
 ## Open questions
+
+Still undecided (the user has not answered them):
 
 - Should "Foods" have its own page for browsing and editing, or only appear inside the pantry and recipe screens?
 - Is a "cooked this" step that subtracts from the pantry wanted, or is that more bookkeeping than you want?

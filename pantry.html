@@ -27,11 +27,15 @@
         <form id="pantry-form" aria-label="Pantry item" novalidate hidden>
           <div class="suggest-name">
             <label>Name <input id="pantry-name" autocomplete="off"></label>
-            <ul id="pantry-suggestions" class="suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
+            <ul id="pantry-suggestions" class="suggestions" role="listbox" aria-label="Previous purchases and foods" hidden></ul>
           </div>
           <label>Brand (optional) <input id="pantry-brand" autocomplete="off"></label>
           <label>Quantity <input id="pantry-quantity" type="number" min="0" step="1" inputmode="numeric"></label>
           <label>Expires (optional) <input id="pantry-expires" type="date"></label>
+          <div class="package-size">
+            <label>Package size (optional) <input id="pantry-package" type="number" min="0" step="any" inputmode="decimal"></label>
+            <label>Unit <select id="pantry-package-unit"><option value="g">g</option><option value="ml">ml</option></select></label>
+          </div>
           <details id="pantry-nutrition" class="nutrition-entry">
             <summary>Nutrition per serving (optional)</summary>
             <label>Serving size <input id="pantry-serving" autocomplete="off" placeholder="1 cup"></label>

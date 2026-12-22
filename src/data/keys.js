@@ -9,6 +9,9 @@ export const RECIPES_KEY = "shopping-list-recipes";
 export const BUDGETS_KEY = "shopping-list-budgets";
 export const INCOME_KEY = "shopping-list-income";
 export const MEALPLAN_KEY = "shopping-list-mealplan";
+export const FOODS_KEY = "shopping-list-foods";
+// Which food a pantry item or recipe ingredient is. Kept apart from those lists so older copies of the app never misread them.
+export const FOODLINKS_KEY = "shopping-list-foodlinks";
 
 // Lists that belong to the signed-in person, even inside a household: they always sync to the person's own space
 export const SETTINGS_KEY = "shopping-list-settings";

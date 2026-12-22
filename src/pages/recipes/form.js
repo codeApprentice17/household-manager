@@ -1,5 +1,7 @@
 // Adding and editing a recipe
-import { RECIPES_KEY } from "../../data/keys.js";
+import { RECIPES_KEY, FOODLINKS_KEY } from "../../data/keys.js";
+import { ingredientFoodIds, withIngredientLinks } from "../../data/recipe-foods.js";
+import { createFoodPicker } from "./food-picker.js";
 import { UNITS, createRecipe, toLines, parseIngredient } from "../../data/recipes.js";
 import { loadList, saveList, currentName } from "../../data/storage.js";
 import { attachAutocomplete } from "../../ui/autocomplete.js";
@@ -48,7 +50,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     return element("div", { className: "suggest-name" }, input, options);
   }
 
-  function addRow({ quantity = "", unit = "", name = "" } = {}) {
+  function addRow({ quantity = "", unit = "", name = "" } = {}, foodId = "") {
     const row = textElement("div", "", "recipe-ingredient");
     const amount = createInput("text", { value: quantity, placeholder: "Qty", autocomplete: "off" });
     amount.dataset.part = "quantity";
@@ -66,7 +68,14 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       row.remove();
       numberRows();
     });
-    row.append(amount, measure, suggestFromPantry(item), remove);
+    const picker = createFoodPicker({ getName: () => item.value, getUnit: () => measure.value, number: (suggestionLists += 1) });
+    picker.setFoodId(foodId);
+    row.picker = picker;
+    // The suggestions follow the name, and what a unit needs follows the unit
+    item.addEventListener("input", picker.refresh);
+    item.addEventListener("change", picker.refresh);
+    measure.addEventListener("change", picker.refresh);
+    row.append(amount, measure, suggestFromPantry(item), picker.element, remove);
     ingredientRows.append(row);
     numberRows();
     return row;
@@ -79,7 +88,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       row.querySelector('[data-part="quantity"]').setAttribute("aria-label", `Ingredient ${n} quantity`);
       row.querySelector('[data-part="unit"]').setAttribute("aria-label", `Ingredient ${n} unit`);
       row.querySelector('[data-part="name"]').setAttribute("aria-label", `Ingredient ${n} name`);
-      row.querySelector("button").setAttribute("aria-label", `Remove ingredient ${n}`);
+      row.querySelector(":scope > button").setAttribute("aria-label", `Remove ingredient ${n}`);
     });
   }
 
@@ -87,6 +96,12 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     [...ingredientRows.children].map((row) =>
       Object.fromEntries([...row.querySelectorAll("[data-part]")].map((control) => [control.dataset.part, control.value]))
     );
+
+  // The food chosen for each ingredient that will be saved. A row with nothing in it is dropped on saving.
+  const chosenFoods = () =>
+    [...ingredientRows.children]
+      .filter((row) => [...row.querySelectorAll("[data-part]")].some((control) => control.value.trim()))
+      .map((row) => row.picker.getFoodId());
 
   function open(recipe) {
     editingId = recipe?.id ?? null;
@@ -103,9 +118,10 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       unit.value = time?.unit ?? "min";
     }
     ingredientRows.replaceChildren();
-    for (const ingredient of recipe?.ingredients ?? []) {
-      addRow(typeof ingredient === "string" ? parseIngredient(ingredient) : ingredient);
-    }
+    const foodIds = recipe ? ingredientFoodIds(recipe, loadList(FOODLINKS_KEY)) : [];
+    (recipe?.ingredients ?? []).forEach((ingredient, index) => {
+      addRow(typeof ingredient === "string" ? parseIngredient(ingredient) : ingredient, foodIds[index]);
+    });
     if (ingredientRows.children.length === 0) {
       addRow();
     }
@@ -203,6 +219,11 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     }
     const others = loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id);
     saveList(RECIPES_KEY, [...others, recipe]);
+    const links = loadList(FOODLINKS_KEY);
+    const updated = withIngredientLinks(links, recipe.id, chosenFoods());
+    if (JSON.stringify(updated) !== JSON.stringify(links)) {
+      saveList(FOODLINKS_KEY, updated);
+    }
     onSaved(recipe);
     close();
   });

@@ -1,11 +1,12 @@
 // What the open recipe shows: whether it can be made, its ingredients and steps, sharing and the buttons
-import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY } from "../../data/keys.js";
+import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, FOODS_KEY, FOODLINKS_KEY } from "../../data/keys.js";
+import { recipeNutrition, withIngredientLinks } from "../../data/recipe-foods.js";
 import { pantryItems } from "../../data/pantry.js";
 import { webAddress, summary, formatIngredient, checkPantry, shoppingName, nutritionLines } from "../../data/recipes.js";
 import { encodeRecipe } from "../../data/share.js";
 import { itemsToBuy } from "../../data/shopping-list.js";
 import { loadList, saveList, signed } from "../../data/storage.js";
-import { createButton, createInput, textElement } from "../../ui/dom.js";
+import { createButton, createInput, element, textElement } from "../../ui/dom.js";
 import { factsPanel } from "../../ui/facts-panel.js";
 
 export function verdict(checks) {
@@ -148,6 +149,38 @@ export function createRecipeView({ redraw, back, onEdit }) {
     return parts;
   }
 
+  // Worked out from the ingredients' foods when any are linked, saying how much of the recipe it covers.
+  // What was typed in is kept, and shown under it.
+  function nutritionParts(recipe) {
+    const list = (nutrition) => {
+      const facts = textElement("ul", "", "recipe-facts");
+      facts.append(...nutritionLines(nutrition).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
+      return facts;
+    };
+    const found = recipeNutrition(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY));
+    if (!found.perServing) {
+      return recipe.nutrition ? [textElement("h3", "Nutrition per serving"), list(recipe.nutrition)] : [];
+    }
+    const heading = found.servings ? "Nutrition per serving" : "Nutrition for the whole recipe";
+    const parts = [textElement("h3", heading)];
+    if (found.complete) {
+      parts.push(textElement("p", "Worked out from the ingredients.", "hint"));
+    } else {
+      parts.push(textElement("p", `Estimated from ${found.counted} of ${found.total} ingredients, so the real amounts are higher.`, "hint"));
+    }
+    parts.push(list(found.perServing));
+    if (!found.complete) {
+      const missing = textElement("ul", "", "recipe-uncounted");
+      missing.append(...found.skipped.map((each) => textElement("li", `${each.name}: not counted, ${each.reason}`)));
+      parts.push(textElement("p", "Not counted:", "facts-heading"), missing);
+    }
+    if (recipe.nutrition) {
+      const typed = element("details", {}, textElement("summary", "Nutrition you typed in"), list(recipe.nutrition));
+      parts.push(typed);
+    }
+    return parts;
+  }
+
   function recipeParts(recipe, names) {
     const parts = [
       createButton("‹ All recipes", "All recipes", back),
@@ -169,11 +202,7 @@ export function createRecipeView({ redraw, back, onEdit }) {
         parts.push(textElement("h3", heading), tickList(tag, recipe, kind, kind === "ingredients" ? checks : null));
       }
     }
-    if (recipe.nutrition) {
-      const facts = textElement("ul", "", "recipe-facts");
-      facts.append(...nutritionLines(recipe.nutrition).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
-      parts.push(textElement("h3", "Nutrition per serving"), facts);
-    }
+    parts.push(...nutritionParts(recipe));
     if (recipe.notes) {
       parts.push(textElement("h3", "Notes"), textElement("p", recipe.notes, "recipe-notes"));
     }
@@ -194,6 +223,10 @@ export function createRecipeView({ redraw, back, onEdit }) {
     const remove = createButton("Delete", `Delete ${recipe.name}`, () => {
       if (window.confirm(`Delete the recipe "${recipe.name}"?`)) {
         saveList(RECIPES_KEY, loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id));
+        const links = loadList(FOODLINKS_KEY);
+        if (links.some((link) => link.recipeId === recipe.id)) {
+          saveList(FOODLINKS_KEY, withIngredientLinks(links, recipe.id, []));
+        }
         back();
       }
     });

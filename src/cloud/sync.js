@@ -124,11 +124,12 @@ function dropPending(personal) {
   localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
 }
 
-// What was on the device before the first sign-in goes up to the account
+// What was on the device before the first sign-in goes up to the account. Returns whether anything did.
 export function claimDevice(userId) {
   const owner = localStorage.getItem(OWNER_KEY);
+  let uploaded = false;
   if (owner === userId) {
-    return;
+    return uploaded;
   }
   if (owner) {
     // Another space's lists go. The person's own settings stay: claimPersonal decides about those.
@@ -137,10 +138,13 @@ export function claimDevice(userId) {
     localStorage.removeItem(OWNER_KEY);
   } else {
     for (const key of Object.keys(LISTS)) {
-      recordChanges(key, [], read(key, []));
+      const saved = read(key, []);
+      uploaded ||= saved.length > 0;
+      recordChanges(key, [], saved);
     }
   }
   localStorage.setItem(OWNER_KEY, userId);
+  return uploaded;
 }
 
 // The same for the person's own lists, which follow the account and not the household

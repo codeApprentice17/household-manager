@@ -405,6 +405,30 @@ test("the rules do not let a household read what a person eats", () => {
   }
 });
 
+test("the first sign-in says what went up from this device, and only when there was something", async () => {
+  const { document, backend } = await setUp({ [ITEMS]: [milk] });
+  backend.setUser(verified);
+  await tick();
+  assert.match(document.querySelector(".toast").textContent, /Saved what was on this device to your account/);
+  const empty = await setUp();
+  empty.backend.setUser(verified);
+  await tick();
+  assert.equal(empty.document.querySelector(".toast"), null);
+});
+
+test("being taken off a household's list says why the lists changed", async () => {
+  const { document, backend } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(backend.watched.items, "owner-9");
+  backend.household = { joined: null, invitations: [], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.match(document.querySelector(".toast")?.textContent ?? "", /no longer in that household/);
+  assert.equal(backend.watched.items, "user-1");
+});
+
 test("settings chosen before the first sign-in go up to the account", async () => {
   const { backend, server } = await setUp({ [SETTINGS]: [choice] });
   backend.setUser(verified);

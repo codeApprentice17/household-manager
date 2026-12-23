@@ -9,7 +9,7 @@ import {
 } from "../data/nutrition.js";
 import { localDay } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
-import { announceAddedFoods } from "../ui/added-foods.js";
+import { announceAddedFoods, announceUpdatedFood } from "../ui/added-foods.js";
 import { createScannerControls, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { createButton, element } from "../ui/dom.js";
 import { nutrientFields } from "../ui/nutrient-fields.js";
@@ -136,11 +136,11 @@ function rememberFood(typedName, label, typed) {
   if (current && sameFacts(facts, label, per)) {
     const next = relabelled(current, typedName, barcode);
     saveList(FOODS_KEY, [...foods.filter((food) => food.id !== next.id), next]);
-    return { id: next.id, per };
+    return { id: next.id, per, updated: { before: current, after: next } };
   }
   const next = foodFromLog({ name: typedName, label, per, code: barcode }, current);
   saveList(FOODS_KEY, [...foods.filter((food) => food.id !== next.id), next]);
-  return { id: next.id, per, added: current && !looked ? null : next };
+  return current && !looked ? { id: next.id, per, updated: { before: current, after: next } } : { id: next.id, per, added: next };
 }
 
 function drawTotals(sums, targets) {
@@ -232,6 +232,9 @@ form.addEventListener("submit", (event) => {
   draw();
   // The entry stays if this is undone: it holds its own copy of the numbers
   announceAddedFoods(remembered.added ? [remembered.added] : []);
+  if (remembered.updated) {
+    announceUpdatedFood(remembered.updated.before, remembered.updated.after);
+  }
 });
 
 draw();

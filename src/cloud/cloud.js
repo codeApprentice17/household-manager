@@ -6,7 +6,9 @@ import {
 } from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
-import { addDueCharges, addDueIncome } from "../data/recurring.js";
+import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
+import { announceAddedFoods } from "../ui/added-foods.js";
+import { showToast } from "../ui/toast.js";
 import { migratePantryFoods } from "../data/food-migration.js";
 
 // The signed-in person's display name, kept for the pages to mark what they add
@@ -261,7 +263,10 @@ export function startCloud(backend) {
     }
     stopSyncing();
     userId = space;
-    claimDevice(space);
+    // Only the first sign-in on a device, so it is worth saying. Taking it back would mean deleting it from the account.
+    if (claimDevice(space)) {
+      showToast("Saved what was on this device to your account.");
+    }
     claimPersonal(account.uid);
     localStorage.setItem(ACCOUNT_KEY, account.uid);
     showGate(false);
@@ -281,7 +286,12 @@ export function startCloud(backend) {
       if (arrived.size === total) {
         setSynced(true);
         // Only once everything has been read, so that foods made on another device are not made twice
-        migratePantryFoods();
+        migratePantryFoods(({ foods, itemIds, filled }) => {
+          announceAddedFoods(foods, itemIds);
+          if (filled > 0) {
+            showToast(`Added nutrition from your pantry to ${filled} ${filled === 1 ? "food" : "foods"}.`);
+          }
+        });
       }
     };
     stopWatching = Object.entries(LISTS).map(([key, name]) =>
@@ -293,8 +303,8 @@ export function startCloud(backend) {
           arrive(key);
           waiting.delete(key);
           if (waiting.size === 0) {
-            addDueCharges();
-            addDueIncome();
+            addDueChargesAndSay();
+            addDueIncomeAndSay();
           }
           // The pages redraw on this event
           window.dispatchEvent(new window.Event("storage"));
@@ -328,6 +338,10 @@ export function startCloud(backend) {
       const info = await backend.getHousehold(user);
       if (asked !== turn) {
         return;
+      }
+      // Someone may have been taken off the household's list, which changes everything they see
+      if (userId && userId !== user.uid && !info.joined) {
+        showToast("You are no longer in that household. Showing your own lists.");
       }
       useSpace(info.joined?.id ?? user.uid);
       household.show(user.email, info);

@@ -8,8 +8,9 @@ import { HISTORY_KEY, PANTRY_KEY, FOODS_KEY, FOODLINKS_KEY } from "./keys.js";
 import { pantryItems } from "./pantry.js";
 import { foodFromItem, hasDetails, pantryLinkId } from "./food-store.js";
 
-// Returns how many items were linked to a food
-export function migratePantryFoods() {
+// Returns how many items were linked to a food. `report` hears what changed, when anything did: { foods, itemIds } for
+// the foods added and the items they were made for, and `filled`, how many foods gained a serving's nutrition.
+export function migratePantryFoods(report = () => {}) {
   const foods = loadList(FOODS_KEY);
   const links = loadList(FOODLINKS_KEY);
   const linked = new Set(links.map((link) => link.id));
@@ -17,6 +18,7 @@ export function migratePantryFoods() {
   const newFoods = [];
   const newLinks = [];
   const filled = new Map();
+  const madeFor = [];
   for (const item of pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY))) {
     if (!hasDetails(item)) {
       continue;
@@ -48,6 +50,7 @@ export function migratePantryFoods() {
     if (!known.has(food.id)) {
       known.add(food.id);
       newFoods.push(food);
+      madeFor.push(item.id);
     }
     newLinks.push({ id: pantryLinkId(item.id), kind: "pantry", itemId: item.id, foodId: food.id });
   }
@@ -56,6 +59,9 @@ export function migratePantryFoods() {
   }
   if (newLinks.length) {
     saveList(FOODLINKS_KEY, [...links, ...newLinks]);
+  }
+  if (newFoods.length || filled.size) {
+    report({ foods: newFoods, itemIds: madeFor, filled: filled.size });
   }
   return newLinks.length;
 }

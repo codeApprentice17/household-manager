@@ -2,7 +2,7 @@ import { INCOME_KEY } from "../data/keys.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { addOptions, createButton } from "../ui/dom.js";
 import { INCOME_TYPES, createIncome, incomeEntries } from "../data/income.js";
-import { addDueIncome } from "../data/recurring.js";
+import { addDueIncomeAndSay } from "../ui/notices.js";
 import { loadList, saveList, signed } from "../data/storage.js";
 import { localDay } from "../data/shopping-list.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
@@ -91,7 +91,7 @@ addOptions(fields.type, INCOME_TYPES.map((type) => [type, type]));
 function refresh() {
   // With cloud sync, repeating income is added once the latest data has arrived (see cloud.js)
   if (!firebaseConfig) {
-    addDueIncome();
+    addDueIncomeAndSay();
   }
   render();
 }

@@ -55,7 +55,7 @@ export function foodForItem(itemId, foods = loadList(FOODS_KEY), links = loadLis
 
 // Saves a pantry item's details into its food: makes and links one, or updates the one already linked. What the
 // food holds that the form never shows (its unit conversions, where it came from, a portion with no weight) is kept. Leaving `package` off clears it.
-// Returns the food if a new one was made.
+// Returns { added } for a new food, { before, after } for a changed one, and null otherwise.
 export function saveItemFood(item) {
   const foods = loadList(FOODS_KEY);
   const links = loadList(FOODLINKS_KEY);
@@ -76,7 +76,7 @@ export function saveItemFood(item) {
       saveList(FOODS_KEY, [...foods, food]);
     }
     saveList(FOODLINKS_KEY, [...links.filter((link) => link.id !== pantryLinkId(item.id)), { id: pantryLinkId(item.id), kind: "pantry", itemId: item.id, foodId: (shared || food).id }]);
-    return shared ? null : food;
+    return shared ? null : { added: food };
   }
   let next;
   try {
@@ -103,6 +103,7 @@ export function saveItemFood(item) {
   }
   if (JSON.stringify(next) !== JSON.stringify(current)) {
     saveList(FOODS_KEY, foods.map((food) => (food.id === current.id ? next : food)));
+    return { before: current, after: next };
   }
   return null;
 }
@@ -147,11 +148,12 @@ export function linkRecipeFoods(recipeId, rows) {
 }
 
 // Takes back foods that were just added, and what links to them. The ingredients and items themselves stay, judged by
-// name as before. A pantry item is remembered as not wanting a food, or the next sync would make it again; it gets
-// one again only when its details are next saved.
-export function undoAddedFoods(ids, pantryItemId) {
+// name as before. Pantry items are remembered as not wanting a food, or the next sync would make them again; one
+// gets a food again only when its details are next saved.
+export function undoAddedFoods(ids, pantryItemIds = []) {
   const gone = new Set(ids);
   saveList(FOODS_KEY, loadList(FOODS_KEY).filter((food) => !gone.has(food.id)));
   const kept = loadList(FOODLINKS_KEY).filter((link) => !gone.has(link.foodId));
-  saveList(FOODLINKS_KEY, pantryItemId ? [...kept, { id: pantryLinkId(pantryItemId), kind: "pantry", itemId: pantryItemId, declined: true }] : kept);
+  const declined = pantryItemIds.map((itemId) => ({ id: pantryLinkId(itemId), kind: "pantry", itemId, declined: true }));
+  saveList(FOODLINKS_KEY, [...kept.filter((link) => !pantryItemIds.some((itemId) => link.id === pantryLinkId(itemId))), ...declined]);
 }

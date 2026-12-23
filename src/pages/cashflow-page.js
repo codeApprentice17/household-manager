@@ -3,7 +3,7 @@ import { formatPrice, dayToDate } from "../data/format.js";
 import { presetRange } from "../data/spending.js";
 import { cashflowByPeriod, inRange, totals } from "../data/cashflow.js";
 import { incomeEntries } from "../data/income.js";
-import { addDueCharges, addDueIncome } from "../data/recurring.js";
+import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
 import { loadList } from "../data/storage.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
@@ -116,8 +116,8 @@ for (const button of presetButtons) {
 function refresh() {
   // With cloud sync, what has fallen due is added once the latest data has arrived (see cloud.js)
   if (!firebaseConfig) {
-    addDueCharges();
-    addDueIncome();
+    addDueChargesAndSay();
+    addDueIncomeAndSay();
   }
   render();
 }

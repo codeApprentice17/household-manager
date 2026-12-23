@@ -91,17 +91,16 @@ test("the toast goes away by itself, but not while it is being reached for", asy
   await settle();
   assert.equal($(app, ".toast"), null);
 
-  showToast("Staying", { ms: 5, action: "Undo", onAction: () => {} });
-  event(app, $(app, ".toast"), "pointerenter");
-  await settle();
-  assert.match($(app, ".toast").textContent, /Staying/);
   showToast("No button", { ms: 5 });
   event(app, $(app, ".toast"), "pointerenter");
   await settle();
   assert.equal($(app, ".toast"), null, "with nothing to reach for, it does not wait");
 
-  showToast("First");
-  showToast("Only one");
+  showToast("Staying", { ms: 5, action: "Undo", onAction: () => {} });
+  event(app, $(app, ".toast"), "pointerenter");
+  await settle();
+  assert.match($(app, ".toast").textContent, /Staying/);
+  showToast("Next");
   assert.equal(app.document.querySelectorAll(".toast").length, 1);
 });
 

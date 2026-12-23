@@ -245,7 +245,7 @@ test("the Features panel lists each feature and saves a change to the toolbar", 
   const box = (id) => document.querySelector(`#feature-${id}`);
   assert.deepEqual(
     [...document.querySelectorAll("#features-list input")].map((input) => input.id),
-    ["feature-list", "feature-pantry", "feature-recipes", "feature-mealplan", "feature-budget"]
+    ["feature-list", "feature-pantry", "feature-recipes", "feature-mealplan", "feature-nutrition", "feature-budget"]
   );
   assert.equal(box("recipes").checked, true);
   assert.equal(box("budget").checked, false);
@@ -354,7 +354,7 @@ test("a new account is asked what it wants once everything has been read, and no
     const app = await loadApp({ extensions: "infer" });
     assert.ok(app.document.querySelector("#first-run"));
     assert.equal(app.document.querySelector("#first-run-title").textContent, "What do you want to use this for?");
-    assert.deepEqual([...app.document.querySelectorAll("#first-run-goals input")].map((box) => box.id), ["goal-shopping", "goal-cooking", "goal-money"]);
+    assert.deepEqual([...app.document.querySelectorAll("#first-run-goals input")].map((box) => box.id), ["goal-shopping", "goal-cooking", "goal-nutrition", "goal-money"]);
     // What is behind it cannot be reached while it is open
     assert.equal(app.document.querySelector("main").hasAttribute("inert"), true);
   });

@@ -26,6 +26,16 @@
   text-decoration: none;
 }
 
+/* Six tabs only just fit a 375px phone, so on narrower ones they give up their side padding and shrink a little */
+@media (max-width: 23rem) {
+  .tab-bar a {
+    min-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    font-size: 0.7rem;
+  }
+}
+
 .tab-bar a[aria-current] {
   color: var(--accent);
   font-weight: bold;

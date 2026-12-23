@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v40";
+const CACHE = "shopping-list-v41";
 const FILES = [
   "./",
   "index.html",
@@ -11,6 +11,8 @@ const FILES = [
   "pantry.html",
   "recipes.html",
   "mealplan.html",
+  "nutrition.html",
+  "nutrition-targets.html",
   "account.html",
   "shared.html",
   "styles.css",
@@ -21,6 +23,7 @@ const FILES = [
   "styles/history.css",
   "styles/mealplan.css",
   "styles/navigation.css",
+  "styles/nutrition.css",
   "styles/pantry.css",
   "styles/recipes.css",
   "styles/recurring.css",
@@ -71,6 +74,8 @@ const FILES = [
   "src/pages/income-page.js",
   "src/pages/list-page.js",
   "src/pages/mealplan-page.js",
+  "src/pages/nutrition-page.js",
+  "src/pages/nutrition-targets-page.js",
   "src/pages/pantry-page.js",
   "src/pages/recipes-page.js",
   "src/pages/recipes/food-picker.js",
@@ -89,6 +94,7 @@ const FILES = [
   "src/ui/facts-panel.js",
   "src/ui/first-run.js",
   "src/ui/nav.js",
+  "src/ui/nutrient-fields.js",
   "src/ui/save-file.js",
   "src/ui/sidebar.js",
   // The sign-in and database library, so the installed app still starts offline

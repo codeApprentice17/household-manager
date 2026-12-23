@@ -66,6 +66,17 @@ writes are refused), and the test link has the same limit. Own-account use is un
 - **Foods has its own page, under the Nutrition tab** (5c). That answers the first open question below for people using Nutrition; nobody else has a way to browse foods yet. There is no delete: merging covers duplicates, and a food may be linked from recipes and the pantry.
 - **Logging (5d):** a recipe logs its complete computed total first, then what was typed in, then a partial total with its coverage saved on the entry. Logging never changes the pantry. Only today's planned meals can be logged, because the log only shows today.
 
+### Every food reaches the foods list (agreed 23 December 2026)
+
+The owner asked for a recipe's item name and food to be one box with suggestions, and for new food information entered anywhere to reach the foods list. This replaces "a suggestion never links on its own":
+
+- **Recipes:** picking a suggestion links that food. A name typed in full uses the food of that name, and any other name becomes a new food when the recipe is saved, without notes such as ", minced". Keeping a shared recipe does the same.
+- **Pantry:** nutrition typed with a serving of no known weight becomes the food's `portion`. Foods already linked get it on the next sync, once, and only if they have no numbers of their own.
+- **Shopping list:** a scanned product with nutrition becomes a food once the item is added.
+- **Not added:** a name typed alone on the shopping list or in the pantry, because those lists also hold things that are not food. Such a name is still suggested on recipes. A recipe's own typed nutrition stays on the recipe.
+- **Every automatic add shows a toast with Undo** for six seconds, staying while the pointer or keyboard is on it. Undo removes the food and its links. The recipe, pantry item or log entry stays. A pantry item keeps a `declined` link so that the sync does not make the food again. A recipe's ingredients become foods again if that recipe is saved again.
+- **Availability:** a food that is only a name has nothing to measure with, and an ingredient with no amount has nothing to compare, so both keep being judged by name.
+
 ### How work reaches GitHub (agreed 23 December 2026)
 
 The environment these sessions run in cannot reach GitHub, and the owner does not want that changed. So:

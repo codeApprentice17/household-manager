@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v43";
+const CACHE = "shopping-list-v44";
 const FILES = [
   "./",
   "index.html",
@@ -89,6 +89,7 @@ const FILES = [
   "src/pages/shared-page.js",
   "src/pages/spending-page.js",
   "src/pwa.js",
+  "src/ui/added-foods.js",
   "src/ui/autocomplete.js",
   "src/ui/barcode.js",
   "src/ui/dom.js",
@@ -100,6 +101,7 @@ const FILES = [
   "src/ui/nutrient-fields.js",
   "src/ui/save-file.js",
   "src/ui/sidebar.js",
+  "src/ui/toast.js",
   // The sign-in and database library, so the installed app still starts offline
   // The barcode scanner, so scanning works with a poor signal in a store
   "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",

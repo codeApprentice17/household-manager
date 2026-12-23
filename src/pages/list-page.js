@@ -5,6 +5,10 @@ import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORE
 import { loadList, saveList, signed } from "../data/storage.js";
 import { createEditForm } from "../ui/edit-form.js";
 import { findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
+import { makeFood } from "../data/foods.js";
+import { findFoodByBarcode } from "../data/food-store.js";
+import { FOODS_KEY } from "../data/keys.js";
+import { announceAddedFoods } from "../ui/added-foods.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
 
 const form = document.querySelector("#item-form");
@@ -172,12 +176,29 @@ const barcodeStatus = document.querySelector("#barcode-status");
 
 // The barcode to save with the item being added
 let barcode = "";
+// What the product database said about it, which goes into the foods once the item is added
+let scannedFood = null;
+
+function rememberScannedFood(name) {
+  const foods = loadList(FOODS_KEY);
+  if (!scannedFood || Object.keys(scannedFood.nutrients ?? {}).length === 0 || findFoodByBarcode(foods, barcode)) {
+    return;
+  }
+  try {
+    const food = makeFood({ ...scannedFood, name });
+    saveList(FOODS_KEY, [...foods, food]);
+    announceAddedFoods([food]);
+  } catch {
+    // The item is what was asked for, and it is still added
+  }
+}
 
 function useBarcode(code, isCurrent) {
   // Nothing left over from an earlier scan or from typing
   form.reset();
   hideSuggestions();
   barcode = code;
+  scannedFood = null;
 
   return identifyProduct(code, isCurrent, {
     status: barcodeStatus,
@@ -190,6 +211,7 @@ function useBarcode(code, isCurrent) {
     useProduct: (product) => {
       input.value ||= product.name;
       brandInput.value ||= product.brand;
+      scannedFood = product.food;
     },
     onUnknown: () => input.focus(),
     messages: {
@@ -226,6 +248,7 @@ function openForm() {
 function closeForm() {
   scanner.close();
   barcode = "";
+  scannedFood = null;
   barcodeStatus.textContent = "";
   form.reset();
   hideSuggestions();
@@ -260,6 +283,7 @@ form.addEventListener("submit", (event) => {
     const item = signed(createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value));
     items = [...items, barcode ? { ...item, barcode } : item];
     saveItems();
+    rememberScannedFood(item.name);
     render();
     closeForm();
   } catch {

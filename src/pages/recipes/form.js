@@ -1,11 +1,12 @@
 // Adding and editing a recipe
 import { RECIPES_KEY, FOODLINKS_KEY } from "../../data/keys.js";
-import { ingredientFoodIds, withIngredientLinks } from "../../data/recipe-foods.js";
+import { linkRecipeFoods } from "../../data/food-store.js";
+import { ingredientFoodIds } from "../../data/recipe-foods.js";
 import { createFoodPicker } from "./food-picker.js";
 import { UNITS, createRecipe, toLines, parseIngredient } from "../../data/recipes.js";
 import { loadList, saveList, currentName } from "../../data/storage.js";
-import { attachAutocomplete } from "../../ui/autocomplete.js";
-import { createButton, createInput, element, textElement } from "../../ui/dom.js";
+import { announceAddedFoods } from "../../ui/added-foods.js";
+import { createButton, createInput, textElement } from "../../ui/dom.js";
 import { nutritionInputs } from "../../ui/facts-panel.js";
 
 // pantryNames() is what to suggest for an ingredient, onToggle() follows the form opening or closing,
@@ -29,27 +30,6 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
 
   let editingId = null;
 
-  let suggestionLists = 0;
-
-  // Offers pantry items under an ingredient's name box as it is typed in
-  function suggestFromPantry(input) {
-    const options = element("ul", { id: `ingredient-suggestions-${(suggestionLists += 1)}`, className: "suggestions", hidden: true });
-    options.setAttribute("role", "listbox");
-    options.setAttribute("aria-label", "Pantry items");
-    // Names that start with the typed text come first, then names that contain it
-    attachAutocomplete(input, options, {
-      suggest: (typed) =>
-        pantryNames()
-          .filter((name) => name.toLowerCase().includes(typed) && name.toLowerCase() !== typed)
-          .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed))
-          .map((name) => [name, name]),
-      choose: (name) => {
-        input.value = name;
-      }
-    });
-    return element("div", { className: "suggest-name" }, input, options);
-  }
-
   function addRow({ quantity = "", unit = "", name = "" } = {}, foodId = "") {
     const row = textElement("div", "", "recipe-ingredient");
     const amount = createInput("text", { value: quantity, placeholder: "Qty", autocomplete: "off" });
@@ -68,14 +48,10 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       row.remove();
       numberRows();
     });
-    const picker = createFoodPicker({ getName: () => item.value, getUnit: () => measure.value, number: (suggestionLists += 1) });
+    const picker = createFoodPicker({ input: item, getUnit: () => measure.value, pantryNames });
     picker.setFoodId(foodId);
     row.picker = picker;
-    // The suggestions follow the name, and what a unit needs follows the unit
-    item.addEventListener("input", picker.refresh);
-    item.addEventListener("change", picker.refresh);
-    measure.addEventListener("change", picker.refresh);
-    row.append(amount, measure, suggestFromPantry(item), picker.element, remove);
+    row.append(amount, measure, picker.nameField, picker.element, remove);
     ingredientRows.append(row);
     numberRows();
     return row;
@@ -101,7 +77,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
   const chosenFoods = () =>
     [...ingredientRows.children]
       .filter((row) => [...row.querySelectorAll("[data-part]")].some((control) => control.value.trim()))
-      .map((row) => row.picker.getFoodId());
+      .map((row) => ({ foodId: row.picker.getFoodId(), name: row.querySelector('[data-part="name"]').value }));
 
   function open(recipe) {
     editingId = recipe?.id ?? null;
@@ -219,13 +195,10 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     }
     const others = loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id);
     saveList(RECIPES_KEY, [...others, recipe]);
-    const links = loadList(FOODLINKS_KEY);
-    const updated = withIngredientLinks(links, recipe.id, chosenFoods());
-    if (JSON.stringify(updated) !== JSON.stringify(links)) {
-      saveList(FOODLINKS_KEY, updated);
-    }
+    const added = linkRecipeFoods(recipe.id, chosenFoods());
     onSaved(recipe);
     close();
+    announceAddedFoods(added);
   });
 
   return {

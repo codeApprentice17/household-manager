@@ -70,7 +70,7 @@ writes are refused), and the test link has the same limit. Own-account use is un
 
 The owner asked for a recipe's item name and food to be one box with suggestions, and for new food information entered anywhere to reach the foods list. This replaces "a suggestion never links on its own":
 
-- **Recipes:** picking a suggestion links that food. A name typed in full uses the food of that name, and any other name becomes a new food when the recipe is saved, without notes such as ", minced". Keeping a shared recipe does the same.
+- **Recipes:** an ingredient starts as its name box alone, and what goes in it must be chosen from the list. The last option is `Create "what was typed"`, so nobody is stuck, and it is left out only when the name is exactly a food already listed. Saving waits until every named ingredient is chosen. Choosing brings up the quantity and unit, filled in with one serving (`defaultServing`): the serving size, `1 whole` for a portion with no weight, the 100 g or ml its numbers are for when it has no serving size, and empty for a new food. A new food is only made when the recipe is saved, without notes such as ", minced". Saved recipes and pasted lists show their amounts straight away. Keeping a shared recipe makes its foods the same way.
 - **Pantry:** nutrition typed with a serving of no known weight becomes the food's `portion`. Foods already linked get it on the next sync, once, and only if they have no numbers of their own.
 - **Shopping list:** a scanned product with nutrition becomes a food once the item is added.
 - **Not added:** a name typed alone on the shopping list or in the pantry, because those lists also hold things that are not food. Such a name is still suggested on recipes. A recipe's own typed nutrition stays on the recipe.
@@ -83,7 +83,7 @@ The rule is in `DEVELOPMENT.md`. As built, **with Undo:** foods added automatica
 
 ### Recipe nutrition while writing (agreed 23 December 2026)
 
-The recipe form shows what its ingredients come to as they are typed, when Nutrition is on. Counted in "whole", one is the food's portion or its serving unless someone has said what one whole weighs, and the recipe says so each time ("Egg: 1 whole counted as 50 g"), so this is stated, not silently guessed. An ingredient's unit follows its food by default: g or ml, or whole for a portion with no weight. A different unit can be chosen, and when that needs a value the food does not have, the row names the value, gives a box for it, and offers the food's own unit instead. A weight is never assumed. This changes "to recipes such a food has no nutrition" in the Phase 5 decisions: a portion can now be counted, though not measured in grams.
+The recipe form shows what its ingredients come to as they are typed, when Nutrition is on. Counted in "whole", one is the food's portion or its serving unless someone has said what one whole weighs, and the recipe says so each time ("Egg: 1 whole counted as 50 g"), so this is stated, not silently guessed. An ingredient's unit follows its food by default. A different unit can be chosen, and when that needs a value the food does not have, the row names the value, gives a box for it, and offers the food's own unit instead. A weight is never assumed. This changes "to recipes such a food has no nutrition" in the Phase 5 decisions: a portion can now be counted, though not measured in grams.
 
 ### How work reaches GitHub (agreed 23 December 2026)
 

@@ -96,6 +96,8 @@ test("invalid values are explained and nothing is saved", async () => {
   assert.match(message(), /source link/);
 
   row("name").value = "leeks";
+  row("name").dispatchEvent(new app.window.Event("input", { bubbles: true }));
+  click(app.document.querySelector(".suggestions li:last-child"));
   row("quantity").value = "two";
   fill(app, { source: "" });
   assert.match(message(), /Ingredient 1: enter a quantity/);
@@ -156,7 +158,7 @@ test("recipes say what is missing, and ingredient names are suggested from the p
   name.value = "mil";
   name.dispatchEvent(new app.window.Event("input"));
   const options = () => texts(app.document, ".suggestions li");
-  assert.deepEqual(options(), ["Whole milk"]);
+  assert.deepEqual(options(), ["Whole milk", 'Create "mil"']);
   click(app.document.querySelector(".suggestions li"));
   assert.equal(name.value, "Whole milk");
   assert.deepEqual(options(), []);

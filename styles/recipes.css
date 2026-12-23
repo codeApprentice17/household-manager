@@ -50,7 +50,7 @@
   min-width: 0;
 }
 
-/* Quantity, unit and remove on one line, the name under them */
+/* The name and remove on one line. Once the name is chosen, the quantity and unit under them. */
 .recipe-ingredient {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem;
@@ -65,7 +65,15 @@
 
 .suggest-name {
   position: relative;
-  grid-column: 1 / -1;
+  grid-area: 1 / 1 / auto / 3;
+}
+
+.recipe-ingredient [data-part="quantity"] {
+  grid-area: 2 / 1;
+}
+
+.recipe-ingredient [data-part="unit"] {
+  grid-area: 2 / 2 / auto / -1;
 }
 
 #recipe-paste textarea {

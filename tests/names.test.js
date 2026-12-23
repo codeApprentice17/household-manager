@@ -27,7 +27,10 @@ test("a recipe keeps its creator, and its missing ingredients are added by whoev
   const app = await loadApp({ page: "recipes", storage: named });
   click(findButton(app.document, "+ Add recipe"));
   app.document.querySelector("#recipe-name").value = "Toast";
-  app.document.querySelector('[data-part="name"]').value = "bread";
+  const box = app.document.querySelector('[data-part="name"]');
+  box.value = "bread";
+  box.dispatchEvent(new app.window.Event("input", { bubbles: true }));
+  click(app.document.querySelector(".suggestions li:last-child"));
   submit(app, "#recipe-form");
   assert.match(app.document.querySelector(".recipe-summary").textContent, /By Sam/);
 

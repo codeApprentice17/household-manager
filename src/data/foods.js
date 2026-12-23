@@ -107,8 +107,17 @@ export function wholeMeans(food) {
   return food.serving ? food.serving.label ?? `${food.serving.amount} ${food.serving.unit}` : null;
 }
 
-// The unit a recipe uses for this food unless told otherwise: what it is measured in, or counted for a portion with no weight
-export const naturalUnit = (food) => (food.portion && !food.nutrients ? "whole" : food.basis.unit);
+// What a recipe starts with for this food: one serving, in the food's own unit. With no serving size that is the amount
+// its numbers are given for, and a portion with no weight is counted. Null for a food with nothing to go on.
+export function defaultServing(food) {
+  if (food.portion) {
+    return { quantity: 1, unit: "whole" };
+  }
+  if (food.serving) {
+    return { quantity: food.serving.amount, unit: food.serving.unit };
+  }
+  return food.nutrients ? { quantity: food.basis.amount, unit: food.basis.unit } : null;
+}
 
 // What has to be added by hand for a recipe to use this unit with this food, or null when nothing does. A food with no
 // nutrition at all is not asked about here, since there is nothing yet to measure.

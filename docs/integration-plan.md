@@ -15,8 +15,8 @@
 | 3 recipes linked to foods: links, picker, computed nutrition (3a/3b) | Merged into `develop` | [#33](https://github.com/codeApprentice17/shopping-list/pull/33) |
 | 3c sharing a recipe with food snapshots | **Not started** | |
 | 4 availability by amount, whole packages on the list | Merged into `develop` | [#34](https://github.com/codeApprentice17/shopping-list/pull/34) |
-| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | **In progress**, see below | |
-| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Not started | |
+| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | Merged into `develop`. The owner tried it on the test link, following the checks given (scanning a barcode, a second device), and reports it works. | #36, #37 (numbers not confirmed from here) |
+| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Built, see the branches `feature/nutrition-foods` and `feature/nutrition-logging` | |
 | 6 move macro-tracker users | Not started | |
 | 7 cleanup and docs | Not started | |
 | 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
@@ -39,9 +39,10 @@ writes are refused), and the test link has the same limit. Own-account use is un
 
 ### What to do next
 
-1. **Phase 5, Nutrition extension.** Propose the design first (it adds saved data and a page), then build in slices as in Phases 2 to 4. It also adds the "Track what I eat" choice to the first-run question and `goals.js`, the Features panel, and the registry. It was left out until now on purpose. Read macro-tracker's `food-database.js` and `rules/food.js` for the pure rules to port.
-2. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created.
-3. Then Phase 6, 7, and 8 as written below.
+1. **Finish Phase 5** once 5c and 5d are merged: the owner tries them on the test link.
+2. **Phase 6, moving macro-tracker users.** Its lists map onto `foodlog`, `foods` and `targets`; log entries were kept in macro-tracker's shape so the import stays simple, and `aliases` and `otherBarcodes` hold its `aliases` and `codes`.
+3. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created.
+4. Then Phase 7 and 8 as written below.
 4. **A release to `main`** whenever the user asks (see above).
 
 ### Things that are easy to get wrong
@@ -62,6 +63,8 @@ writes are refused), and the test link has the same limit. Own-account use is un
 - **Recipe nutrition (5d):** computed values hide when Nutrition is off. Nutrition a person typed in stays visible.
 - **Foods stay one shared list.** A food someone logs appears in the household's foods, but not when or whether they ate it.
 - The registry entry moved from 5a to 5b, so that no merged slice offers a switch with nothing behind it.
+- **Foods has its own page, under the Nutrition tab** (5c). That answers the first open question below for people using Nutrition; nobody else has a way to browse foods yet. There is no delete: merging covers duplicates, and a food may be linked from recipes and the pantry.
+- **Logging (5d):** a recipe logs its complete computed total first, then what was typed in, then a partial total with its coverage saved on the entry. Logging never changes the pantry. Only today's planned meals can be logged, because the log only shows today.
 
 ### How work reaches GitHub (agreed 23 December 2026)
 

@@ -1,6 +1,6 @@
 // What the open recipe shows: whether it can be made, its ingredients and steps, sharing and the buttons
 import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, FOODS_KEY, FOODLINKS_KEY } from "../../data/keys.js";
-import { recipeNutrition, withIngredientLinks } from "../../data/recipe-foods.js";
+import { recipeNutrition, recipeServing, withIngredientLinks } from "../../data/recipe-foods.js";
 import { availability, needsFromAvailability, itemsForNeeds } from "../../data/availability.js";
 import { pantryItems } from "../../data/pantry.js";
 import { webAddress, summary, formatIngredient, checkPantry, nutritionLines } from "../../data/recipes.js";
@@ -8,6 +8,8 @@ import { encodeRecipe } from "../../data/share.js";
 import { loadList, saveList, signed } from "../../data/storage.js";
 import { createButton, createInput, element, textElement } from "../../ui/dom.js";
 import { factsPanel } from "../../ui/facts-panel.js";
+import { logServingParts } from "../../ui/log-serving.js";
+import { currentExtensions } from "../../extensions/current.js";
 
 // An ingredient that could not be measured is neither found nor missing, and is said apart
 export function verdict(checks) {
@@ -187,7 +189,8 @@ export function createRecipeView({ redraw, back, onEdit }) {
       facts.append(...nutritionLines(nutrition).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
       return facts;
     };
-    const found = recipeNutrition(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY));
+    // Working it out from the foods belongs to Nutrition. What the person typed in is theirs, and always shows.
+    const found = currentExtensions().has("nutrition") ? recipeNutrition(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY)) : { perServing: null };
     if (!found.perServing) {
       return recipe.nutrition ? [textElement("h3", "Nutrition per serving"), list(recipe.nutrition)] : [];
     }
@@ -240,6 +243,10 @@ export function createRecipeView({ redraw, back, onEdit }) {
       }
     }
     parts.push(...nutritionParts(recipe));
+    if (currentExtensions().has("nutrition")) {
+      const serving = recipeServing(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY));
+      parts.push(...logServingParts(serving, { name: recipe.name, recipeId: recipe.id }));
+    }
     if (recipe.notes) {
       parts.push(textElement("h3", "Notes"), textElement("p", recipe.notes, "recipe-notes"));
     }

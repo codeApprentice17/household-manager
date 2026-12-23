@@ -4,6 +4,7 @@ import { dayToDate } from "./format.js";
 import { localDay } from "./shopping-list.js";
 import { checkPantry } from "./recipes.js";
 import { availability, needsFromAvailability } from "./availability.js";
+import { recipeServing } from "./recipe-foods.js";
 
 // The seven days, Monday first, of the week that is "offset" weeks from today's
 export function weekDays(today, offset = 0) {
@@ -43,4 +44,25 @@ export function plannedAvailability(meals, days, recipes, context = {}) {
 export function shoppingNeeds(meals, days, recipes, pantryNames, list, context) {
   const found = (name) => checkPantry([{ name }], pantryNames)[0].found;
   return needsFromAvailability(plannedAvailability(meals, days, recipes, context), found, list);
+}
+
+// What a day's meals add up to for one person having one helping of each. `known` of `total` meals went into it:
+// "Leftovers" or a recipe with no nutrition cannot be counted, and `partial` says a recipe itself was only part counted.
+export function plannedNutrition(meals, recipes, links, foods) {
+  const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
+  const amounts = {};
+  let known = 0;
+  let partial = false;
+  for (const meal of meals) {
+    const recipe = byId.get(meal.recipeId);
+    const serving = recipe ? recipeServing(recipe, links, foods) : null;
+    if (serving) {
+      known += 1;
+      partial ||= Boolean(serving.coverage);
+      for (const [key, amount] of Object.entries(serving.per)) {
+        amounts[key] = Math.round(((amounts[key] ?? 0) + amount) * 10) / 10;
+      }
+    }
+  }
+  return { amounts, known, total: meals.length, partial };
 }

@@ -1,7 +1,10 @@
-import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, MEALPLAN_KEY, FOODS_KEY, FOODLINKS_KEY } from "../data/keys.js";
+import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, MEALPLAN_KEY, FOODS_KEY, FOODLINKS_KEY, FOODLOG_KEY } from "../data/keys.js";
 import { dayToDate, formatDay } from "../data/format.js";
 import { pantryItems, stockedNames } from "../data/pantry.js";
-import { weekDays, createMeal, plannedAvailability } from "../data/mealplan.js";
+import { weekDays, createMeal, plannedAvailability, plannedNutrition } from "../data/mealplan.js";
+import { amountsLine, logEntry } from "../data/nutrition.js";
+import { recipeServing } from "../data/recipe-foods.js";
+import { currentExtensions } from "../extensions/current.js";
 import { needsFromAvailability, itemsForNeeds, unmeasured } from "../data/availability.js";
 import { checkPantry } from "../data/recipes.js";
 import { localDay } from "../data/shopping-list.js";
@@ -66,7 +69,41 @@ function mealRow(meal, recipes) {
     render();
   });
   remove.classList.add("delete-button");
-  return element("li", {}, name, remove);
+  return element("li", {}, name, ...logButton(meal, recipe), remove);
+}
+
+// Today's meals can be logged, a helping at a time. Days gone by are not offered: the log only shows today.
+function logButton(meal, recipe) {
+  if (!recipe || meal.date !== localDay(new Date()) || !currentExtensions().has("nutrition")) {
+    return [];
+  }
+  const serving = recipeServing(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY));
+  if (!serving || !("calories" in serving.per)) {
+    return [];
+  }
+  if (loadList(FOODLOG_KEY).some((entry) => entry.mealId === meal.id)) {
+    return [element("span", { className: "meal-logged", textContent: "Logged" })];
+  }
+  const log = createButton("Log", `Log one serving of ${recipe.name}`, () => {
+    const entry = logEntry({ name: recipe.name, per: serving.per, servings: 1, serving: serving.label, recipeId: recipe.id, mealId: meal.id, coverage: serving.coverage }, new Date());
+    saveList(FOODLOG_KEY, [...loadList(FOODLOG_KEY), entry]);
+    status.textContent = `Logged one serving of ${recipe.name}.`;
+    render();
+  });
+  return [log];
+}
+
+// What the day's meals come to, saying how many could be counted so that a part is not taken for the whole
+function dayTotal(planned) {
+  if (planned.length === 0 || !currentExtensions().has("nutrition")) {
+    return [];
+  }
+  const { amounts, known, total, partial } = plannedNutrition(planned, loadList(RECIPES_KEY), loadList(FOODLINKS_KEY), loadList(FOODS_KEY));
+  if (known === 0) {
+    return [];
+  }
+  const notes = [known < total ? `${known} of ${total} meals counted` : "", partial ? "some recipes only part counted" : ""].filter(Boolean).join(", ");
+  return [element("p", { className: "hint meal-total", textContent: `One serving of each: ${amountsLine(amounts)}${notes ? ` (${notes})` : ""}` })];
 }
 
 // What the planned days need against the pantry, with the ingredients that could not be measured
@@ -143,6 +180,7 @@ function render() {
         { className: day === today ? "today" : "" },
         element("h2", {}, day === today ? `${weekday(day)} · Today` : weekday(day)),
         element("ul", {}, ...planned.map((meal) => mealRow(meal, recipes))),
+        ...dayTotal(planned),
         day === addingTo ? mealForm : add
       );
       item.dataset.date = day;

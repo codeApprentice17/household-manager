@@ -70,3 +70,17 @@ export function recipeNutrition(recipe, links, foods) {
     skipped
   };
 }
+
+// What one helping of a recipe holds, for logging, or null when nothing is known. A total that covers every ingredient
+// comes first, then what the person typed in, and only then a partial total, which says how much it covers.
+export function recipeServing(recipe, links, foods) {
+  const found = recipeNutrition(recipe, links, foods);
+  const whole = found.servings ? {} : { label: "whole recipe" };
+  if (found.complete && found.perServing) {
+    return { ...whole, per: found.perServing };
+  }
+  if (recipe.nutrition) {
+    return { per: recipe.nutrition };
+  }
+  return found.perServing ? { ...whole, per: found.perServing, coverage: { counted: found.counted, total: found.total } } : null;
+}

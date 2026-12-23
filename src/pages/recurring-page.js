@@ -3,7 +3,8 @@ import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
-import { nextChargeDay, addDueCharges, addDueIncome, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
+import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
+import { nextChargeDay, addDueCharges, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
 import { setUpRecurringIncome } from "./recurring-income.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
@@ -113,8 +114,8 @@ const renderIncome = setUpRecurringIncome();
 function refresh() {
   // With cloud sync, due charges are added once the latest data has arrived (see cloud.js)
   if (!firebaseConfig) {
-    addDueCharges();
-    addDueIncome();
+    addDueChargesAndSay();
+    addDueIncomeAndSay();
   }
   render();
   renderIncome();

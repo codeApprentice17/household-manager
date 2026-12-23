@@ -1,22 +1,53 @@
 // What the open recipe shows: whether it can be made, its ingredients and steps, sharing and the buttons
-import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY } from "../../data/keys.js";
+import { STORAGE_KEY, HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, FOODS_KEY, FOODLINKS_KEY } from "../../data/keys.js";
+import { recipeNutrition, recipeServing, withIngredientLinks } from "../../data/recipe-foods.js";
+import { availability, needsFromAvailability, itemsForNeeds } from "../../data/availability.js";
 import { pantryItems } from "../../data/pantry.js";
-import { webAddress, summary, formatIngredient, checkPantry, shoppingName, nutritionLines } from "../../data/recipes.js";
+import { webAddress, summary, formatIngredient, checkPantry, nutritionLines } from "../../data/recipes.js";
 import { encodeRecipe } from "../../data/share.js";
-import { itemsToBuy } from "../../data/shopping-list.js";
 import { loadList, saveList, signed } from "../../data/storage.js";
-import { createButton, createInput, textElement } from "../../ui/dom.js";
+import { createButton, createInput, element, textElement } from "../../ui/dom.js";
 import { factsPanel } from "../../ui/facts-panel.js";
+import { logServingParts } from "../../ui/log-serving.js";
+import { currentExtensions } from "../../extensions/current.js";
 
+// An ingredient that could not be measured is neither found nor missing, and is said apart
 export function verdict(checks) {
-  const missing = checks.filter((check) => !check.found);
-  return missing.length === 0
-    ? { ready: true, short: "Can make", long: "You can make this: every ingredient is in your pantry." }
-    : {
-        ready: false,
-        short: `Missing ${missing.length}`,
-        long: `Missing ${missing.length} of ${checks.length} from your pantry: ${missing.map((check) => check.name).join(", ")}.`
-      };
+  const missing = checks.filter((check) => !check.found && !check.unsure);
+  const unsure = checks.filter((check) => check.unsure);
+  const caveat = unsure.length > 0 ? ` Could not tell for ${unsure.length}: ${unsure.map((check) => check.name).join(", ")}.` : "";
+  if (missing.length === 0) {
+    return unsure.length > 0
+      ? { ready: true, short: "Probably", long: `Everything that could be checked is in your pantry.${caveat}` }
+      : { ready: true, short: "Can make", long: "You can make this: every ingredient is in your pantry." };
+  }
+  return {
+    ready: false,
+    short: `Missing ${missing.length}`,
+    long: `Missing ${missing.length} of ${checks.length} from your pantry: ${missing.map((check) => check.name).join(", ")}.${caveat}`
+  };
+}
+
+// The name check, with each ingredient that has a food judged by how much there is instead. `have` says what the
+// pantry has for the recipe's foods; a check gets a `note` saying so and, if it could not be measured, `unsure`.
+export function checksWithFoods(checks, available) {
+  const result = checks.map((check) => ({ ...check }));
+  for (const entry of available.foods) {
+    for (const row of entry.rows) {
+      const check = result[row.index];
+      if (entry.verdict === "have") {
+        Object.assign(check, { found: entry.food.name, note: "Have enough" });
+      } else if (entry.verdict === "partial") {
+        Object.assign(check, { found: "", note: `Have some, short by ${Math.round(entry.missing)} ${entry.food.basis.unit}` });
+      } else if (entry.verdict === "unknown") {
+        Object.assign(check, { found: "", unsure: true, note: `Cannot tell: ${entry.reason}` });
+      }
+    }
+  }
+  for (const row of available.cantTell) {
+    Object.assign(result[row.index], { found: "", unsure: true, note: `Cannot tell: ${row.reason}` });
+  }
+  return result;
 }
 
 // redraw() draws the page again, back() returns to all the recipes, onEdit(recipe) opens the form
@@ -28,18 +59,20 @@ export function createRecipeView({ redraw, back, onEdit }) {
   // The link made for the recipe being looked at
   let shared = null;
 
-  function addToList(recipe, names) {
+  function addToList(recipe, needs) {
     const list = loadList(STORAGE_KEY);
-    const items = itemsToBuy(names.map(shoppingName), list, loadList(HISTORY_KEY));
+    const items = itemsForNeeds(needs, list, loadList(HISTORY_KEY));
     saveList(STORAGE_KEY, [...list, ...items.map(signed)]);
-    added = { id: recipe.id, text: `Added to your shopping list: ${items.map((item) => item.name).join(", ")}.` };
+    const shown = items.map((item) => (item.quantity > 1 ? `${item.name} (${item.quantity})` : item.name));
+    added = { id: recipe.id, text: `Added to your shopping list: ${shown.join(", ")}.` };
     redraw();
   }
 
-  function shoppingParts(recipe, missing) {
+  // `needs` is what to buy, with quantities worked out from the foods where the ingredients have them
+  function shoppingParts(recipe, needs) {
     const parts = [];
-    if (itemsToBuy(missing.map(shoppingName), loadList(STORAGE_KEY), []).length > 0) {
-      parts.push(createButton("Add missing to shopping list", "Add missing to shopping list", () => addToList(recipe, missing)));
+    if (needs.some((need) => !need.listed)) {
+      parts.push(createButton("Add missing to shopping list", "Add missing to shopping list", () => addToList(recipe, needs.filter((need) => !need.listed))));
       parts[0].classList.add("add-missing");
     }
     const note = added?.id === recipe.id ? added.text : parts.length === 0 ? "The missing ingredients are on your shopping list." : "";
@@ -103,10 +136,10 @@ export function createRecipeView({ redraw, back, onEdit }) {
       item.append(label);
       const check = checks?.[index];
       if (check) {
-        const note = check.found
-          ? check.found.toLowerCase() === check.name.toLowerCase() ? "In pantry" : `In pantry: ${check.found}`
-          : "Not in pantry";
-        item.append(textElement("small", note, check.found ? "in-pantry" : "not-in-pantry"));
+        const note =
+          check.note ??
+          (check.found ? (check.found.toLowerCase() === check.name.toLowerCase() ? "In pantry" : `In pantry: ${check.found}`) : "Not in pantry");
+        item.append(textElement("small", note, check.found ? "in-pantry" : check.unsure ? "unsure" : "not-in-pantry"));
       }
       const match = matches[index];
       if (match?.found) {
@@ -148,6 +181,40 @@ export function createRecipeView({ redraw, back, onEdit }) {
     return parts;
   }
 
+  // Worked out from the ingredients' foods when any are linked, saying how much of the recipe it covers.
+  // What was typed in is kept, and shown under it.
+  function nutritionParts(recipe) {
+    const list = (nutrition) => {
+      const facts = textElement("ul", "", "recipe-facts");
+      facts.append(...nutritionLines(nutrition).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
+      return facts;
+    };
+    // Working it out from the foods belongs to Nutrition. What the person typed in is theirs, and always shows.
+    const found = currentExtensions().has("nutrition") ? recipeNutrition(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY)) : { perServing: null };
+    if (!found.perServing) {
+      return recipe.nutrition ? [textElement("h3", "Nutrition per serving"), list(recipe.nutrition)] : [];
+    }
+    const heading = found.servings ? "Nutrition per serving" : "Nutrition for the whole recipe";
+    const parts = [textElement("h3", heading)];
+    if (found.complete) {
+      parts.push(textElement("p", "Worked out from the ingredients.", "hint"));
+    } else {
+      parts.push(textElement("p", `Estimated from ${found.counted} of ${found.total} ingredients, so the real amounts are higher.`, "hint"));
+    }
+    parts.push(list(found.perServing));
+    parts.push(...found.assumed.map((note) => textElement("p", note, "hint")));
+    if (!found.complete) {
+      const missing = textElement("ul", "", "recipe-uncounted");
+      missing.append(...found.skipped.map((each) => textElement("li", `${each.name}: not counted, ${each.reason}`)));
+      parts.push(textElement("p", "Not counted:", "facts-heading"), missing);
+    }
+    if (recipe.nutrition) {
+      const typed = element("details", {}, textElement("summary", "Nutrition you typed in"), list(recipe.nutrition));
+      parts.push(typed);
+    }
+    return parts;
+  }
+
   function recipeParts(recipe, names) {
     const parts = [
       createButton("‹ All recipes", "All recipes", back),
@@ -156,12 +223,19 @@ export function createRecipeView({ redraw, back, onEdit }) {
     if (summary(recipe)) {
       parts.push(textElement("p", summary(recipe), "recipe-summary"));
     }
-    const checks = checkPantry(recipe.ingredients ?? [], names);
+    const history = loadList(HISTORY_KEY);
+    const available = availability([{ recipe }], {
+      links: loadList(FOODLINKS_KEY),
+      foods: loadList(FOODS_KEY),
+      pantry: pantryItems(history, loadList(PANTRY_KEY))
+    });
+    const checks = checksWithFoods(checkPantry(recipe.ingredients ?? [], names), available);
     if (checks.length > 0) {
       const { ready, long } = verdict(checks);
       parts.push(textElement("p", long, `pantry-check ${ready ? "in-pantry" : "not-in-pantry"}`));
       if (!ready) {
-        parts.push(...shoppingParts(recipe, checks.filter((check) => !check.found).map((check) => check.name)));
+        const needs = needsFromAvailability(available, (name) => checkPantry([{ name }], names)[0].found, loadList(STORAGE_KEY));
+        parts.push(...shoppingParts(recipe, needs));
       }
     }
     for (const [kind, heading, tag] of [["ingredients", "Ingredients", "ul"], ["steps", "Steps", "ol"]]) {
@@ -169,10 +243,10 @@ export function createRecipeView({ redraw, back, onEdit }) {
         parts.push(textElement("h3", heading), tickList(tag, recipe, kind, kind === "ingredients" ? checks : null));
       }
     }
-    if (recipe.nutrition) {
-      const facts = textElement("ul", "", "recipe-facts");
-      facts.append(...nutritionLines(recipe.nutrition).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
-      parts.push(textElement("h3", "Nutrition per serving"), facts);
+    parts.push(...nutritionParts(recipe));
+    if (currentExtensions().has("nutrition")) {
+      const serving = recipeServing(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY));
+      parts.push(...logServingParts(serving, { name: recipe.name, recipeId: recipe.id }));
     }
     if (recipe.notes) {
       parts.push(textElement("h3", "Notes"), textElement("p", recipe.notes, "recipe-notes"));
@@ -194,6 +268,10 @@ export function createRecipeView({ redraw, back, onEdit }) {
     const remove = createButton("Delete", `Delete ${recipe.name}`, () => {
       if (window.confirm(`Delete the recipe "${recipe.name}"?`)) {
         saveList(RECIPES_KEY, loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id));
+        const links = loadList(FOODLINKS_KEY);
+        if (links.some((link) => link.recipeId === recipe.id)) {
+          saveList(FOODLINKS_KEY, withIngredientLinks(links, recipe.id, []));
+        }
         back();
       }
     });

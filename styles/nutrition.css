@@ -1,0 +1,168 @@
+/* Nutrition */
+
+.nutrition-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.nutrition-total {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+}
+
+.nutrition-total dt {
+  font-weight: bold;
+}
+
+.nutrition-total dd {
+  margin: 0;
+  font-size: 0.9em;
+}
+
+.nutrition-bar {
+  display: block;
+  height: 0.4rem;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  background: var(--divider);
+  border-radius: 0.2rem;
+}
+
+.nutrition-bar span {
+  display: block;
+  height: 100%;
+  background: var(--chart);
+}
+
+.nutrition-values {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+#food-add,
+#edit-save {
+  min-height: 2.75rem;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+#food-chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+}
+
+#food-chosen[hidden] {
+  display: none;
+}
+
+#food-chosen button,
+#target-form button,
+#edit-form button,
+.nutrition-suggestions button,
+.nutrition-rows button {
+  min-height: 2.75rem;
+}
+
+.nutrition-suggestions,
+.nutrition-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nutrition-suggestions:empty {
+  display: none;
+}
+
+.nutrition-suggestions li + li {
+  margin-top: 0.25rem;
+}
+
+.nutrition-suggestions button {
+  width: 100%;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.nutrition-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.nutrition-rows span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.nutrition-rows small {
+  display: block;
+  color: var(--muted);
+}
+
+.nutrition-search {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+
+.nutrition-search input {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#edit-merge {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--divider);
+}
+
+#edit-merge h3 {
+  margin: 0;
+}
+
+.log-serving {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.log-serving label {
+  display: flex;
+  flex-direction: column;
+}
+
+.log-serving input {
+  width: 6rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+.log-serving button {
+  min-height: 2.75rem;
+}
+
+.meal-total {
+  margin: 0.4rem 0 0;
+}
+
+.meal-logged {
+  color: var(--muted);
+  font-size: 0.9em;
+}

@@ -96,3 +96,14 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* The package size and its unit side by side, wrapping on a narrow phone */
+.package-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.package-size label:first-child {
+  flex: 1 1 10rem;
+}

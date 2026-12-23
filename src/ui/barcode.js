@@ -1,5 +1,5 @@
 // Reading product barcodes with the camera and finding out what they are
-import { DATABASE } from "../data/product-facts.js";
+import { DATABASE, productToFood } from "../data/product-facts.js";
 import { element } from "./dom.js";
 
 const LIBRARY = "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js";
@@ -22,7 +22,7 @@ export function findByBarcode(history, code) {
 
 // Name and brand from Open Food Facts, or null if it does not know the product. Throws when it cannot be reached.
 export async function lookUpProduct(code) {
-  const response = await fetch(`${DATABASE}${code}.json?fields=product_name,brands`);
+  const response = await fetch(`${DATABASE}${code}.json?fields=product_name,brands,nutriments,serving_size,serving_quantity,quantity,nutrition_data_per`);
   if (response.status === 404) {
     return null;
   }
@@ -31,7 +31,7 @@ export async function lookUpProduct(code) {
   }
   const { product } = await response.json();
   const name = product?.product_name?.trim();
-  return name ? { name, brand: product.brands?.split(",")[0].trim() ?? "" } : null;
+  return name ? { name, brand: product.brands?.split(",")[0].trim() ?? "", food: productToFood(product, code) } : null;
 }
 
 // The scanning library is only fetched when someone first scans

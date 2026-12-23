@@ -1,9 +1,13 @@
 // Adding and editing a recipe
-import { RECIPES_KEY } from "../../data/keys.js";
-import { UNITS, createRecipe, toLines, parseIngredient } from "../../data/recipes.js";
+import { RECIPES_KEY, FOODS_KEY, FOODLINKS_KEY } from "../../data/keys.js";
+import { currentExtensions } from "../../extensions/current.js";
+import { linkRecipeFoods } from "../../data/food-store.js";
+import { ingredientFoodIds, ingredientLinkId, recipeNutrition } from "../../data/recipe-foods.js";
+import { createFoodPicker } from "./food-picker.js";
+import { UNITS, createRecipe, nutritionLines, toLines, parseIngredient } from "../../data/recipes.js";
 import { loadList, saveList, currentName } from "../../data/storage.js";
-import { attachAutocomplete } from "../../ui/autocomplete.js";
-import { createButton, createInput, element, textElement } from "../../ui/dom.js";
+import { announceAddedFoods } from "../../ui/added-foods.js";
+import { createButton, createInput, textElement } from "../../ui/dom.js";
 import { nutritionInputs } from "../../ui/facts-panel.js";
 
 // pantryNames() is what to suggest for an ingredient, onToggle() follows the form opening or closing,
@@ -25,30 +29,47 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
   const submitButton = form.querySelector("button[type='submit']");
   const message = document.querySelector("#recipe-message");
 
+  const computed = document.querySelector("#recipe-computed");
+
   let editingId = null;
 
-  let suggestionLists = 0;
-
-  // Offers pantry items under an ingredient's name box as it is typed in
-  function suggestFromPantry(input) {
-    const options = element("ul", { id: `ingredient-suggestions-${(suggestionLists += 1)}`, className: "suggestions", hidden: true });
-    options.setAttribute("role", "listbox");
-    options.setAttribute("aria-label", "Pantry items");
-    // Names that start with the typed text come first, then names that contain it
-    attachAutocomplete(input, options, {
-      suggest: (typed) =>
-        pantryNames()
-          .filter((name) => name.toLowerCase().includes(typed) && name.toLowerCase() !== typed)
-          .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed))
-          .map((name) => [name, name]),
-      choose: (name) => {
-        input.value = name;
-      }
-    });
-    return element("div", { className: "suggest-name" }, input, options);
+  // What the ingredients come to so far, as they are typed, so that nobody has to save to find out or to see what is
+  // missing. It belongs to Nutrition, and nothing here is saved: the recipe works it out again from its foods.
+  function showComputed() {
+    const rows = [...ingredientRows.children]
+      .map((row) => ({ row, ...Object.fromEntries([...row.querySelectorAll("[data-part]")].map((control) => [control.dataset.part, control.value])) }))
+      .filter(({ name, row }) => name.trim() && row.picker.isChosen());
+    if (!currentExtensions().has("nutrition") || rows.length === 0) {
+      computed.hidden = true;
+      return;
+    }
+    const servings = Number(fields.servings.value);
+    const recipe = {
+      id: "draft",
+      ingredients: rows.map(({ quantity, unit, name }) => ({ quantity, unit, name })),
+      ...(Number.isInteger(servings) && servings > 0 && { servings })
+    };
+    const links = rows.map(({ row }, index) => ({ id: ingredientLinkId("draft", index), foodId: row.picker.currentFoodId() }));
+    const found = recipeNutrition(recipe, links, loadList(FOODS_KEY));
+    const parts = [textElement("h3", found.servings ? "Worked out per serving" : "Worked out for the whole recipe")];
+    if (found.perServing) {
+      const facts = textElement("ul", "", "recipe-facts");
+      facts.append(...nutritionLines(found.perServing).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
+      parts.push(textElement("p", found.complete ? "From all your ingredients." : `From ${found.counted} of ${found.total} ingredients, so the real amounts are higher.`, "hint"), facts);
+      parts.push(...found.assumed.map((note) => textElement("p", note, "hint")));
+    }
+    if (found.skipped.length > 0) {
+      const missing = textElement("ul", "", "recipe-uncounted");
+      // An ingredient with a new name has a food as soon as the recipe is saved, so what it lacks is its nutrition
+      missing.append(...found.skipped.map(({ name, reason }) => textElement("li", `${name}: ${reason === "no food chosen" ? "its food has no nutrition yet" : reason}`)));
+      parts.push(textElement("p", found.perServing ? "Not counted yet:" : "Nothing can be counted yet:", "facts-heading"), missing);
+      parts.push(textElement("p", "Use Add nutrition or Edit food under an ingredient to fill these in.", "hint"));
+    }
+    computed.replaceChildren(...parts);
+    computed.hidden = false;
   }
 
-  function addRow({ quantity = "", unit = "", name = "" } = {}) {
+  function addRow({ quantity = "", unit = "", name = "" } = {}, foodId = "") {
     const row = textElement("div", "", "recipe-ingredient");
     const amount = createInput("text", { value: quantity, placeholder: "Qty", autocomplete: "off" });
     amount.dataset.part = "quantity";
@@ -65,8 +86,12 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     const remove = createButton("×", "Remove ingredient", () => {
       row.remove();
       numberRows();
+      showComputed();
     });
-    row.append(amount, measure, suggestFromPantry(item), remove);
+    const picker = createFoodPicker({ input: item, quantity: amount, measure, pantryNames, onChange: showComputed });
+    picker.setFoodId(foodId);
+    row.picker = picker;
+    row.append(picker.nameField, amount, measure, picker.element, remove);
     ingredientRows.append(row);
     numberRows();
     return row;
@@ -79,7 +104,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       row.querySelector('[data-part="quantity"]').setAttribute("aria-label", `Ingredient ${n} quantity`);
       row.querySelector('[data-part="unit"]').setAttribute("aria-label", `Ingredient ${n} unit`);
       row.querySelector('[data-part="name"]').setAttribute("aria-label", `Ingredient ${n} name`);
-      row.querySelector("button").setAttribute("aria-label", `Remove ingredient ${n}`);
+      row.querySelector(":scope > button").setAttribute("aria-label", `Remove ingredient ${n}`);
     });
   }
 
@@ -87,6 +112,12 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     [...ingredientRows.children].map((row) =>
       Object.fromEntries([...row.querySelectorAll("[data-part]")].map((control) => [control.dataset.part, control.value]))
     );
+
+  // The food chosen for each ingredient that will be saved. A row with nothing in it is dropped on saving.
+  const chosenFoods = () =>
+    [...ingredientRows.children]
+      .filter((row) => [...row.querySelectorAll("[data-part]")].some((control) => control.value.trim()))
+      .map((row) => ({ foodId: row.picker.getFoodId(), name: row.querySelector('[data-part="name"]').value }));
 
   function open(recipe) {
     editingId = recipe?.id ?? null;
@@ -103,9 +134,10 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       unit.value = time?.unit ?? "min";
     }
     ingredientRows.replaceChildren();
-    for (const ingredient of recipe?.ingredients ?? []) {
-      addRow(typeof ingredient === "string" ? parseIngredient(ingredient) : ingredient);
-    }
+    const foodIds = recipe ? ingredientFoodIds(recipe, loadList(FOODLINKS_KEY)) : [];
+    (recipe?.ingredients ?? []).forEach((ingredient, index) => {
+      addRow(typeof ingredient === "string" ? parseIngredient(ingredient) : ingredient, foodIds[index]);
+    });
     if (ingredientRows.children.length === 0) {
       addRow();
     }
@@ -117,6 +149,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     submitButton.textContent = recipe ? "Save" : "Add recipe";
     message.textContent = "";
     form.hidden = false;
+    showComputed();
     onToggle();
     fields.name.focus();
   }
@@ -129,7 +162,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
 
   document.querySelector("#cancel-recipe").addEventListener("click", close);
 
-  document.querySelector("#add-ingredient").addEventListener("click", () => addRow().querySelector("input").focus());
+  document.querySelector("#add-ingredient").addEventListener("click", () => addRow().querySelector('[data-part="name"]').focus());
   document.querySelector("#recipe-paste-add").addEventListener("click", () => {
     const lines = toLines(pasteText.value);
     if (lines.length === 0) {
@@ -147,7 +180,11 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     pasteText.value = "";
     paste.open = false;
     message.textContent = "";
+    showComputed();
   });
+
+  form.addEventListener("input", showComputed);
+  form.addEventListener("change", showComputed);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -169,6 +206,13 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       message.textContent = "Choose Add these to include your pasted list, or clear it.";
       paste.open = true;
       pasteText.focus();
+      return;
+    }
+
+    const waiting = [...ingredientRows.children].findIndex((row) => row.querySelector('[data-part="name"]').value.trim() && !row.picker.isChosen());
+    if (waiting >= 0) {
+      message.textContent = `Ingredient ${waiting + 1}: choose from the list under its name.`;
+      ingredientRows.children[waiting].picker.ask();
       return;
     }
 
@@ -203,8 +247,10 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     }
     const others = loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id);
     saveList(RECIPES_KEY, [...others, recipe]);
+    const added = linkRecipeFoods(recipe.id, chosenFoods());
     onSaved(recipe);
     close();
+    announceAddedFoods(added);
   });
 
   return {

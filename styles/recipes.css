@@ -50,7 +50,7 @@
   min-width: 0;
 }
 
-/* Quantity, unit and remove on one line, the name under them */
+/* The name and remove on one line. Once the name is chosen, the quantity and unit under them. */
 .recipe-ingredient {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem;
@@ -58,14 +58,22 @@
   margin-bottom: 0.75rem;
 }
 
-.recipe-ingredient button {
+.recipe-ingredient > button {
   grid-area: 1 / 3;
   min-height: 2.75rem;
 }
 
 .suggest-name {
   position: relative;
-  grid-column: 1 / -1;
+  grid-area: 1 / 1 / auto / 3;
+}
+
+.recipe-ingredient [data-part="quantity"] {
+  grid-area: 2 / 1;
+}
+
+.recipe-ingredient [data-part="unit"] {
+  grid-area: 2 / 2 / auto / -1;
 }
 
 #recipe-paste textarea {
@@ -268,4 +276,95 @@
   color: white;
   font-weight: bold;
   text-decoration: none;
+}
+
+/* Under an ingredient: which food its name means, and the small editor for adding to that food */
+.food-picker {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.9em;
+}
+
+.food-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.food-status:empty {
+  display: none;
+}
+
+.food-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.food-editor {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.food-editor input,
+.food-editor select {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* Could not be measured: neither found nor missing */
+.unsure {
+  color: var(--muted);
+}
+
+/* What the ingredients come to, while the recipe is being written */
+#recipe-computed {
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  overflow-wrap: anywhere;
+}
+
+#recipe-computed h3 {
+  margin: 0;
+}
+
+#recipe-computed p {
+  margin: 0.4rem 0;
+}
+
+#recipe-computed ul {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+.food-unit-note {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--warning);
+}
+
+.food-unit-note p {
+  margin: 0;
+}
+
+.food-unit-note label {
+  display: flex;
+  flex-direction: column;
+}
+
+.food-unit-note input {
+  max-width: 10rem;
+  min-height: 2.75rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+.food-unit-note button {
+  min-height: 2.75rem;
 }

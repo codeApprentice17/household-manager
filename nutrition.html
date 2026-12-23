@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Nutrition</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
+    <script type="module" src="src/pages/nutrition-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <nav class="section-nav" aria-label="Nutrition sections" data-current="nutrition.html"></nav>
+      <h1>Today</h1>
+      <dl id="today-totals" class="nutrition-totals"></dl>
+      <h2>Add food</h2>
+      <form id="food-form" class="money-form" novalidate>
+        <label>Food <input id="food-name" autocomplete="off"></label>
+        <ul id="food-suggestions" class="nutrition-suggestions" aria-label="Your foods"></ul>
+        <p id="food-chosen" hidden><span></span> <button id="food-edit-values" type="button">Edit values</button></p>
+        <p id="food-source" class="hint" hidden>From Open Food Facts, filled in by volunteers. Check it against the label.</p>
+        <p id="food-search" hidden><a target="_blank" rel="noopener noreferrer">Search the web for nutrition facts</a></p>
+        <div id="food-values" class="nutrition-values">
+          <label>Serving size, optional <input id="food-serving" autocomplete="off" placeholder="Such as 40 g or 1 sandwich"></label>
+        </div>
+        <label>Servings eaten <input id="food-servings" inputmode="decimal" autocomplete="off" value="1"></label>
+        <button id="food-add" type="submit">Add food</button>
+        <p id="food-message" role="status"></p>
+      </form>
+      <h2>Eaten today</h2>
+      <ul id="food-rows" class="nutrition-rows"></ul>
+    </main>
+    <nav class="tab-bar" aria-label="Main" data-current="nutrition.html"></nav>
+  </body>
+</html>

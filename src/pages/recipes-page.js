@@ -1,13 +1,14 @@
-import { HISTORY_KEY, PANTRY_KEY, RECIPES_KEY } from "../data/keys.js";
+import { HISTORY_KEY, PANTRY_KEY, RECIPES_KEY, FOODS_KEY, FOODLINKS_KEY } from "../data/keys.js";
 import { recipesToText } from "../data/export.js";
-import { stockedNames } from "../data/pantry.js";
+import { stockedNames, pantryItems } from "../data/pantry.js";
+import { availability } from "../data/availability.js";
 import { summary, formatIngredient, checkPantry } from "../data/recipes.js";
 import { loadList } from "../data/storage.js";
 import { createButton, textElement } from "../ui/dom.js";
 import { saveFile } from "../ui/save-file.js";
 import { createRecipeForm } from "./recipes/form.js";
 import { setUpSharedOffer } from "./recipes/shared-offer.js";
-import { createRecipeView, verdict } from "./recipes/view.js";
+import { createRecipeView, verdict, checksWithFoods } from "./recipes/view.js";
 
 const overview = document.querySelector("#recipe-overview");
 const list = document.querySelector("#recipe-list");
@@ -40,15 +41,19 @@ function render() {
   view.hidden = editing || !open;
   overview.hidden = editing || Boolean(open);
   const names = inPantry();
+  const context = { links: loadList(FOODLINKS_KEY), foods: loadList(FOODS_KEY), pantry: pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY)) };
   view.replaceChildren(...(open ? recipeView.parts(open, names) : []));
 
   const needle = search.value.trim().toLowerCase();
   const matches = recipes
     .filter((recipe) => `${recipe.name}\n${(recipe.ingredients ?? []).map(formatIngredient).join("\n")}`.toLowerCase().includes(needle))
-    .map((recipe) => ({ recipe, checks: checkPantry(recipe.ingredients ?? [], names) }));
+    .map((recipe) => ({
+      recipe,
+      checks: checksWithFoods(checkPantry(recipe.ingredients ?? [], names), availability([{ recipe }], context))
+    }));
   // What can be made comes first, then what needs the least; the sort keeps each group in name order.
   // With no ingredients listed there is nothing to judge by, so those go last.
-  const missing = ({ checks }) => (checks.length === 0 ? Infinity : checks.filter((check) => !check.found).length);
+  const missing = ({ checks }) => (checks.length === 0 ? Infinity : checks.filter((check) => !check.found && !check.unsure).length);
   matches.sort((a, b) => (missing(a) === missing(b) ? 0 : missing(a) - missing(b)));
   list.replaceChildren(
     ...matches.map(({ recipe, checks }) => {

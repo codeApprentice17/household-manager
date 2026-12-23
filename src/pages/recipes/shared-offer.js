@@ -1,7 +1,10 @@
 // Arriving from a shared link, or pasting one: offer to keep a copy. Waits for a click, which comes after any sign-in.
 import { RECIPES_KEY } from "../../data/keys.js";
 import { decodeRecipe, linkedCode } from "../../data/share.js";
+import { linkRecipeFoods } from "../../data/food-store.js";
+import { parseIngredient } from "../../data/recipes.js";
 import { loadList, saveList } from "../../data/storage.js";
+import { announceAddedFoods } from "../../ui/added-foods.js";
 
 export function setUpSharedOffer({ onSaved }) {
   const offer = document.querySelector("#shared-offer");
@@ -62,11 +65,14 @@ export function setUpSharedOffer({ onSaved }) {
     const recipes = loadList(RECIPES_KEY);
     const existing = recipes.find((recipe) => sameRecipe(recipe, offered));
     const recipe = existing ?? { id: crypto.randomUUID(), ...offered };
+    let added = [];
     if (!existing) {
       saveList(RECIPES_KEY, [...recipes, recipe]);
+      added = linkRecipeFoods(recipe.id, (recipe.ingredients ?? []).map((ingredient) => ({ name: typeof ingredient === "string" ? parseIngredient(ingredient).name : ingredient.name })));
     }
     endOffer();
     onSaved(recipe.id);
+    announceAddedFoods(added);
   });
   document.querySelector("#shared-dismiss").addEventListener("click", endOffer);
   window.addEventListener("hashchange", readOffer);

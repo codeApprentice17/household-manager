@@ -1,10 +1,15 @@
 // Sign-in gate and syncing, for whatever backend it is given
 import { OWNER_KEY, ACCOUNT_KEY, NAME_KEY } from "../data/keys.js";
 import { element } from "../ui/dom.js";
-import { LISTS, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, forgetLocalData } from "./sync.js";
+import {
+  LISTS, PERSONAL_LISTS, isPersonal, setSynced, pendingChanges, onChange, confirmChange, applyRemote, claimDevice, claimPersonal, forgetLocalData
+} from "./sync.js";
 import { createHouseholdPanel } from "./household.js";
 import { createProfilePanel } from "./account.js";
-import { addDueCharges, addDueIncome } from "../data/recurring.js";
+import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
+import { announceAddedFoods } from "../ui/added-foods.js";
+import { showToast } from "../ui/toast.js";
+import { migratePantryFoods } from "../data/food-migration.js";
 
 // The signed-in person's display name, kept for the pages to mark what they add
 function rememberName(name) {
@@ -211,10 +216,15 @@ export function startCloud(backend) {
       if (sending.has(attempt)) {
         continue;
       }
-      sending.add(attempt);
       const [name, id] = path.split("/");
+      // The person's own lists go to their own space, even while a household's is the one on show
+      const space = isPersonal(name) ? account?.uid : userId;
+      if (!space) {
+        continue;
+      }
+      sending.add(attempt);
       backend
-        .write(userId, name, id, entry)
+        .write(space, name, id, entry)
         .then(() => confirmChange(path, entry))
         // It stays in the outbox and is tried again the next time
         .catch((error) => console.warn("Could not save to the cloud:", error))
@@ -243,6 +253,7 @@ export function startCloud(backend) {
     stopWatching.forEach((stop) => stop());
     stopWatching = [];
     userId = null;
+    setSynced(false);
   }
 
   // Shows and syncs the lists of one account: the person's own, or their household's
@@ -252,7 +263,11 @@ export function startCloud(backend) {
     }
     stopSyncing();
     userId = space;
-    claimDevice(space);
+    // Only the first sign-in on a device, so it is worth saying. Taking it back would mean deleting it from the account.
+    if (claimDevice(space)) {
+      showToast("Saved what was on this device to your account.");
+    }
+    claimPersonal(account.uid);
     localStorage.setItem(ACCOUNT_KEY, account.uid);
     showGate(false);
     signOut.hidden = false;
@@ -263,16 +278,33 @@ export function startCloud(backend) {
     // Charges are worked out only from the server's latest copy, so that a device left behind
     // cannot bring back a deleted subscription
     const waiting = new Set(Object.keys(LISTS));
+    // Everything has been read once the household's lists and the person's own have each arrived
+    const arrived = new Set();
+    const total = Object.keys(LISTS).length + Object.keys(PERSONAL_LISTS).length;
+    const arrive = (key) => {
+      arrived.add(key);
+      if (arrived.size === total) {
+        setSynced(true);
+        // Only once everything has been read, so that foods made on another device are not made twice
+        migratePantryFoods(({ foods, itemIds, filled }) => {
+          announceAddedFoods(foods, itemIds);
+          if (filled > 0) {
+            showToast(`Added nutrition from your pantry to ${filled} ${filled === 1 ? "food" : "foods"}.`);
+          }
+        });
+      }
+    };
     stopWatching = Object.entries(LISTS).map(([key, name]) =>
       backend.watch(
         space,
         name,
         (entries) => {
           applyRemote(key, entries);
+          arrive(key);
           waiting.delete(key);
           if (waiting.size === 0) {
-            addDueCharges();
-            addDueIncome();
+            addDueChargesAndSay();
+            addDueIncomeAndSay();
           }
           // The pages redraw on this event
           window.dispatchEvent(new window.Event("storage"));
@@ -281,6 +313,19 @@ export function startCloud(backend) {
         () => space !== account?.uid && lookUp()
       )
     );
+    // The person's own lists are always read from their own space
+    stopWatching.push(...Object.entries(PERSONAL_LISTS).map(([key, name]) =>
+      backend.watch(
+        account.uid,
+        name,
+        (entries) => {
+          applyRemote(key, entries);
+          arrive(key);
+          window.dispatchEvent(new window.Event("storage"));
+        },
+        () => {}
+      )
+    ));
   }
 
   async function lookUp() {
@@ -293,6 +338,10 @@ export function startCloud(backend) {
       const info = await backend.getHousehold(user);
       if (asked !== turn) {
         return;
+      }
+      // Someone may have been taken off the household's list, which changes everything they see
+      if (userId && userId !== user.uid && !info.joined) {
+        showToast("You are no longer in that household. Showing your own lists.");
       }
       useSpace(info.joined?.id ?? user.uid);
       household.show(user.email, info);
@@ -332,7 +381,10 @@ export function startCloud(backend) {
   });
   const profile = createProfilePanel(backend, (name) => rememberName(name));
   // Only the Account page has somewhere to put these
-  document.querySelector("#account")?.append(profile.panel, household.panel, signOut);
+  // The panels the pages add themselves (such as the features) stay between the household and Sign out
+  const accountSlot = document.querySelector("#account");
+  accountSlot?.prepend(profile.panel, household.panel);
+  accountSlot?.append(signOut);
 
   // An invitation shows on the Account tab, whichever page is open
   function announce(invitations) {

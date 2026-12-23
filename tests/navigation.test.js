@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { loadApp, seedItems, makeItem, itemNames } from "./helpers.js";
 
-const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", cashflow: "cashflow.html", account: "account.html" };
+const PAGES = { list: "index.html", pantry: "pantry.html", recipes: "recipes.html", nutrition: "nutrition.html", cashflow: "cashflow.html", account: "account.html" };
 
 test("every page has the toolbar, marking the page it is on", async () => {
   for (const [page, file] of Object.entries(PAGES)) {
@@ -12,7 +12,7 @@ test("every page has the toolbar, marking the page it is on", async () => {
     const links = [...document.querySelectorAll("nav.tab-bar a")];
 
     assert.deepEqual(links.map((link) => link.getAttribute("href")), Object.values(PAGES));
-    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "Recipes", "Finances", "Account"]);
+    assert.deepEqual(links.map((link) => link.textContent.trim()), ["List", "Pantry", "Recipes", "Nutrition", "Finances", "Account"]);
     const current = links.filter((link) => link.getAttribute("aria-current") === "page");
     assert.deepEqual(current.map((link) => link.getAttribute("href")), [file]);
   }
@@ -39,6 +39,17 @@ test("Recipes and Meal plan switch between each other under the Recipes tab", as
     assert.deepEqual(sections.map((link) => link.getAttribute("href")), files, file);
     assert.equal(document.querySelector(".section-nav [aria-current]").getAttribute("href"), file);
     assert.equal(document.querySelector(".tab-bar").dataset.current, "recipes.html", file);
+  }
+});
+
+test("Today, Foods and Targets switch between each other under the Nutrition tab", async () => {
+  const files = ["nutrition.html", "nutrition-foods.html", "nutrition-targets.html"];
+  for (const file of files) {
+    const { document } = await loadApp({ page: file.replace(".html", "") });
+    const sections = [...document.querySelectorAll("main .section-nav a")];
+    assert.deepEqual(sections.map((link) => link.getAttribute("href")), files, file);
+    assert.equal(document.querySelector(".section-nav [aria-current]").getAttribute("href"), file);
+    assert.equal(document.querySelector(".tab-bar").dataset.current, "nutrition.html", file);
   }
 });
 

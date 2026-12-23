@@ -97,7 +97,7 @@ export function localDay(isoDate) {
 
 // An entry matches the ticked boxes if it has any one of those categories or stores
 // (a store of "" means "no store"). Search text and dates then narrow the result.
-export function filterHistory(history, { text = "", categories = [], stores = [], from, to } = {}) {
+export function filterHistory(history, { text = "", categories = [], stores = [], from, to, noPrice = false } = {}) {
   const needle = text.trim().toLowerCase();
   const noneTicked = categories.length === 0 && stores.length === 0;
 
@@ -107,7 +107,8 @@ export function filterHistory(history, { text = "", categories = [], stores = []
       stores.includes(entry.store ?? "")) &&
     (!needle || `${entry.name}\n${entry.brand ?? ""}`.toLowerCase().includes(needle)) &&
     (!from || localDay(entry.purchasedAt) >= from) &&
-    (!to || localDay(entry.purchasedAt) <= to)
+    (!to || localDay(entry.purchasedAt) <= to) &&
+    (!noPrice || typeof entry.price !== "number")
   );
 }
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 
 const ITEMS = "shopping-list-items";
@@ -358,4 +359,172 @@ test("changing the password needs the current one and a matching new one", async
   assert.deepEqual(backend.passwords, []);
   assert.equal(await change("test-password", "another-test-password", "another-test-password"), "Password changed.");
   assert.deepEqual(backend.passwords, ["another-test-password"]);
+});
+
+const SETTINGS = "shopping-list-settings";
+const choice = { id: "extensions", enabled: ["budget"] };
+
+test("settings go to the person's own space, even in a household", async () => {
+  const { backend, server, watchers, sync, list } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(backend.watched.items, "owner-9");
+  assert.equal(backend.watched.settings, "user-1");
+
+  sync.recordChanges(SETTINGS, [], [choice]);
+  sync.recordChanges(ITEMS, [], [milk]);
+  await tick();
+  assert.deepEqual([...server.keys()].sort(), ["owner-9/items/a", "user-1/settings/extensions"]);
+
+  watchers.settings([{ id: "extensions", enabled: ["recipes"] }]);
+  assert.deepEqual(list(SETTINGS), [{ id: "extensions", enabled: ["recipes"] }]);
+});
+
+test("what a person eats and their targets go to their own space, even in a household", async () => {
+  const { backend, server, sync } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(backend.watched.foodlog, "user-1");
+  assert.equal(backend.watched.targets, "user-1");
+  assert.equal(backend.watched.foods, "owner-9");
+
+  sync.recordChanges("shopping-list-foodlog", [], [{ id: "e1", name: "Oats" }]);
+  sync.recordChanges("shopping-list-targets", [], [{ id: "daily", protein: 100 }]);
+  await tick();
+  assert.deepEqual([...server.keys()].sort(), ["user-1/foodlog/e1", "user-1/targets/daily"]);
+  sync.setSynced(false);
+});
+
+test("the rules do not let a household read what a person eats", () => {
+  const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
+  const shared = /list in \[([^\]]*)\]/.exec(rules)[1];
+  for (const personal of ["foodlog", "targets", "settings"]) {
+    assert.ok(!shared.includes(personal), personal);
+  }
+});
+
+test("the first sign-in says what went up from this device, and only when there was something", async () => {
+  const { document, backend } = await setUp({ [ITEMS]: [milk] });
+  backend.setUser(verified);
+  await tick();
+  assert.match(document.querySelector(".toast").textContent, /Saved what was on this device to your account/);
+  const empty = await setUp();
+  empty.backend.setUser(verified);
+  await tick();
+  assert.equal(empty.document.querySelector(".toast"), null);
+});
+
+test("being taken off a household's list says why the lists changed", async () => {
+  const { document, backend } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(backend.watched.items, "owner-9");
+  backend.household = { joined: null, invitations: [], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.match(document.querySelector(".toast")?.textContent ?? "", /no longer in that household/);
+  assert.equal(backend.watched.items, "user-1");
+});
+
+test("settings chosen before the first sign-in go up to the account", async () => {
+  const { backend, server } = await setUp({ [SETTINGS]: [choice] });
+  backend.setUser(verified);
+  await tick();
+  assert.deepEqual([...server.keys()], ["user-1/settings/extensions"]);
+});
+
+test("joining or leaving a household keeps the person's own settings", async () => {
+  const { window, document, backend, watchers, list } = await setUp();
+  window.confirm = () => true;
+  backend.household.invitations = [invitation];
+  backend.setUser(verified);
+  await tick();
+  watchers.settings([choice]);
+  watchers.items([milk]);
+
+  await click(document, "Join owner@example.test's household");
+  assert.deepEqual(list(ITEMS), []);
+  assert.deepEqual(list(SETTINGS), [choice]);
+
+  await click(document, "Leave household");
+  assert.deepEqual(list(SETTINGS), [choice]);
+});
+
+test("another account on the same device does not get the first one's settings", async () => {
+  const { backend, server, list } = await setUp({ [SETTINGS]: [choice] });
+  localStorage.setItem("shopping-list-personal-owner", "someone-else");
+  backend.setUser(verified);
+  await tick();
+  assert.equal(server.size, 0);
+  assert.deepEqual(list(SETTINGS), []);
+});
+
+test("another member of the same household does not inherit the first one's settings", async () => {
+  const { backend, server, list } = await setUp({ [SETTINGS]: [choice] });
+  // Both belong to the household whose lists are already on the device
+  localStorage.setItem("shopping-list-owner", "owner-9");
+  localStorage.setItem("shopping-list-personal-owner", "someone-else");
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(server.size, 0);
+  assert.deepEqual(list(SETTINGS), []);
+});
+
+test("forgetting the device's data takes the settings with it", async () => {
+  const { window, sync, list } = await setUp({ [SETTINGS]: [choice] });
+  window.localStorage.setItem("shopping-list-personal-owner", "user-1");
+  sync.forgetLocalData();
+  assert.deepEqual(list(SETTINGS), []);
+  assert.equal(window.localStorage.getItem("shopping-list-personal-owner"), null);
+});
+
+test("everything counts as read only once every list, including the person's own, has arrived", async () => {
+  const { backend, watchers, sync } = await setUp();
+  backend.setUser(verified);
+  await tick();
+  assert.equal(sync.isSynced(), false);
+
+  const names = Object.keys(watchers);
+  assert.ok(names.includes("settings"));
+  for (const name of names.filter((other) => other !== "settings")) {
+    watchers[name]([]);
+  }
+  assert.equal(sync.isSynced(), false);
+  watchers.settings([]);
+  assert.equal(sync.isSynced(), true);
+  sync.setSynced(false);
+});
+
+test("choosing a household starts the reading again", async () => {
+  const { window, document, backend, watchers, sync } = await setUp();
+  window.confirm = () => true;
+  backend.household.invitations = [invitation];
+  backend.setUser(verified);
+  await tick();
+  Object.values(watchers).forEach((deliver) => deliver([]));
+  assert.equal(sync.isSynced(), true);
+
+  await click(document, "Join owner@example.test's household");
+  assert.equal(sync.isSynced(), false);
+  sync.setSynced(false);
+});
+
+test("pantry details become foods once, after everything has been read", async () => {
+  const pantry = [{ id: "item-oats", name: "Oats", servingSize: "40 g", nutrition: { calories: "152" } }];
+  const { backend, watchers, sync, list } = await setUp({ "shopping-list-pantry": pantry });
+  backend.setUser(verified);
+  await tick();
+  const names = Object.keys(watchers);
+  for (const name of names.filter((other) => other !== "settings")) {
+    watchers[name](name === "pantry" ? pantry : []);
+  }
+  assert.deepEqual(list("shopping-list-foods"), [], "nothing is made while a list is still unread");
+  watchers.settings([]);
+  assert.equal(list("shopping-list-foods").length, 1);
+  assert.equal(list("shopping-list-foodlinks")[0].foodId, "pantry-item-oats");
+  sync.setSynced(false);
 });

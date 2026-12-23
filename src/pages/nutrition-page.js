@@ -5,7 +5,7 @@ import { findFoodByBarcode } from "../data/food-store.js";
 import { makeFood } from "../data/foods.js";
 import {
   TRACKED, TARGETS_ID, amountsLine, entriesOn, fill, foodFromLog, foodNamed, foodProblem, logEntry, matchingFoods, missingAmounts, nutritionSearchUrl,
-  progress, readAmounts, readNumber, sameFacts, servingFacts, servingName, servingsProblem, targetsFrom, totals, withUnseen
+  progress, readAmounts, readNumber, relabelled, sameFacts, servingFacts, servingName, servingsProblem, targetsFrom, totals, withUnseen
 } from "../data/nutrition.js";
 import { localDay } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
@@ -130,6 +130,12 @@ function rememberFood(typedName, label, typed) {
       saveList(FOODS_KEY, [...foods, looked]);
     }
     return { id: current.id, per };
+  }
+  // Only the name is new: the numbers are left as they are, not worked back from what one serving rounds to
+  if (current && sameFacts(facts, label, per)) {
+    const next = relabelled(current, typedName, barcode);
+    saveList(FOODS_KEY, [...foods.filter((food) => food.id !== next.id), next]);
+    return { id: next.id, per };
   }
   const next = foodFromLog({ name: typedName, label, per, code: barcode }, current);
   saveList(FOODS_KEY, [...foods.filter((food) => food.id !== next.id), next]);

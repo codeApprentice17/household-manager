@@ -67,6 +67,7 @@ const PAGE_OWNER = {
   "recipes.html": "recipes",
   "mealplan.html": "mealplan",
   "nutrition.html": "nutrition",
+  "nutrition-foods.html": "nutrition",
   "nutrition-targets.html": "nutrition"
 };
 
@@ -142,7 +143,7 @@ export function layout(enabled) {
 
   if (enabled.has("nutrition")) {
     tabs.push(["nutrition.html", "Nutrition"]);
-    groups.push({ tab: "nutrition.html", label: "Nutrition sections", pages: [["nutrition.html", "Today"], ["nutrition-targets.html", "Targets"]] });
+    groups.push({ tab: "nutrition.html", label: "Nutrition sections", pages: [["nutrition.html", "Today"], ["nutrition-foods.html", "Foods"], ["nutrition-targets.html", "Targets"]] });
   }
 
   if (enabled.has("budget")) {

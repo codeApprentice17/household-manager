@@ -137,8 +137,12 @@ export function matchingFoods(foods, typed, entries = [], limit = 5) {
     .slice(0, limit);
 }
 
-// The food with this name, whatever its capitals
-export const foodNamed = (foods, name) => foods.find((food) => food.name.toLowerCase() === name.trim().toLowerCase());
+// The food with this name, whatever its capitals, or else the one that used to have it
+export function foodNamed(foods, name) {
+  const wanted = name.trim().toLowerCase();
+  return foods.find((food) => food.name.toLowerCase() === wanted)
+    ?? foods.find((food) => (food.aliases ?? []).some((alias) => alias.toLowerCase() === wanted));
+}
 
 // Whether what was typed says the same as what the food already says, so that nothing needs saving
 export function sameFacts(facts, label, per) {
@@ -151,6 +155,28 @@ export function sameFacts(facts, label, per) {
 
 const round = (value) => Math.round(value * 10) / 10;
 
+const comparable = (code) => code.replace(/^0+/, "");
+
+// What stays with a food whatever its numbers. A new name or barcode sends the old one to the earlier ones, so
+// that typing or scanning it still finds this food.
+function identity(current, name, code) {
+  const renamed = current.name.toLowerCase() !== name.trim().toLowerCase();
+  const recoded = code && current.barcode && comparable(code) !== comparable(current.barcode);
+  return {
+    id: current.id,
+    brand: current.brand,
+    barcode: code || current.barcode,
+    package: current.package,
+    conversions: current.conversions,
+    source: current.source,
+    aliases: [...(current.aliases ?? []), ...(renamed ? [current.name] : [])].filter((alias) => alias.toLowerCase() !== name.trim().toLowerCase()),
+    otherBarcodes: [...(current.otherBarcodes ?? []), ...(recoded ? [current.barcode] : [])].filter((own) => !code || comparable(own) !== comparable(code))
+  };
+}
+
+// The same food with a new name or barcode and its numbers untouched
+export const relabelled = (current, name, code) => makeFood({ ...current, ...identity(current, name, code), name });
+
 // The food to save for what was typed on the log form: how much one serving holds, and its size in the person's
 // words. A size in g or ml gives a food per 100 g or ml that recipes can use. Anything else, such as "1 sandwich",
 // has no weight to work from, so it is held as a portion and nothing is guessed. What the form does not show (package
@@ -159,12 +185,7 @@ export function foodFromLog({ name, label, per, code }, current) {
   // A food's own serving may have a name and a known weight, such as "1 bar" at 50 g
   const own = current?.serving?.label && current.serving.label === label ? current.serving : null;
   const weight = parsePackage(label) ?? (own && { amount: own.amount, unit: own.unit });
-  const kept = current
-    ? { id: current.id, brand: current.brand, barcode: current.barcode, package: current.package, conversions: current.conversions, source: current.source }
-    : { source: "Nutrition" };
-  if (code) {
-    kept.barcode = code;
-  }
+  const kept = current ? identity(current, name, code) : { source: "Nutrition", ...(code && { barcode: code }) };
   if (!weight) {
     return makeFood({
       ...kept,
@@ -201,6 +222,43 @@ export function withUnseen(per, facts, label) {
   }
   return { ...Object.fromEntries(Object.entries(facts.per).filter(([key]) => !TRACKED_KEYS.has(key))), ...per };
 }
+
+// The food to keep after a merge. It keeps its own name and numbers, takes over the other's names and barcodes so
+// that they still find it, and fills in only what it lacks.
+export function mergedFood(keep, gone) {
+  const hasNutrition = Boolean(keep.nutrients || keep.portion);
+  const barcodes = [keep.barcode, ...(keep.otherBarcodes ?? []), gone.barcode, ...(gone.otherBarcodes ?? [])].filter(Boolean);
+  const barcode = barcodes[0];
+  const seen = new Set(barcode ? [comparable(barcode)] : []);
+  const otherBarcodes = barcodes.slice(1).filter((own) => !seen.has(comparable(own)) && seen.add(comparable(own)));
+  return makeFood({
+    ...keep,
+    ...(hasNutrition ? {} : { basis: gone.basis, nutrients: gone.nutrients, serving: gone.serving, portion: gone.portion }),
+    brand: keep.brand ?? gone.brand,
+    package: keep.package ?? gone.package,
+    conversions: { ...gone.conversions, ...keep.conversions },
+    barcode,
+    otherBarcodes,
+    aliases: [...(keep.aliases ?? []), gone.name, ...(gone.aliases ?? [])].filter((alias) => alias.toLowerCase() !== keep.name.toLowerCase())
+  });
+}
+
+// A list with everything that pointed at one food pointing at another instead. Returns the same list if nothing did.
+export function repointed(list, goneId, keepId) {
+  return list.some((entry) => entry.foodId === goneId)
+    ? list.map((entry) => (entry.foodId === goneId ? { ...entry, foodId: keepId } : entry))
+    : list;
+}
+
+// A looked-up product's numbers and sizes on a food already saved, which keeps its name until that is changed too
+export const withProduct = (current, product) => makeFood({
+  ...current,
+  ...(product.nutrients && Object.keys(product.nutrients).length > 0
+    ? { basis: product.basis, nutrients: product.nutrients, serving: product.serving, portion: undefined, source: product.source }
+    : {}),
+  brand: product.brand ?? current.brand,
+  package: product.package ?? current.package
+});
 
 // Where to read up on a food that has to be typed in, such as a restaurant's sandwich
 export const nutritionSearchUrl = (name) => `https://www.google.com/search?q=${encodeURIComponent(`${name.trim()} nutrition facts`)}`;

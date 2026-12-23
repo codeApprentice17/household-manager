@@ -1,6 +1,6 @@
 # Plan: one household app with a shared food model and extensions
 
-## Status and handover (as of 22 December 2026)
+## Status and handover (as of 23 December 2026)
 
 **Read this first.** It says where the work stands and what to do next. The rest of this file is the design.
 
@@ -8,26 +8,29 @@
 
 | Phase | State | Pull request |
 |---|---|---|
-| 0 groundwork | Code and docs done as part of Phase 2a. **The rules are not live**, see below. | [#30](https://github.com/codeApprentice17/shopping-list/pull/30) |
+| 0 groundwork | Released, so the rules are live | [#30](https://github.com/codeApprentice17/shopping-list/pull/30) |
 | 1 extension registry and Settings | Merged into `develop` | [#28](https://github.com/codeApprentice17/shopping-list/pull/28) |
 | 1b every feature optional, first-run question, switch-on summaries | Merged into `develop` | [#29](https://github.com/codeApprentice17/shopping-list/pull/29) |
 | 2 foods: model, units, lists (2a), migration from the pantry (2b), pantry form with package size (2c) | Merged into `develop` | #30, #31, #32 |
 | 3 recipes linked to foods: links, picker, computed nutrition (3a/3b) | Merged into `develop` | [#33](https://github.com/codeApprentice17/shopping-list/pull/33) |
 | 3c sharing a recipe with food snapshots | **Not started** | |
 | 4 availability by amount, whole packages on the list | Merged into `develop` | [#34](https://github.com/codeApprentice17/shopping-list/pull/34) |
-| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | Merged into `develop`. The owner tried it on the test link, following the checks given (scanning a barcode, a second device), and reports it works. | #36, #37 (numbers not confirmed from here) |
-| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Built, see the branches `feature/nutrition-foods` and `feature/nutrition-logging` | |
-| 6 move macro-tracker users | Not started | |
+| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | Released. The owner tried it, including scanning a barcode and a second device, and reports it works. | #36, #37 |
+| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Released | #38, #39 |
+| Every food reaches the foods list; automatic actions say so; recipe nutrition while writing; name-first ingredients | Released | #40 to #43 |
+| 6 move macro-tracker users | **Dropped.** Its only real user did not need their data kept, so macro-tracker was retired instead, see below | |
 | 7 cleanup and docs | Not started | |
 | 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
 
-### Nothing is on `main` yet
+### Released
 
-`develop` holds everything above (service worker cache `shopping-list-v39`). The live app on `main` still serves v32.
-A release is a pull request from `develop` into `main`, made only when the user asks, and the diff must be read first.
-That release is also the one that makes **Phase 0 real**: it carries the `firestore.rules` change adding `foods` and
-`foodlinks` to the household lists. Until it is released, **household members cannot sync foods or links** (their
-writes are refused), and the test link has the same limit. Own-account use is unaffected.
+`main` and `develop` hold everything above (service worker cache `shopping-list-v47`). It went live through [#44](https://github.com/codeApprentice17/shopping-list/pull/44) on 23 December 2026, and the owner checked the live app afterwards. That release also made the `firestore.rules` change live, so household members can now sync foods and links.
+
+A later release is still a pull request from `develop` into `main`, made only when the owner asks, with the diff read first.
+
+### Macro-tracker is retired
+
+The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts and data, and archived its repository, which stays readable. Nothing in this app depends on either. Its Open Food Facts text search was never shipped, and a patch of it is kept outside the repository by the owner, should it be wanted for Nutrition.
 
 ### What is built
 
@@ -39,11 +42,9 @@ writes are refused), and the test link has the same limit. Own-account use is un
 
 ### What to do next
 
-1. **Finish Phase 5** once 5c and 5d are merged: the owner tries them on the test link.
-2. **Phase 6, moving macro-tracker users.** Its lists map onto `foodlog`, `foods` and `targets`; log entries were kept in macro-tracker's shape so the import stays simple, and `aliases` and `otherBarcodes` hold its `aliases` and `codes`.
-3. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created.
-4. Then Phase 7 and 8 as written below.
-4. **A release to `main`** whenever the user asks (see above).
+1. **Phase 7, cleanup and docs.** Note that removing the old pantry nutrition fields needs care: older copies of the app may still read them, and a pantry item's typed nutrition is still what it falls back on.
+2. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created. Until then, keeping a shared recipe makes name-only foods.
+3. **Phase 8** as written below, which is driven by the owner and comes last.
 
 ### Things that are easy to get wrong
 
@@ -296,13 +297,9 @@ Done when: planning a week and tapping once produces the right list with sensibl
 
 Done when: everything macro-tracker does today works inside shopping-list, for one person within a household.
 
-### Phase 6: move macro-tracker users (S–M)
+### Phase 6: move macro-tracker users (dropped)
 
-1. Add an export (JSON) to macro-tracker. The template already has `backup.js`.
-2. Add an import in shopping-list for `food`, `saved_foods` and `targets`, mapping to `foodlog`, `foods` and `targets`. Test it on a real export.
-3. Move each active user, starting with you. Keep macro-tracker running until they confirm. Then show a "moved" notice there and stop developing it.
-
-Done when: every active user has their history in the new app.
+Not built. Macro-tracker's only real user did not need their data kept, so there was nothing to move, and no import was written. See "Macro-tracker is retired" above.
 
 ### Phase 7: cleanup (S)
 
@@ -354,7 +351,7 @@ The Firebase project is already `household-manager-1c090`, so the app's name wou
 
 ## Decisions I have assumed (change any of these)
 
-1. Shopping-list is the host. Macro-tracker is retired after Phase 6.
+1. Shopping-list is the host. Macro-tracker is retired.
 2. Purchases and Recurring are part of Budget. The pantry keeps working from the saved purchase history without them.
 3. The core is internal (accounts, households, sync, settings, foods). Every feature a person sees is optional, including Shopping list and Pantry. Existing accounts keep every feature they have data for. New accounts are asked once what they want, and skipping gives Shopping list.
 4. Nutrition intake is personal even inside a household.

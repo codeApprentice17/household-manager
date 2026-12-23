@@ -4,6 +4,9 @@ import { loadList, saveList } from "./storage.js";
 import { FOODS_KEY, FOODLINKS_KEY } from "./keys.js";
 import { makeFood, NUTRIENT_KEYS } from "./foods.js";
 import { parsePackage } from "./product-facts.js";
+import { foodNamed } from "./nutrition.js";
+import { shoppingName } from "./recipes.js";
+import { withIngredientLinks } from "./recipe-foods.js";
 
 export const pantryLinkId = (itemId) => `pantry-${itemId}`;
 
@@ -11,19 +14,20 @@ export const pantryLinkId = (itemId) => `pantry-${itemId}`;
 export const hasDetails = (item) => Boolean(item.nutrition || item.servingSize || item.barcode || item.brand || item.package);
 
 // A food from a pantry item's details. Its numbers are per serving, and a food's are per 100 g or ml, which needs the
-// serving in g or ml; without that the nutrition stays in the pantry record only, and is never guessed.
+// serving in g or ml. Without that, as for "1 bar", they are kept as what one serving holds, and never guessed.
 // `item.package` is { amount, unit } or absent.
 export function foodFromItem(item, id = item.barcode || pantryLinkId(item.id)) {
   const serving = parsePackage(item.servingSize);
-  const nutrients = {};
-  if (serving && item.nutrition) {
-    for (const key of NUTRIENT_KEYS) {
-      const value = Number(item.nutrition[key]);
-      if (item.nutrition[key] !== undefined && item.nutrition[key] !== "" && Number.isFinite(value) && value >= 0) {
-        nutrients[key] = Math.round(((value * 100) / serving.amount) * 10) / 10;
-      }
+  const typed = {};
+  for (const key of NUTRIENT_KEYS) {
+    const value = Number(item.nutrition?.[key]);
+    if (item.nutrition?.[key] !== undefined && item.nutrition[key] !== "" && Number.isFinite(value) && value >= 0) {
+      typed[key] = value;
     }
   }
+  const nutrients = serving
+    ? Object.fromEntries(Object.entries(typed).map(([key, value]) => [key, Math.round(((value * 100) / serving.amount) * 10) / 10]))
+    : {};
   return makeFood({
     id,
     name: item.name,
@@ -32,6 +36,7 @@ export function foodFromItem(item, id = item.barcode || pantryLinkId(item.id)) {
     basis: { amount: 100, unit: serving?.unit ?? "g" },
     nutrients,
     serving: serving ? { ...serving } : undefined,
+    portion: serving ? undefined : { label: item.servingSize, nutrients: typed },
     package: item.package,
     source: "Pantry"
   });
@@ -50,19 +55,20 @@ export function foodForItem(itemId, foods = loadList(FOODS_KEY), links = loadLis
 
 // Saves a pantry item's details into its food: makes and links one, or updates the one already linked. What the
 // food holds that the form never shows (its unit conversions, where it came from, a portion with no weight) is kept. Leaving `package` off clears it.
+// Returns the food if a new one was made.
 export function saveItemFood(item) {
   const foods = loadList(FOODS_KEY);
   const links = loadList(FOODLINKS_KEY);
   const current = foodForItem(item.id, foods, links);
   if (!current) {
     if (!hasDetails(item)) {
-      return;
+      return null;
     }
     let food;
     try {
       food = foodFromItem(item);
     } catch {
-      return;
+      return null;
     }
     // Something already has this barcode: this item joins that food instead of making a second one
     const shared = foods.find((other) => other.id === food.id) || (item.barcode ? findFoodByBarcode(foods, item.barcode) : undefined);
@@ -70,20 +76,24 @@ export function saveItemFood(item) {
       saveList(FOODS_KEY, [...foods, food]);
     }
     saveList(FOODLINKS_KEY, [...links.filter((link) => link.id !== pantryLinkId(item.id)), { id: pantryLinkId(item.id), kind: "pantry", itemId: item.id, foodId: (shared || food).id }]);
-    return;
+    return shared ? null : food;
   }
   let next;
   try {
     next = foodFromItem(item, current.id);
   } catch {
-    return;
+    return null;
+  }
+  // A portion typed on Today stays unless the pantry item now says something of its own
+  if (!next.nutrients && !next.portion && current.portion) {
+    next.portion = current.portion;
   }
   // A serving the food cannot be scaled from leaves its per-100 numbers as they were
   if (!next.nutrients && current.nutrients) {
     next.nutrients = current.nutrients;
     next.basis = current.basis;
   }
-  for (const field of ["conversions", "source", "portion", "aliases", "otherBarcodes"]) {
+  for (const field of ["conversions", "source", "aliases", "otherBarcodes"]) {
     if (current[field]) {
       next[field] = current[field];
     }
@@ -94,4 +104,54 @@ export function saveItemFood(item) {
   if (JSON.stringify(next) !== JSON.stringify(current)) {
     saveList(FOODS_KEY, foods.map((food) => (food.id === current.id ? next : food)));
   }
+  return null;
+}
+
+// The food for each ingredient, given as { foodId, name }: the one chosen, or else the one of that name, or else a new
+// one. Notes such as ", minced" are not part of a food's name. `added` holds the new ones, and two rows with one name share.
+export function foodsForIngredients(rows, foods) {
+  const added = [];
+  const ids = rows.map(({ foodId, name }) => {
+    if (foodId && foods.some((food) => food.id === foodId)) {
+      return foodId;
+    }
+    const clean = shoppingName(name ?? "");
+    if (!clean) {
+      return "";
+    }
+    const known = foodNamed([...foods, ...added], clean);
+    if (known) {
+      return known.id;
+    }
+    const food = makeFood({ name: clean, source: "Recipe" });
+    added.push(food);
+    return food.id;
+  });
+  return { ids, added };
+}
+
+// Makes sure each of a recipe's ingredients has a food, adding any that are new, and saves which is which.
+// Returns the new ones.
+export function linkRecipeFoods(recipeId, rows) {
+  const foods = loadList(FOODS_KEY);
+  const { ids, added } = foodsForIngredients(rows, foods);
+  if (added.length > 0) {
+    saveList(FOODS_KEY, [...foods, ...added]);
+  }
+  const links = loadList(FOODLINKS_KEY);
+  const updated = withIngredientLinks(links, recipeId, ids);
+  if (JSON.stringify(updated) !== JSON.stringify(links)) {
+    saveList(FOODLINKS_KEY, updated);
+  }
+  return added;
+}
+
+// Takes back foods that were just added, and what links to them. The ingredients and items themselves stay, judged by
+// name as before. A pantry item is remembered as not wanting a food, or the next sync would make it again; it gets
+// one again only when its details are next saved.
+export function undoAddedFoods(ids, pantryItemId) {
+  const gone = new Set(ids);
+  saveList(FOODS_KEY, loadList(FOODS_KEY).filter((food) => !gone.has(food.id)));
+  const kept = loadList(FOODLINKS_KEY).filter((link) => !gone.has(link.foodId));
+  saveList(FOODLINKS_KEY, pantryItemId ? [...kept, { id: pantryLinkId(pantryItemId), kind: "pantry", itemId: pantryItemId, declined: true }] : kept);
 }

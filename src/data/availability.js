@@ -32,6 +32,11 @@ export function onHand(food, pantry, foods, links) {
   return { amount };
 }
 
+// A food that is only a name, as one made from a recipe's ingredient is at first, has nothing to measure with. Its
+// ingredient goes on being judged by name, and "2 eggs" does not turn into "cannot tell" just for having a food.
+const onlyAName = (food, pantry, foods, links) =>
+  !food.package && !food.nutrients && !food.portion && !food.conversions && !pantry.some((item) => foodForItem(item.id, foods, links)?.id === food.id);
+
 // entries: [{ recipe, times }]. Returns
 //   foods:    one per food the recipes need, with `need`, `onHand`, `missing`, `packages`, a verdict
 //             ("have", "partial", "missing" or "unknown") and the `rows` (recipe id and ingredient position) it covers
@@ -49,15 +54,20 @@ export function availability(entries, { links, foods, pantry }) {
       const ingredient = typeof saved === "string" ? parseIngredient(saved) : saved;
       const row = { recipeId: recipe.id, recipe: recipe.name, index, name: formatIngredient(ingredient), ingredient };
       const food = foodById.get(foodIds[index]);
-      if (!food) {
+      if (!food || onlyAName(food, pantry, foods, links)) {
         unlinked.push(row);
         return;
       }
       const amount = quantityValue(ingredient.quantity ?? "");
+      // "Salt, to taste" has no amount to compare, so all that can be asked is whether it is in the house
+      if (amount === null) {
+        unlinked.push(row);
+        return;
+      }
       const unit = ingredient.unit || "whole";
-      const basis = amount === null ? null : toBasis(amount, unit, food.basis.unit, food.conversions);
+      const basis = toBasis(amount, unit, food.basis.unit, food.conversions);
       if (basis === null) {
-        cantTell.push({ ...row, reason: amount === null ? "no amount" : `no way to convert ${unit} to ${food.basis.unit}` });
+        cantTell.push({ ...row, reason: `no way to convert ${unit} to ${food.basis.unit}` });
         return;
       }
       const entry = byFood.get(food.id) ?? { food, need: 0, rows: [] };
@@ -101,6 +111,10 @@ export function needsFromAvailability(result, found, list) {
   };
   for (const entry of result.foods) {
     if (entry.verdict !== "partial" && entry.verdict !== "missing") {
+      continue;
+    }
+    // Nothing says how much there is, and the name says it is in the house, which is what the recipe page shows too
+    if (entry.verdict === "missing" && entry.onHand === 0 && entry.packages === null && entry.rows.every((row) => found(row.ingredient.name))) {
       continue;
     }
     const unit = entry.food.basis.unit;

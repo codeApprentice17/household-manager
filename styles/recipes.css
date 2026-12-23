@@ -270,7 +270,7 @@
   text-decoration: none;
 }
 
-/* Under an ingredient: its food, a suggestion, and the small editor for making or changing one */
+/* Under an ingredient: which food its name means, and the small editor for adding to that food */
 .food-picker {
   grid-column: 1 / -1;
   display: grid;
@@ -278,8 +278,13 @@
   font-size: 0.9em;
 }
 
-.food-picker select {
-  max-width: 100%;
+.food-status {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.food-status:empty {
+  display: none;
 }
 
 .food-actions {

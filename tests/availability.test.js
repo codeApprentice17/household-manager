@@ -64,9 +64,10 @@ test("ingredients that cannot be worked out are reported apart, and unlinked one
   const links = [link("a", 0, "oats"), link("a", 1, "oats"), link("a", 3, "oats")];
   const result = run([{ recipe: a }], { links });
   assert.deepEqual(result.cantTell.map((row) => [row.name, row.reason]), [
-    ["1 clove garlic", "no way to convert clove to g"], ["pepper", "no amount"]
+    ["1 clove garlic", "no way to convert clove to g"]
   ]);
-  assert.deepEqual(result.unlinked.map((row) => row.name), ["1 tbsp honey"]);
+  // Pepper has a food but no amount, so like honey it can only be judged by name
+  assert.deepEqual(result.unlinked.map((row) => row.name), ["pepper", "1 tbsp honey"]);
   assert.equal(result.foods.length, 1);
 });
 

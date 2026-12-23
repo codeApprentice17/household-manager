@@ -16,21 +16,23 @@ const oats = { id: "oats", name: "Oats", basis: { amount: 100, unit: "g" }, nutr
 const recipe = { id: "r1", name: "Porridge", servings: 2, ingredients: [{ quantity: "2", unit: "cup", name: "rolled oats" }, { quantity: "1", unit: "pinch", name: "salt" }], steps: [] };
 const withFoods = (extra = {}) => ({ [FOODS]: JSON.stringify([oats]), "shopping-list-recipes": JSON.stringify([recipe]), ...extra });
 
-test("an ingredient is offered the food that matches its name, and linking is saved apart from the recipe", async () => {
+test("an ingredient's name box suggests foods, and picking one links it and uses its name", async () => {
   const app = await loadApp({ page: "recipes", storage: withFoods() });
   click(findButton(app.document, "Open Porridge"));
   click(findButton(app.document, "Edit Porridge"));
-  const rows = [...app.document.querySelectorAll(".recipe-ingredient")];
-  const suggestion = rows[0].querySelector(".suggest-food");
-  assert.equal(suggestion.hidden, false);
-  assert.equal(suggestion.textContent, "Use Oats");
-  assert.equal(rows[0].querySelector("[data-food]").value, "", "nothing is linked until it is tapped");
-  assert.equal(rows[1].querySelector(".suggest-food").hidden, true);
-
-  click(suggestion);
+  const [first] = app.document.querySelectorAll(".recipe-ingredient");
+  const name = first.querySelector('[data-part="name"]');
+  assert.equal(first.querySelector("select[data-food]"), null, "there is no second box for the food");
+  change(app, name, "rolled oats");
+  const option = first.querySelector(".suggestions li");
+  assert.equal(option.textContent, "Oats");
+  click(option);
+  assert.equal(name.value, "Oats");
+  assert.match(first.querySelector(".food-status").textContent, /Food: Oats/);
   submit(app);
-  assert.deepEqual(stored(app, LINKS), [{ id: "recipe-r1-0", kind: "recipe", recipeId: "r1", index: 0, foodId: "oats" }]);
-  assert.deepEqual(stored(app, "shopping-list-recipes")[0].ingredients[0], recipe.ingredients[0], "the recipe itself is unchanged");
+  const [link] = stored(app, LINKS).filter(({ index }) => index === 0);
+  assert.deepEqual(link, { id: "recipe-r1-0", kind: "recipe", recipeId: "r1", index: 0, foodId: "oats" });
+  assert.equal(stored(app, "shopping-list-recipes")[0].ingredients[0].name, "Oats");
 });
 
 test("a linked recipe shows nutrition worked out from its ingredients, and says what was not counted", async () => {
@@ -82,7 +84,7 @@ test("a food can be made from an ingredient, with how much one unit weighs, and 
 
   const [food] = stored(app, FOODS);
   assert.deepEqual([food.name, food.nutrients, food.conversions], ["Egg", { calories: 140 }, { whole: 50 }]);
-  assert.equal(row.querySelector("[data-food]").value, food.id);
+  assert.match(row.querySelector(".food-status").textContent, /Food: Egg/);
   submit(app);
   assert.equal(stored(app, LINKS)[0].foodId, food.id);
   assert.match(app.document.querySelector("#recipe-view").textContent, /Calories: 70 kcal/);
@@ -119,14 +121,17 @@ test("a removed ingredient takes its link with it and later ones keep theirs", a
   assert.deepEqual(stored(app, LINKS).map((link) => link.id), ["recipe-r1-0"]);
 });
 
-test("typing a name changes the suggestion, and a food of any name can still be picked", async () => {
+test("typing changes the suggestions, and says when a name will be a new food", async () => {
   const app = await loadApp({ page: "recipes", storage: withFoods() });
   click(findButton(app.document, "+ Add recipe"));
   const row = app.document.querySelector(".recipe-ingredient");
-  assert.equal(row.querySelector(".suggest-food").hidden, true);
-  change(app, row.querySelector('[data-part="name"]'), "porridge oats");
-  assert.equal(row.querySelector(".suggest-food").textContent, "Use Oats");
-  change(app, row.querySelector('[data-part="name"]'), "flour");
-  assert.equal(row.querySelector(".suggest-food").hidden, true);
-  assert.deepEqual([...row.querySelectorAll("[data-food] option")].map((option) => option.textContent), ["No food", "Oats"]);
+  const name = row.querySelector('[data-part="name"]');
+  assert.equal(row.querySelector(".food-status").textContent, "");
+  change(app, name, "porridge oats");
+  assert.equal(row.querySelector(".suggestions li").textContent, "Oats");
+  assert.match(row.querySelector(".food-status").textContent, /New food/);
+  change(app, name, "flour");
+  assert.equal(row.querySelector(".suggestions").hidden, true);
+  change(app, name, "OATS");
+  assert.match(row.querySelector(".food-status").textContent, /Food: Oats/);
 });

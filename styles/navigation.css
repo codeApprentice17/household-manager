@@ -131,3 +131,35 @@
   line-height: 1.1rem;
   text-align: center;
 }
+
+/* Above the toolbar, clear of what it covers */
+.toast {
+  position: fixed;
+  z-index: 3;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(3.5rem + 0.75rem + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #222;
+  color: white;
+  overflow-wrap: anywhere;
+}
+
+.toast button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid white;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: white;
+  font: inherit;
+  font-weight: bold;
+}

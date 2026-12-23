@@ -16,8 +16,26 @@ export function migratePantryFoods() {
   const known = new Set(foods.map((food) => food.id));
   const newFoods = [];
   const newLinks = [];
+  const filled = new Map();
   for (const item of pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY))) {
-    if (!hasDetails(item) || linked.has(pantryLinkId(item.id))) {
+    if (!hasDetails(item)) {
+      continue;
+    }
+    if (linked.has(pantryLinkId(item.id))) {
+      // Nutrition typed with a serving of no known weight used to stay on the item alone. A food that has since been
+      // given numbers of its own is left as it is.
+      const link = links.find((other) => other.id === pantryLinkId(item.id));
+      const food = foods.find((other) => other.id === link.foodId);
+      if (food && !food.nutrients && !food.portion && !filled.has(food.id)) {
+        try {
+          const { portion } = foodFromItem(item, food.id);
+          if (portion) {
+            filled.set(food.id, { ...food, portion });
+          }
+        } catch {
+          // An item with no usable name has nothing to add
+        }
+      }
       continue;
     }
     let food;
@@ -33,8 +51,8 @@ export function migratePantryFoods() {
     }
     newLinks.push({ id: pantryLinkId(item.id), kind: "pantry", itemId: item.id, foodId: food.id });
   }
-  if (newFoods.length) {
-    saveList(FOODS_KEY, [...foods, ...newFoods]);
+  if (newFoods.length || filled.size) {
+    saveList(FOODS_KEY, [...foods.map((food) => filled.get(food.id) ?? food), ...newFoods]);
   }
   if (newLinks.length) {
     saveList(FOODLINKS_KEY, [...links, ...newLinks]);

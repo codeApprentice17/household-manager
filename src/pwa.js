@@ -6,5 +6,5 @@ if ("serviceWorker" in navigator) {
 }
 
 // On a phone's browser, how to add the app to the home screen
-const install = installCard("Shopping List");
+const install = installCard("Household Manager");
 if (install) document.body.prepend(install);

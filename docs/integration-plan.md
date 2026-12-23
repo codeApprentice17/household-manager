@@ -20,7 +20,7 @@
 | Every food reaches the foods list; automatic actions say so; recipe nutrition while writing; name-first ingredients | Released | #40 to #43 |
 | 6 move macro-tracker users | **Dropped.** Its only real user did not need their data kept, so macro-tracker was retired instead, see below | |
 | 7 cleanup and docs | Built | |
-| 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
+| 8 rename to "Household Manager" | Display name built. The repository rename and old project cleanup are the owner's | |
 
 ### Released
 
@@ -44,7 +44,7 @@ The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts
 
 1. **Old pantry nutrition fields stay for now.** Phase 7 meant to remove them once everything read foods, but not everything does: a pantry item's typed nutrition is still shown, is what the nutrition fallback uses, and older copies read it. Removing them would need its own migration and gains little.
 2. **3c, sharing with food snapshots** is built. A link gains an optional `foods` list, which older copies ignore. Whoever keeps the recipe gets those foods, unless they already have one with that barcode or name: what they have is never changed. A link only carries foods that have nutrition, and drops them if they would make it too long to open. The shared page shows the nutrition they add up to.
-3. **Phase 8** as written below, which is driven by the owner and comes last.
+3. **Phase 8.** The app's display name is changed. The hosting address deliberately stays `household-manager-1c090.web.app`: a new address is a new origin, which would strand installed copies and what they hold on the device, for no gain now that the project already carries the name. See the Phase 8 section for what was decided and what remains with the owner.
 
 ### Things that are easy to get wrong
 
@@ -306,23 +306,19 @@ Not built. Macro-tracker's only real user did not need their data kept, so there
 1. Update `README.md`, `DEVELOPMENT.md` and `CLAUDE.md` for the registry (how to add an extension, where its lists, rules and service worker entries go). Done, and a test now checks that every feature's pages and every list's rule entry exist.
 2. Remove dead code. Done. The old pantry nutrition fields stay, see "What to do next".
 
-### Phase 8: rename to "Household Manager" (S, after the extensions land)
+### Phase 8: rename to "Household Manager" (S)
 
-The Firebase project is already `household-manager-1c090`, so the app's name would finally match it. A rename touches several places, and one of them is yours alone, so it is done last, as its own change, with the exact name picked then:
+**Built:** the name in the manifest (`Household Manager`, `Household` under the icon), the `apple-mobile-web-app-title` on every page, the install card and the docs. The manifest's `id` is unchanged, so installed copies stay the same app. They may keep showing the old name until reinstalled.
 
-0. **Free the name and the address first.**
-   - The name `household-manager` is taken on GitHub by the old repository (a separate Vite/TypeScript app). Archive it, then rename it (for example `household-manager-v1`) before renaming this repo. An archived repo still holds its name.
-   - The old app's Firebase project is `expense-tracker-7d9dd`, with hosting site `householdmanager`. It is **not** this app's project: this app uses `household-manager-1c090`, whose name looks similar. Only the first may be deleted. Deleting `household-manager-1c090` would erase this app's accounts and data.
-   - The new address is a new hosting **site** inside `household-manager-1c090` (Firebase console, Hosting, "Add another site"), not a new project. `household-manager.web.app` looks unclaimed (it answers "Site Not Found"), and creating the site is the real test. `householdmanager` is only free after the old site or project is gone.
-   - `firebase.json` needs `"site": "<new id>"`, and `ci.yml` deploys (including the test link) must use it.
-   - The new address is a different origin: installed copies and bookmarks at `household-manager-1c090.web.app` keep their own saved data and service worker and are not moved automatically. The old default site cannot be deleted, so keep it serving, or redirect it, until everyone has signed in at the new address. Unsynced changes on an old copy stay there.
-   - Add the new address to the Firebase API key's allowed referrers (Google Cloud) and check it is listed under Authentication, Settings, Authorized domains, before switching.
-1. GitHub repository name (GitHub redirects the old address, but update the local remote and any links).
-2. App name in `index.html` titles, the manifest (`name`, `short_name`) and the `apple-mobile-web-app-title` meta tags on every page.
-3. `CACHE` name in `sw.js` (`shopping-list-v..`). Changing it makes the old cache get dropped once, which is safe.
-4. localStorage keys all start with `shopping-list-`. **Do not rename these.** `DEVELOPMENT.md` says renaming one loses saved data, and the name is invisible to users.
-5. Docs: `README.md`, `SETUP.md`, `DEVELOPMENT.md`, `CLAUDE.md`.
-6. If the hosting address changes, the Firebase API key's allowed web addresses (Google Cloud) must list the new one first, or sign-in fails. That setting is yours to change. Installed home-screen copies keep the old name until reinstalled.
+**Deliberately unchanged:** localStorage keys and the service worker cache name, which all start with `shopping-list`. Renaming a key would lose saved data, and nobody sees them.
+
+**Not doing:** a new hosting site. The address already reads `household-manager-1c090.web.app`, and a new one would be a different origin, with installed copies and bookmarks left behind holding their own data.
+
+**The owner's, in this order:**
+
+1. Free the name on GitHub. It is taken by the old repository, a separate Vite/TypeScript app. Rename that first (for example `household-manager-v1`) and then archive it, since an archived repository is read-only.
+2. Rename this repository to `household-manager`. GitHub redirects the old address, and the branch ruleset, the `FIREBASE_SERVICE_ACCOUNT` secret and the `FIREBASE_PROJECT` variable should carry over, which the next pull request will prove.
+3. Delete the old app's Firebase project if it is no longer wanted. That is **`expense-tracker-7d9dd`**, hosting site `householdmanager`. **Never delete `household-manager-1c090`: it is this app's live project, and deleting it would erase its accounts and data.**
 
 ## How each phase is worked (from `CLAUDE.md` and `DEVELOPMENT.md`)
 

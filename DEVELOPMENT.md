@@ -114,6 +114,9 @@ If a branch holds many small step commits, such as a refactor, squash it when me
 
 ## Things that catch people out
 
+- The app is called Household Manager, but its storage keys, service worker cache and Firebase-side names still start
+  with `shopping-list`. They are invisible to people, and renaming a storage key loses saved data, so they stay.
+
 - The test link and `localhost` use the **live** accounts and database.
 - Database rules deploy only from `main`. Until then, household members cannot use a new list on the
   test link.

@@ -1,7 +1,7 @@
 {
-  "name": "Shopping List",
-  "short_name": "Shopping",
-  "description": "Shopping list, purchase history and spending charts.",
+  "name": "Household Manager",
+  "short_name": "Household",
+  "description": "Shopping, pantry, recipes, meal plans, nutrition and budgets for a household.",
   "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",

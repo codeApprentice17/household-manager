@@ -1,4 +1,4 @@
-# Shopping List
+# Household Manager
 
 A household app that runs in the browser and can be installed on a phone. Each person chooses which features they use, and what they turn off is only hidden:
 

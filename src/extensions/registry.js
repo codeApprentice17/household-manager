@@ -38,6 +38,13 @@ export const EXTENSIONS = [
     suggests: []
   },
   {
+    id: "nutrition",
+    title: "Nutrition",
+    about: "Log what you eat and see it against your daily targets. Only you see it, even in a household.",
+    requires: [],
+    suggests: []
+  },
+  {
     id: "budget",
     title: "Budget",
     about: "Purchase history, recurring charges and income, cash flow, spending and budgets.",
@@ -58,7 +65,9 @@ const PAGE_OWNER = {
   "recurring.html": "budget",
   "spending.html": "budget",
   "recipes.html": "recipes",
-  "mealplan.html": "mealplan"
+  "mealplan.html": "mealplan",
+  "nutrition.html": "nutrition",
+  "nutrition-targets.html": "nutrition"
 };
 
 export const extensionOfPage = (page) => PAGE_OWNER[page] ?? null;
@@ -129,6 +138,11 @@ export function layout(enabled) {
       pages.push(["mealplan.html", "Meal plan"]);
     }
     groups.push({ tab: "recipes.html", label: "Recipe sections", pages });
+  }
+
+  if (enabled.has("nutrition")) {
+    tabs.push(["nutrition.html", "Nutrition"]);
+    groups.push({ tab: "nutrition.html", label: "Nutrition sections", pages: [["nutrition.html", "Today"], ["nutrition-targets.html", "Targets"]] });
   }
 
   if (enabled.has("budget")) {

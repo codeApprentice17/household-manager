@@ -12,6 +12,8 @@ const PAGES = {
   pantry: { html: "pantry.html", script: "pages/pantry-page.js" },
   recipes: { html: "recipes.html", script: "pages/recipes-page.js" },
   mealplan: { html: "mealplan.html", script: "pages/mealplan-page.js" },
+  nutrition: { html: "nutrition.html", script: "pages/nutrition-page.js" },
+  "nutrition-targets": { html: "nutrition-targets.html", script: "pages/nutrition-targets-page.js" },
   account: { html: "account.html", script: "pages/account-page.js" },
   shared: { html: "shared.html", script: "pages/shared-page.js" },
   history: { html: "history.html", script: "pages/history-page.js" },
@@ -23,7 +25,7 @@ export const SETTINGS_KEY = "shopping-list-settings";
 
 // What a person who has turned every extension on has saved. Pages load this way unless a test says otherwise.
 export const ALL_EXTENSIONS = {
-  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["list", "pantry", "recipes", "mealplan", "budget"] }])
+  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["list", "pantry", "recipes", "mealplan", "nutrition", "budget"] }])
 };
 
 let loadCount = 0;

@@ -6,6 +6,7 @@ import { STARTING_SET } from "./enabled.js";
 export const GOALS = [
   { id: "shopping", label: "Plan shopping and keep track of what is at home", features: ["list", "pantry"] },
   { id: "cooking", label: "Cook from recipes and plan meals", features: ["recipes", "mealplan", "list", "pantry"] },
+  { id: "nutrition", label: "Track what I eat", features: ["nutrition"] },
   { id: "money", label: "Track spending and income", features: ["budget", "list"] }
 ];
 

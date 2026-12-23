@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Nutrition targets</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
+    <script type="module" src="src/pages/nutrition-targets-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <nav class="section-nav" aria-label="Nutrition sections" data-current="nutrition-targets.html"></nav>
+      <h1>Daily targets</h1>
+      <p>These start at general food label values for a 2,000 kcal day (US FDA). Your needs may differ, so change any of them. A blank box goes back to the recommended amount.</p>
+      <form id="target-form" class="money-form" novalidate>
+        <button type="submit">Save targets</button>
+        <button id="target-recommended" type="button">Use recommended targets</button>
+        <p id="target-message" role="status"></p>
+      </form>
+    </main>
+    <nav class="tab-bar" aria-label="Main" data-current="nutrition.html"></nav>
+  </body>
+</html>

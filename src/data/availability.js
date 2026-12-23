@@ -5,6 +5,7 @@ import { quantityValue, formatIngredient, shoppingName, parseIngredient } from "
 import { ingredientFoodIds } from "./recipe-foods.js";
 import { foodForItem } from "./food-store.js";
 import { toBasis } from "./units.js";
+import { basisAmount } from "./foods.js";
 import { itemsToBuy } from "./shopping-list.js";
 
 // Smaller than this much of an ingredient is rounding, not a shortfall
@@ -32,10 +33,11 @@ export function onHand(food, pantry, foods, links) {
   return { amount };
 }
 
-// A food that is only a name, as one made from a recipe's ingredient is at first, has nothing to measure with. Its
+// A food that is only a name, as one made from a recipe's ingredient is at first, or holds only what a portion of no
+// known weight has in it, has nothing to measure with. Its
 // ingredient goes on being judged by name, and "2 eggs" does not turn into "cannot tell" just for having a food.
 const onlyAName = (food, pantry, foods, links) =>
-  !food.package && !food.nutrients && !food.portion && !food.conversions && !pantry.some((item) => foodForItem(item.id, foods, links)?.id === food.id);
+  !food.package && !food.nutrients && !food.conversions && !pantry.some((item) => foodForItem(item.id, foods, links)?.id === food.id);
 
 // entries: [{ recipe, times }]. Returns
 //   foods:    one per food the recipes need, with `need`, `onHand`, `missing`, `packages`, a verdict
@@ -65,7 +67,7 @@ export function availability(entries, { links, foods, pantry }) {
         return;
       }
       const unit = ingredient.unit || "whole";
-      const basis = toBasis(amount, unit, food.basis.unit, food.conversions);
+      const basis = basisAmount(food, amount, unit);
       if (basis === null) {
         cantTell.push({ ...row, reason: `no way to convert ${unit} to ${food.basis.unit}` });
         return;

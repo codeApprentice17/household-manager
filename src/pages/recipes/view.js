@@ -202,6 +202,7 @@ export function createRecipeView({ redraw, back, onEdit }) {
       parts.push(textElement("p", `Estimated from ${found.counted} of ${found.total} ingredients, so the real amounts are higher.`, "hint"));
     }
     parts.push(list(found.perServing));
+    parts.push(...found.assumed.map((note) => textElement("p", note, "hint")));
     if (!found.complete) {
       const missing = textElement("ul", "", "recipe-uncounted");
       missing.append(...found.skipped.map((each) => textElement("li", `${each.name}: not counted, ${each.reason}`)));

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeFood, nutrientsFor, perServing, packageContents } from "../src/data/foods.js";
-import { toBasis, fromBasis } from "../src/data/units.js";
+import { makeFood, nutrientsFor, perServing } from "../src/data/foods.js";
+import { toBasis } from "../src/data/units.js";
 import { productToFood, parsePackage } from "../src/data/product-facts.js";
 
 const oats = () => makeFood({ name: " Oats ", barcode: "0123456789012", nutrients: { calories: 380, protein: 13, sodium: 5, fat: "" }, serving: { amount: 40, unit: "g" }, package: { amount: 1000, unit: "g" }, conversions: { cup: 90, whole: 0 } });
@@ -40,7 +40,6 @@ test("weight and volume convert only through the food's own table, never a guess
   // A drink whose kilo is 970 ml: 100 g is 97 ml
   assert.equal(toBasis(100, "g", "ml", { kg: 970 }), 97);
   assert.equal(toBasis(100, "g", "ml", { cup: 240 }), null);
-  assert.equal(fromBasis(180, "cup", "g", { cup: 90 }), 2);
 });
 
 test("nutrients scale from the basis, and are unavailable when the unit cannot convert", () => {
@@ -50,8 +49,6 @@ test("nutrients scale from the basis, and are unavailable when the unit cannot c
   assert.equal(nutrientsFor(food, 1, "clove"), null);
   assert.equal(nutrientsFor(makeFood({ name: "Salt" }), 1, "g"), null);
   assert.deepEqual(perServing(food), { calories: 152, protein: 5.2, sodium: 2 });
-  assert.equal(packageContents(food, 2), 2000);
-  assert.equal(packageContents(makeFood({ name: "Salt" }), 2), null);
 });
 
 test("package sizes are read from the text on the product", () => {

@@ -36,9 +36,3 @@ export function toBasis(amount, unit, basisUnit, conversions = {}) {
   }
   return null;
 }
-
-// How many of `unit` make up `basisAmount` of the food, the other way round
-export function fromBasis(basisAmount, unit, basisUnit, conversions = {}) {
-  const one = toBasis(1, unit, basisUnit, conversions);
-  return one ? basisAmount / one : null;
-}

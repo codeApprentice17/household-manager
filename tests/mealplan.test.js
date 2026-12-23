@@ -1,7 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, findButton, click } from "./helpers.js";
-import { weekDays, createMeal, shoppingNeeds } from "../src/data/mealplan.js";
+import { needsFromAvailability } from "../src/data/availability.js";
+import { checkPantry } from "../src/data/recipes.js";
+import { weekDays, createMeal, plannedAvailability } from "../src/data/mealplan.js";
+
+// What the meal plan page adds up
+const shoppingNeeds = (meals, days, recipes, pantryNames, list, context) =>
+  needsFromAvailability(plannedAvailability(meals, days, recipes, context), (name) => checkPantry([{ name }], pantryNames)[0].found, list);
 import { localDay } from "../src/data/shopping-list.js";
 
 const MEALS = "shopping-list-mealplan";

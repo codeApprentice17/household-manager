@@ -19,7 +19,7 @@
 | 5c Foods screen, 5d logging from recipes, pantry and meal plan | Released | #38, #39 |
 | Every food reaches the foods list; automatic actions say so; recipe nutrition while writing; name-first ingredients | Released | #40 to #43 |
 | 6 move macro-tracker users | **Dropped.** Its only real user did not need their data kept, so macro-tracker was retired instead, see below | |
-| 7 cleanup and docs | Not started | |
+| 7 cleanup and docs | Built | |
 | 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
 
 ### Released
@@ -30,7 +30,7 @@ A later release is still a pull request from `develop` into `main`, made only wh
 
 ### Macro-tracker is retired
 
-The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts and data, and archived its repository, which stays readable. Nothing in this app depends on either. Its Open Food Facts text search was never shipped, and a patch of it is kept outside the repository by the owner, should it be wanted for Nutrition.
+The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts and data, and archived its repository, which stays readable. Nothing in this app depends on either. Its Open Food Facts text search was never shipped. Later features made it unnecessary, and the owner chose not to keep it.
 
 ### What is built
 
@@ -42,7 +42,7 @@ The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts
 
 ### What to do next
 
-1. **Phase 7, cleanup and docs.** Note that removing the old pantry nutrition fields needs care: older copies of the app may still read them, and a pantry item's typed nutrition is still what it falls back on.
+1. **Old pantry nutrition fields stay for now.** Phase 7 meant to remove them once everything read foods, but not everything does: a pantry item's typed nutrition is still shown, is what the nutrition fallback uses, and older copies read it. Removing them would need its own migration and gains little.
 2. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created. Until then, keeping a shared recipe makes name-only foods.
 3. **Phase 8** as written below, which is driven by the owner and comes last.
 
@@ -303,8 +303,8 @@ Not built. Macro-tracker's only real user did not need their data kept, so there
 
 ### Phase 7: cleanup (S)
 
-1. Update `README.md`, `DEVELOPMENT.md` and `CLAUDE.md` for the registry (how to add an extension, where its lists, rules and service worker entries go).
-2. Remove dead code and the old pantry nutrition fields only once everything reads from foods.
+1. Update `README.md`, `DEVELOPMENT.md` and `CLAUDE.md` for the registry (how to add an extension, where its lists, rules and service worker entries go). Done, and a test now checks that every feature's pages and every list's rule entry exist.
+2. Remove dead code. Done. The old pantry nutrition fields stay, see "What to do next".
 
 ### Phase 8: rename to "Household Manager" (S, after the extensions land)
 

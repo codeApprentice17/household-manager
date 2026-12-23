@@ -39,7 +39,8 @@ export function foodFromItem(item, id = item.barcode || pantryLinkId(item.id)) {
 
 const sameBarcode = (a, b) => a.replace(/^0+/, "") === b.replace(/^0+/, "");
 
-export const findFoodByBarcode = (foods, code) => foods.find((food) => food.barcode && sameBarcode(food.barcode, code));
+export const findFoodByBarcode = (foods, code) =>
+  foods.find((food) => [food.barcode, ...(food.otherBarcodes ?? [])].some((own) => own && sameBarcode(own, code)));
 
 // The food a pantry item is linked to, or undefined
 export function foodForItem(itemId, foods = loadList(FOODS_KEY), links = loadList(FOODLINKS_KEY)) {
@@ -82,7 +83,7 @@ export function saveItemFood(item) {
     next.nutrients = current.nutrients;
     next.basis = current.basis;
   }
-  for (const field of ["conversions", "source", "portion"]) {
+  for (const field of ["conversions", "source", "portion", "aliases", "otherBarcodes"]) {
     if (current[field]) {
       next[field] = current[field];
     }

@@ -42,8 +42,8 @@ test("Recipes and Meal plan switch between each other under the Recipes tab", as
   }
 });
 
-test("Today and Targets switch between each other under the Nutrition tab", async () => {
-  const files = ["nutrition.html", "nutrition-targets.html"];
+test("Today, Foods and Targets switch between each other under the Nutrition tab", async () => {
+  const files = ["nutrition.html", "nutrition-foods.html", "nutrition-targets.html"];
   for (const file of files) {
     const { document } = await loadApp({ page: file.replace(".html", "") });
     const sections = [...document.querySelectorAll("main .section-nav a")];

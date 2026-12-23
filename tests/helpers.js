@@ -13,6 +13,7 @@ const PAGES = {
   recipes: { html: "recipes.html", script: "pages/recipes-page.js" },
   mealplan: { html: "mealplan.html", script: "pages/mealplan-page.js" },
   nutrition: { html: "nutrition.html", script: "pages/nutrition-page.js" },
+  "nutrition-foods": { html: "nutrition-foods.html", script: "pages/nutrition-foods-page.js" },
   "nutrition-targets": { html: "nutrition-targets.html", script: "pages/nutrition-targets-page.js" },
   account: { html: "account.html", script: "pages/account-page.js" },
   shared: { html: "shared.html", script: "pages/shared-page.js" },

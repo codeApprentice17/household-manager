@@ -70,6 +70,13 @@ export function makeFood(input) {
       food.portion.label = text(input.portion.label);
     }
   }
+  // What a food was called and coded before it was renamed or merged, so that those still find it
+  for (const field of ["aliases", "otherBarcodes"]) {
+    const earlier = [...new Set((input[field] ?? []).map(text).filter(Boolean))];
+    if (earlier.length) {
+      food[field] = earlier;
+    }
+  }
   const conversions = Object.fromEntries(Object.entries(input.conversions ?? {}).filter(([, value]) => positive(Number(value))).map(([unit, value]) => [unit, Number(value)]));
   if (Object.keys(conversions).length) {
     food.conversions = conversions;

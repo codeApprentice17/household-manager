@@ -43,7 +43,8 @@
   gap: 0.75rem;
 }
 
-#food-add {
+#food-add,
+#edit-save {
   min-height: 2.75rem;
   background: var(--accent);
   border: 1px solid var(--accent);
@@ -66,6 +67,7 @@
 
 #food-chosen button,
 #target-form button,
+#edit-form button,
 .nutrition-suggestions button,
 .nutrition-rows button {
   min-height: 2.75rem;
@@ -109,4 +111,26 @@
 .nutrition-rows small {
   display: block;
   color: var(--muted);
+}
+
+.nutrition-search {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+
+.nutrition-search input {
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+#edit-merge {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--divider);
+}
+
+#edit-merge h3 {
+  margin: 0;
 }

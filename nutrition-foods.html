@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Foods</title>
+    <meta name="theme-color" content="#f6f6f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Shopping">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="src/pwa.js"></script>
+    <script type="module" src="src/ui/nav.js"></script>
+    <script type="module" src="src/cloud/cloud-boot.js"></script>
+    <script type="module" src="src/pages/nutrition-foods-page.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <nav class="section-nav" aria-label="Nutrition sections" data-current="nutrition-foods.html"></nav>
+      <h1>Foods</h1>
+      <p>Shared with your household. Changes apply from now on: days already logged stay as they were.</p>
+      <p id="foods-notice" role="status"></p>
+      <div id="foods-list">
+        <label class="nutrition-search">Find a food <input id="foods-search" type="search" autocomplete="off"></label>
+        <ul id="foods-rows" class="nutrition-rows"></ul>
+      </div>
+      <form id="edit-form" class="money-form" novalidate hidden>
+        <h2>Edit food</h2>
+        <p id="edit-barcode"></p>
+        <p id="edit-source" class="hint" hidden>From Open Food Facts, filled in by volunteers. Check it against the label.</p>
+        <label>Food <input id="edit-name" autocomplete="off"></label>
+        <div id="edit-values" class="nutrition-values">
+          <label>Serving size, optional <input id="edit-serving" autocomplete="off" placeholder="Such as 40 g or 1 sandwich"></label>
+        </div>
+        <button id="edit-save" type="submit">Save food</button>
+        <button id="edit-cancel" type="button">Cancel</button>
+        <p id="edit-message" role="status"></p>
+        <div id="edit-merge" class="nutrition-values">
+          <h3>Same as another food?</h3>
+          <label>Keep this one instead <select id="edit-merge-into"></select></label>
+          <button id="edit-merge-button" type="button">Merge into it</button>
+        </div>
+      </form>
+    </main>
+    <nav class="tab-bar" aria-label="Main" data-current="nutrition.html"></nav>
+  </body>
+</html>

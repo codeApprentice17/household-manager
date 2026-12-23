@@ -134,3 +134,35 @@
 #edit-merge h3 {
   margin: 0;
 }
+
+.log-serving {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.log-serving label {
+  display: flex;
+  flex-direction: column;
+}
+
+.log-serving input {
+  width: 6rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+.log-serving button {
+  min-height: 2.75rem;
+}
+
+.meal-total {
+  margin: 0.4rem 0 0;
+}
+
+.meal-logged {
+  color: var(--muted);
+  font-size: 0.9em;
+}

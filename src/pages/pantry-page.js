@@ -7,6 +7,9 @@ import { itemsToBuy, latestPurchases, CATEGORIES } from "../data/shopping-list.j
 import { attachAutocomplete } from "../ui/autocomplete.js";
 import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
+import { logServingParts } from "../ui/log-serving.js";
+import { itemServing } from "../data/nutrition.js";
+import { currentExtensions } from "../extensions/current.js";
 import { readNutrition } from "../data/recipes.js";
 import { saveItemFood, foodForItem, findFoodByBarcode } from "../data/food-store.js";
 import { perServing } from "../data/foods.js";
@@ -244,6 +247,15 @@ function show(id) {
   document.querySelector("main").scrollIntoView?.();
 }
 
+// Logging what was eaten does not take it out of the pantry, which counts what is bought and used up
+function logParts(item) {
+  if (!currentExtensions().has("nutrition")) {
+    return [];
+  }
+  const food = foodForItem(item.id);
+  return logServingParts(itemServing(item, food), { name: item.name, ...(food && { foodId: food.id }), ...(item.barcode && { code: item.barcode }) });
+}
+
 function detailParts(item) {
   const text = (tag, value, className = "") => Object.assign(document.createElement(tag), { textContent: value, className });
   const back = createButton("‹ Back to pantry", "Back to pantry", () => show(null));
@@ -267,6 +279,7 @@ function detailParts(item) {
     item.barcode || item.nutrition
       ? factsPanel(item.name, item)
       : text("p", "Nothing yet. Edit this item to type in its nutrition, or scan its barcode.", "hint"),
+    ...logParts(item),
     edit
   ];
 }

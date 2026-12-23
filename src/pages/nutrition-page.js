@@ -4,7 +4,7 @@ import { FOODS_KEY, FOODLOG_KEY, TARGETS_KEY } from "../data/keys.js";
 import { findFoodByBarcode } from "../data/food-store.js";
 import { makeFood } from "../data/foods.js";
 import {
-  TRACKED, TARGETS_ID, amountsLine, entriesOn, fill, foodFromLog, foodNamed, foodProblem, logEntry, matchingFoods, missingAmounts, nutritionSearchUrl,
+  TRACKED, TARGETS_ID, amountsLine, coverageNote, entriesOn, fill, foodFromLog, foodNamed, foodProblem, logEntry, matchingFoods, missingAmounts, nutritionSearchUrl,
   progress, readAmounts, readNumber, relabelled, sameFacts, servingFacts, servingName, servingsProblem, targetsFrom, totals, withUnseen
 } from "../data/nutrition.js";
 import { localDay } from "../data/shopping-list.js";
@@ -165,7 +165,8 @@ function draw() {
   rows.replaceChildren(...(eaten.length > 0
     ? eaten.map((entry) => element("li", {},
       element("span", {}, element("strong", { textContent: entry.name }),
-        element("small", { textContent: `${entry.servings} × ${servingName(entry.serving)}: ${amountsLine(entry)}` })),
+        element("small", { textContent: `${entry.servings} × ${servingName(entry.serving)}: ${amountsLine(entry)}` }),
+        ...(entry.coverage ? [element("small", { textContent: coverageNote(entry.coverage) })] : [])),
       createButton("Delete", `Delete ${entry.name}`, () => {
         if (confirm(`Delete ${entry.name}?`)) {
           saveList(FOODLOG_KEY, loadList(FOODLOG_KEY).filter((other) => other.id !== entry.id));

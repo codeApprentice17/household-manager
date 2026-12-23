@@ -77,6 +77,10 @@ The owner asked for a recipe's item name and food to be one box with suggestions
 - **Every automatic add shows a toast with Undo** for six seconds, staying while the pointer or keyboard is on it. Undo removes the food and its links. The recipe, pantry item or log entry stays. A pantry item keeps a `declined` link so that the sync does not make the food again. A recipe's ingredients become foods again if that recipe is saved again.
 - **Availability:** a food that is only a name has nothing to measure with, and an ingredient with no amount has nothing to compare, so both keep being judged by name.
 
+### Automatic actions say so (agreed 23 December 2026)
+
+The rule is in `DEVELOPMENT.md`. As built, **with Undo:** foods added automatically, a shared food changed by logging or a pantry edit, and a ticked-off item, where one Undo covers everything ticked while the message shows. **Without Undo:** recurring charges and income, since the plan has moved on past them; this device's data going up at first sign-in; pantry nutrition filled into older foods; and being removed from a household.
+
 ### How work reaches GitHub (agreed 23 December 2026)
 
 The environment these sessions run in cannot reach GitHub, and the owner does not want that changed. So:

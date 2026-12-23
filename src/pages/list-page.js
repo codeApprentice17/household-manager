@@ -8,7 +8,9 @@ import { findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { makeFood } from "../data/foods.js";
 import { findFoodByBarcode } from "../data/food-store.js";
 import { FOODS_KEY } from "../data/keys.js";
+import { currentExtensions } from "../extensions/current.js";
 import { announceAddedFoods } from "../ui/added-foods.js";
+import { showToast } from "../ui/toast.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
 
 const form = document.querySelector("#item-form");
@@ -40,6 +42,47 @@ function moveCompletedToHistory() {
   // Save history first so a failed write cannot lose purchased items
   saveList(HISTORY_KEY, history);
   saveItems();
+}
+
+// What was ticked off while the last message has been showing, so that one Undo takes back all of it
+let justBought = [];
+
+// Where a bought item went, which depends on what it is and which features are on
+function whereItWent(item) {
+  const on = currentExtensions();
+  const places = [];
+  if (on.has("pantry") && (item.category ?? CATEGORIES[0]) === CATEGORIES[0]) {
+    places.push("your pantry");
+  }
+  if (on.has("budget")) {
+    places.push("your purchases");
+  }
+  return places.join(" and ");
+}
+
+// A ticked item leaves the list at once, so it says where it went, and a slip of the finger can be taken back
+function sayBought(item) {
+  justBought.push(item);
+  const places = whereItWent(item);
+  const text = justBought.length === 1
+    ? `Bought ${item.name}.${places ? ` Moved to ${places}.` : ""}`
+    : `Bought ${justBought.length} items.`;
+  const bought = justBought;
+  showToast(text, {
+    key: "bought",
+    action: "Undo",
+    onAction: () => {
+      const ids = new Set(bought.map(({ id }) => id));
+      history = loadList(HISTORY_KEY).filter((entry) => !ids.has(entry.id));
+      saveList(HISTORY_KEY, history);
+      items = [...items, ...bought.map(({ completed, ...details }) => ({ ...details, completed: false }))];
+      saveItems();
+      render();
+    },
+    onClose: () => {
+      justBought = [];
+    }
+  });
 }
 
 function closeItemEditor(id) {
@@ -93,6 +136,7 @@ function createItemRow(item) {
     items = toggleItem(items, item.id);
     moveCompletedToHistory();
     render();
+    sayBought(item);
   });
 
   const content = document.createElement("span");

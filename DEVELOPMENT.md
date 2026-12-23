@@ -30,6 +30,10 @@ covers Firebase and deployment.
   Money is added up in cents.
 - Match the surrounding style. Comments say why, in plain words.
 - Messages to the user say what happened and what to do. Nothing relies on color alone.
+- Anything the app does by itself that a person would not assume says so in a toast (`ui/toast.js`). This means things
+  that happen without being asked for, or that go further than what was asked, not the result of a button that says
+  what it does. Offer Undo only where it can really be reversed: if the next sync would redo it, or it would take
+  data back out of an account, say so and leave Undo off.
 - Think about a phone first. Most use is on one.
 
 ### Checklists

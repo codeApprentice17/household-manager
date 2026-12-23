@@ -7,7 +7,7 @@ import { itemsToBuy, latestPurchases, CATEGORIES } from "../data/shopping-list.j
 import { attachAutocomplete } from "../ui/autocomplete.js";
 import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
-import { announceAddedFoods } from "../ui/added-foods.js";
+import { announceAddedFoods, announceUpdatedFood } from "../ui/added-foods.js";
 import { logServingParts } from "../ui/log-serving.js";
 import { itemServing } from "../data/nutrition.js";
 import { currentExtensions } from "../extensions/current.js";
@@ -365,9 +365,11 @@ form.addEventListener("submit", (event) => {
   const saveFood = (items, name) => {
     const saved = items.find((other) => other.name === name);
     if (saved) {
-      const added = saveItemFood({ ...saved, package: packageSize });
-      if (added) {
-        announceAddedFoods([added], saved.id);
+      const result = saveItemFood({ ...saved, package: packageSize });
+      if (result?.added) {
+        announceAddedFoods([result.added], [saved.id]);
+      } else if (result?.after) {
+        announceUpdatedFood(result.before, result.after);
       }
     }
   };

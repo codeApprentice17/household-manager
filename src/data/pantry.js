@@ -65,8 +65,6 @@ export function pantryItems(history, records) {
       name,
       addedBy: record?.addedBy ?? "",
       brand: record?.brand ?? purchases[0]?.brand ?? "",
-      nutrition: record?.nutrition ?? null,
-      servingSize: record?.servingSize ?? "",
       barcode: record?.barcode ?? purchases.find((entry) => entry.barcode)?.barcode ?? "",
       quantity,
       lastBought: purchases[0]?.purchasedAt,
@@ -115,11 +113,10 @@ export function removeItems(records, items) {
 }
 
 // Adding something already there adds to its count. Returns the new records and the name it went under.
-export function addItem(history, records, { name, brand, quantity, expires = "", addedBy = "", barcode = "", nutrition = null, servingSize = "" }) {
+export function addItem(history, records, { name, brand, quantity, expires = "", addedBy = "", barcode = "" }) {
   const idFor = idFinder(records);
   const id = idFor(name);
-  const details = { ...(brand.trim() ? { brand: brand.trim() } : {}), ...(barcode ? { barcode } : {}),
-    ...(nutrition ? { nutrition } : {}), ...(servingSize.trim() ? { servingSize: servingSize.trim() } : {}) };
+  const details = { ...(brand.trim() ? { brand: brand.trim() } : {}), ...(barcode ? { barcode } : {}) };
   const existing = pantryItems(history, records).find((item) => item.id === id);
   if (existing) {
     // With two lots in the house, the one that goes off first is the one to watch
@@ -138,7 +135,7 @@ export function addItem(history, records, { name, brand, quantity, expires = "",
   };
 }
 
-export function editItem(history, records, item, { name, brand, quantity, expires = item.expires, barcode = "", nutrition = item.nutrition, servingSize = item.servingSize }) {
+export function editItem(history, records, item, { name, brand, quantity, expires = item.expires, barcode = "" }) {
   const newName = name.trim();
   const taken = pantryItems(history, records).some((other) => other.id !== item.id && pantryId(other.name) === pantryId(newName));
   if (taken) {
@@ -157,8 +154,10 @@ export function editItem(history, records, item, { name, brand, quantity, expire
     changes.barcode = barcode;
   }
   // Emptied boxes take the amounts away
-  changes.nutrition = nutrition;
-  changes.servingSize = servingSize.trim();
+  // Nutrition lives in the food now. A record still holding the old fields gives them up, since the form that was
+  // just saved showed what the food says and wrote it back there.
+  changes.nutrition = null;
+  changes.servingSize = "";
   return withRecord(records, item.id, changes);
 }
 

@@ -9,11 +9,10 @@ import { createScannerControls, findByBarcode, identifyProduct, wireScanner } fr
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
 import { announceAddedFoods, announceUpdatedFood } from "../ui/added-foods.js";
 import { logServingParts } from "../ui/log-serving.js";
-import { itemServing } from "../data/nutrition.js";
+import { servingFacts } from "../data/nutrition.js";
 import { currentExtensions } from "../extensions/current.js";
 import { readNutrition } from "../data/recipes.js";
 import { saveItemFood, foodForItem, findFoodByBarcode } from "../data/food-store.js";
-import { perServing } from "../data/foods.js";
 
 const lists = {
   stocked: document.querySelector("#pantry-list"),
@@ -49,18 +48,17 @@ const servingField = document.querySelector("#pantry-serving");
 const packageField = document.querySelector("#pantry-package");
 const packageUnit = document.querySelector("#pantry-package-unit");
 
-// Puts a food's serving, nutrition and package size in the form. A food holds nutrition per 100 g or ml; the form
-// asks per serving, so a food with no serving size is shown per 100.
+// Puts a food's serving, nutrition and package size in the form, which asks what one serving holds. A food with no
+// serving size is shown per 100.
 function fillFood(food) {
-  const serving = food.serving ?? { amount: 100, unit: food.basis.unit };
-  const nutrition = food.serving ? perServing(food) : food.nutrients;
-  servingField.value = food.serving?.label ?? `${serving.amount} ${serving.unit}`;
+  const facts = food ? servingFacts(food) : null;
+  servingField.value = facts?.label ?? "";
   for (const [key, input] of Object.entries(nutritionFields)) {
-    input.value = nutrition?.[key] ?? "";
+    input.value = facts?.per[key] ?? "";
   }
-  nutritionSection.open = Boolean(nutrition);
-  packageField.value = food.package?.amount ?? "";
-  packageUnit.value = food.package?.unit ?? "g";
+  nutritionSection.open = Boolean(facts);
+  packageField.value = food?.package?.amount ?? "";
+  packageUnit.value = food?.package?.unit ?? "g";
 }
 
 const scannerControls = createScannerControls();
@@ -143,14 +141,7 @@ function openForm(item) {
   fields.brand.value = item?.brand ?? "";
   fields.quantity.value = item?.quantity ?? 1;
   fields.expires.value = item?.expires ?? "";
-  servingField.value = item?.servingSize ?? "";
-  const food = item && foodForItem(item.id);
-  packageField.value = food?.package?.amount ?? "";
-  packageUnit.value = food?.package?.unit ?? "g";
-  for (const [key, input] of Object.entries(nutritionFields)) {
-    input.value = item?.nutrition?.[key] ?? "";
-  }
-  nutritionSection.open = Boolean(item?.nutrition);
+  fillFood(item ? foodForItem(item.id) : null);
   submitButton.textContent = item ? "Save" : "Add";
   message.textContent = "";
   status.textContent = "";
@@ -254,10 +245,12 @@ function logParts(item) {
     return [];
   }
   const food = foodForItem(item.id);
-  return logServingParts(itemServing(item, food), { name: item.name, ...(food && { foodId: food.id }), ...(item.barcode && { code: item.barcode }) });
+  return logServingParts(food ? servingFacts(food) : null, { name: item.name, ...(food && { foodId: food.id }), ...(item.barcode && { code: item.barcode }) });
 }
 
 function detailParts(item) {
+  const food = foodForItem(item.id);
+  const serving = food ? servingFacts(food) : null;
   const text = (tag, value, className = "") => Object.assign(document.createElement(tag), { textContent: value, className });
   const back = createButton("‹ Back to pantry", "Back to pantry", () => show(null));
   const facts = [
@@ -277,8 +270,8 @@ function detailParts(item) {
     ...facts.map((fact) => text("p", fact)),
     ...(item.expires ? [expiryNote(item)] : []),
     text("h3", "Nutrition and labels"),
-    item.barcode || item.nutrition
-      ? factsPanel(item.name, item)
+    item.barcode || serving
+      ? factsPanel(item.name, { barcode: item.barcode, nutrition: serving?.per, servingSize: serving?.label })
       : text("p", "Nothing yet. Edit this item to type in its nutrition, or scan its barcode.", "hint"),
     ...logParts(item),
     edit
@@ -353,8 +346,10 @@ form.addEventListener("submit", (event) => {
     nutritionFields[error.field.slice("nutrition-".length)].focus();
     return;
   }
-  values.servingSize = servingField.value;
-  // The package is saved with the food, not the pantry record
+  // What the form says about the food goes to the food, and the pantry's record keeps only what is about the item
+  const typedNutrition = values.nutrition;
+  const typedServing = servingField.value.trim();
+  delete values.nutrition;
   const packageAmount = Number(packageField.value);
   if (packageField.value !== "" && !(packageAmount > 0)) {
     message.textContent = "Package size must be a number above zero, or empty.";
@@ -362,10 +357,11 @@ form.addEventListener("submit", (event) => {
     return;
   }
   const packageSize = packageField.value === "" ? undefined : { amount: packageAmount, unit: packageUnit.value };
-  const saveFood = (items, name) => {
+  // Adding to something already there with the boxes left empty says nothing about its food, and must not clear it
+  const saveFood = (items, name, details) => {
     const saved = items.find((other) => other.name === name);
     if (saved) {
-      const result = saveItemFood({ ...saved, package: packageSize });
+      const result = saveItemFood({ ...saved, ...details });
       if (result?.added) {
         announceAddedFoods([result.added], [saved.id]);
       } else if (result?.after) {
@@ -382,7 +378,10 @@ form.addEventListener("submit", (event) => {
     // So that what was just added is not filtered out of sight
     search.value = "";
     save(added.records);
-    saveFood(currentItems(), added.name);
+    saveFood(currentItems(), added.name, {
+      ...(typedNutrition || typedServing ? { nutrition: typedNutrition, servingSize: typedServing } : {}),
+      ...(packageSize ? { package: packageSize } : {})
+    });
     status.textContent = added.existed ? `Added to ${added.name}, already in the pantry.` : `Added ${added.name}.`;
     return;
   }
@@ -402,7 +401,7 @@ form.addEventListener("submit", (event) => {
   }
   closeForm();
   save(changed);
-  saveFood(currentItems(), values.name.trim());
+  saveFood(currentItems(), values.name.trim(), { nutrition: typedNutrition, servingSize: typedServing, package: packageSize });
 });
 
 removeAllButton.addEventListener("click", () => {

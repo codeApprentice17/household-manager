@@ -61,10 +61,11 @@ export function nutritionInputs(container) {
 function ownParts({ nutrition, servingSize }) {
   const list = textElement("ul", "");
   list.append(...nutritionLines(nutrition).map(([label, amount]) => textElement("li", `${label}: ${amount}`)));
-  return [textElement("p", servingSize ? `Entered by you, per serving (${servingSize})` : "Entered by you, per serving", "facts-heading"), list];
+  return [textElement("p", servingSize ? `In your foods, per serving (${servingSize})` : "In your foods, per serving", "facts-heading"), list];
 }
 
-// What is known about an item: what the user typed in, then what the database says about its barcode
+// What is known about an item: what its food holds, as `nutrition` and `servingSize`, then what the database says
+// about its barcode
 export function factsPanel(name, { barcode, nutrition, servingSize }) {
   const panel = textElement("div", "", "product-facts");
   panel.setAttribute("role", "status");

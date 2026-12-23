@@ -513,6 +513,42 @@ test("choosing a household starts the reading again", async () => {
   sync.setSynced(false);
 });
 
+test("a pantry record gives up its nutrition only after the server has the food, and nothing is lost on the way", async () => {
+  const pantry = [{ id: "item-oats", name: "Oats", quantity: 2, servingSize: "40 g", nutrition: { calories: 152 } }];
+  const { backend, server, watchers, sync, list } = await setUp({ "shopping-list-pantry": pantry });
+  localStorage.setItem("shopping-list-owner", "user-1");
+  // The server refuses at first, as it would with no connection
+  const write = backend.write;
+  backend.write = async () => {
+    throw new Error("offline");
+  };
+  backend.setUser(verified);
+  await tick();
+  const names = Object.keys(watchers);
+  const deliver = (overrides = {}) => names.forEach((name) => watchers[name](overrides[name] ?? []));
+  deliver({ pantry });
+  await tick();
+  assert.equal(list("shopping-list-foods")[0].nutrients.calories, 380);
+  deliver({ pantry, foods: list("shopping-list-foods"), foodlinks: list("shopping-list-foodlinks") });
+  await tick();
+  assert.deepEqual(list("shopping-list-pantry")[0].nutrition, { calories: 152 }, "the food has not reached the server, so the record keeps its copy");
+
+  // The connection comes back and the food goes up
+  backend.write = write;
+  window.dispatchEvent(new window.Event("online"));
+  await tick();
+  assert.ok(server.has("user-1/foods/pantry-item-oats"));
+  deliver({ pantry, foods: list("shopping-list-foods"), foodlinks: list("shopping-list-foodlinks") });
+  await tick();
+  const [record] = list("shopping-list-pantry");
+  assert.equal(record.nutrition, undefined);
+  assert.equal(record.servingSize, undefined);
+  assert.equal(record.quantity, 2);
+  assert.equal(server.get("user-1/pantry/item-oats").nutrition, undefined, "and the server's copy follows");
+  assert.equal(server.get("user-1/foods/pantry-item-oats").nutrients.calories, 380);
+  sync.setSynced(false);
+});
+
 test("pantry details become foods once, after everything has been read", async () => {
   const pantry = [{ id: "item-oats", name: "Oats", servingSize: "40 g", nutrition: { calories: "152" } }];
   const { backend, watchers, sync, list } = await setUp({ "shopping-list-pantry": pantry });

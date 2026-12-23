@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { loadApp, findButton, click } from "./helpers.js";
 import { makeFood } from "../src/data/foods.js";
 import { plannedNutrition } from "../src/data/mealplan.js";
-import { itemServing } from "../src/data/nutrition.js";
 import { recipeServing } from "../src/data/recipe-foods.js";
 import { localDay } from "../src/data/shopping-list.js";
 
@@ -96,18 +95,12 @@ test("with Nutrition off, computed nutrition and logging hide but what was typed
   assert.doesNotMatch(shown, /Worked out from the ingredients/);
 });
 
-test("a pantry item's serving comes from its food, or else from what was typed on it", () => {
-  const food = makeFood({ id: "f", name: "Bar", nutrients: { calories: 400 }, serving: { amount: 50, unit: "g" } });
-  assert.deepEqual(itemServing({ id: "i", nutrition: { calories: 1 } }, food), { label: "50 g", per: { calories: 200 } });
-  assert.deepEqual(itemServing({ id: "i", servingSize: "1 bar", nutrition: { calories: "180", fat: "", protein: 4 } }), { label: "1 bar", per: { calories: 180, protein: 4 } });
-  assert.equal(itemServing({ id: "i" }), null);
-  assert.equal(itemServing({ id: "i", nutrition: {} }, makeFood({ id: "n", name: "Salt" })), null);
-});
-
-const bar = { id: "item-bar", name: "bar", quantity: 3, servingSize: "1 bar", nutrition: { calories: 180 } };
+const bar = { id: "item-bar", name: "bar", quantity: 3 };
+const barFood = makeFood({ id: "pantry-item-bar", name: "bar", portion: { label: "1 bar", nutrients: { calories: 180 } } });
+const barLink = { id: "pantry-item-bar", kind: "pantry", itemId: "item-bar", foodId: barFood.id };
 
 async function openPantryItem(lists) {
-  const app = await loadApp({ page: "pantry", storage: seed({ [PANTRY]: [bar], ...lists }) });
+  const app = await loadApp({ page: "pantry", storage: seed({ [PANTRY]: [bar], [FOODS]: [barFood], [LINKS]: [barLink], ...lists }) });
   click(app.document.querySelector(".pantry-open, #pantry-list li button, li[data-id] button"));
   return app;
 }

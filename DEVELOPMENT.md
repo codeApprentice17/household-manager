@@ -44,7 +44,8 @@ covers Firebase and deployment.
   how much it covers. `units.js` and `foods.js` return `null` rather than an estimate.
 - A log entry holds its own copy of the numbers, so that changing a food never rewrites a day already logged.
 - New food information entered anywhere reaches `foods`, with a toast and Undo when it was not asked for directly.
-  Pantry records keep what was typed, because older copies read it and it is still the fallback for a pantry item.
+- `foods` is the only place nutrition is read from. Pantry records do not hold it. A recipe's own typed nutrition
+  stays on the recipe, since it describes the dish and not a food.
 
 ### Checklists
 

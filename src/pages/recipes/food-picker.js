@@ -2,7 +2,7 @@
 // details (including how much one cup, whole or clove of it weighs, which recipes need to add it up).
 import { FOODS_KEY } from "../../data/keys.js";
 import { loadList, saveList } from "../../data/storage.js";
-import { makeFood, naturalUnit, unitNeeds, NUTRIENT_KEYS } from "../../data/foods.js";
+import { defaultServing, makeFood, unitNeeds, NUTRIENT_KEYS } from "../../data/foods.js";
 import { foodNamed } from "../../data/nutrition.js";
 import { shoppingName } from "../../data/recipes.js";
 import { isVolume, toBasis } from "../../data/units.js";
@@ -25,10 +25,10 @@ function matches(foods, typed) {
 
 let fieldCount = 0;
 
-// An ingredient's name box, which is also how its food is chosen. Picking a suggestion links that food. A name typed
-// out in full uses the food of that name, and any other name becomes a new food when the recipe is saved.
-// The unit follows the food unless a different one is chosen, and a unit that needs a value the food does not have says
-// which one, with the box to give it in.
+// An ingredient starts as its name box alone. What goes in it has to be chosen from the list, whose last option is always
+// to use what was typed, so that every ingredient is known to be a particular food or a new one. Choosing brings up the
+// quantity and unit, filled in with one serving. The unit follows the food unless a different one is chosen, and a unit
+// that needs a value the food does not have says which one, with the box to give it in.
 // `input` is the name box, `quantity` and `measure` the ingredient's other two controls, pantryNames() adds what is in the
 // house to the suggestions, and onChange() hears when the food changes other than by typing.
 export function createFoodPicker({ input, quantity, measure, pantryNames, onChange = () => {} }) {
@@ -54,22 +54,41 @@ export function createFoodPicker({ input, quantity, measure, pantryNames, onChan
     linkedName = input.value;
   };
 
+  // The name as it was chosen from the list. Changing it means choosing again.
+  let chosenName = null;
+  const isChosen = () => input.value.trim() !== "" && input.value === chosenName;
+
   // The food the name means as it stands: the linked one, or else the one called that
   function current() {
+    if (!isChosen()) {
+      return undefined;
+    }
     const all = foods();
-    return all.find((food) => food.id === linked) ?? (input.value.trim() ? foodNamed(all, shoppingName(input.value)) : undefined);
+    return all.find((food) => food.id === linked) ?? foodNamed(all, shoppingName(input.value));
   }
 
-  // The unit put in by the food, so that it can follow a different food, until someone chooses another
+  // What the food put in, so that it can follow a different food, until someone types or chooses something else
   let followed = "";
+  let filledQuantity = "";
 
+  function fillServing(food) {
+    const serving = food ? defaultServing(food) : null;
+    if (quantity.value === "" || quantity.value === filledQuantity) {
+      quantity.value = serving ? String(serving.quantity) : "";
+      filledQuantity = quantity.value;
+    }
+    if (measure.value === "" || measure.value === followed) {
+      measure.value = serving?.unit ?? "";
+      followed = measure.value;
+    }
+  }
+
+  // An amount typed later gets the food's unit. A unit with no amount would read as "g salt".
   function followFood(food) {
-    const free = measure.value === "" || measure.value === followed;
-    if (!free) {
+    if (measure.value !== "" && measure.value !== followed) {
       return;
     }
-    // A unit with no amount would read as "g salt"
-    const next = food && quantity.value.trim() ? naturalUnit(food) : "";
+    const next = food && quantity.value.trim() ? defaultServing(food)?.unit ?? "" : "";
     measure.value = next;
     followed = next;
   }
@@ -82,7 +101,7 @@ export function createFoodPicker({ input, quantity, measure, pantryNames, onChan
       unitNote.replaceChildren();
       return;
     }
-    const own = naturalUnit(food);
+    const own = defaultServing(food).unit;
     const useOwn = createButton(`Use ${own} instead`, `Use ${own} for ${food.name} instead`, () => {
       measure.value = own;
       followed = own;
@@ -126,31 +145,52 @@ export function createFoodPicker({ input, quantity, measure, pantryNames, onChan
   }
 
   function update() {
+    const chosen = isChosen();
+    quantity.hidden = !chosen;
+    measure.hidden = !chosen;
     const food = current();
-    followFood(food);
+    if (chosen) {
+      followFood(food);
+    }
     showUnitNote(food);
     const named = input.value.trim();
-    status.textContent = food ? `Food: ${label(food)}` : named ? "New food: added to your foods when you save." : "";
-    details.hidden = !food && !named;
+    status.textContent = !named ? "" : !chosen ? "Choose from the list to continue." : food ? `Food: ${label(food)}` : "New food: added to your foods when you save.";
+    details.hidden = !chosen;
     const hasNutrition = food && (food.nutrients || food.portion);
     details.textContent = hasNutrition ? "Edit food" : "Add nutrition";
     details.setAttribute("aria-label", hasNutrition ? `Edit the food ${label(food)}` : `Add nutrition for ${food ? label(food) : named || "this ingredient"}`);
   }
 
+  // Room is kept for the last option, so that it is never pushed off the list
+  const MOST_MATCHES = 5;
+
   attachAutocomplete(input, options, {
+    reopen: () => !isChosen(),
     suggest: (typed) => {
-      const found = matches(foods(), typed);
+      const all = foods();
+      const found = matches(all, typed);
       const known = new Set(found.map((food) => food.name.trim().toLowerCase()));
       const inHouse = pantryNames()
         .filter((name) => name.toLowerCase().includes(typed) && name.toLowerCase() !== typed && !known.has(name.toLowerCase()))
         .sort((a, b) => b.toLowerCase().startsWith(typed) - a.toLowerCase().startsWith(typed));
-      return [...found.map((food) => [label(food), { food }]), ...inHouse.map((name) => [name, { name }])];
+      const picks = [...found.map((food) => [label(food), { food }]), ...inHouse.map((name) => [name, { name }])].slice(0, MOST_MATCHES);
+      const words = input.value.trim();
+      const same = foodNamed(all, shoppingName(words));
+      // The food of this name is already offered. With notes such as ", minced" it can be used and the notes kept.
+      if (same?.name.toLowerCase() === words.toLowerCase()) {
+        return picks;
+      }
+      return [...picks, same ? [`Use "${words}" (${same.name})`, { name: words, foodId: same.id }] : [`Create "${words}"`, { name: words }]];
     },
-    choose: ({ food, name }) => {
+    choose: ({ food, name, foodId }) => {
       input.value = food?.name ?? name;
-      linkTo(food?.id);
+      linkTo(food?.id ?? foodId);
+      chosenName = input.value;
+      fillServing(current());
       update();
       onChange();
+      quantity.focus();
+      quantity.select?.();
     }
   });
 
@@ -158,7 +198,21 @@ export function createFoodPicker({ input, quantity, measure, pantryNames, onChan
     if (linked && input.value !== linkedName) {
       linked = "";
     }
+    // With no name there is no ingredient, and nothing hidden may stay behind to be saved
+    if (!input.value.trim()) {
+      quantity.value = "";
+      measure.value = "";
+      followed = "";
+      filledQuantity = "";
+    }
     update();
+  });
+
+  // Enter in the box picks the highlighted option. With none it would save the recipe around an ingredient not yet chosen.
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !isChosen()) {
+      event.preventDefault();
+    }
   });
 
   // The editor. `food` is the one being changed, or undefined for a new one.
@@ -235,12 +289,17 @@ export function createFoodPicker({ input, quantity, measure, pantryNames, onChan
   return {
     nameField: element("div", { className: "suggest-name" }, input, options),
     element: wrapper,
+    isChosen,
+    // Offers the list again, for an ingredient saving is waiting on
+    ask: () => input.focus(),
     // The linked food's id, or "" for one to find or make from the name when the recipe is saved
     getFoodId: () => linked,
     // The food the name means right now, for working out what the recipe comes to before it is saved
     currentFoodId: () => current()?.id ?? "",
+    // For an ingredient that came with its name and amount, from a saved recipe or a pasted list
     setFoodId: (id) => {
       linkTo(id);
+      chosenName = input.value;
       update();
     }
   };

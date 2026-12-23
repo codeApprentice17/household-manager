@@ -32,7 +32,10 @@ async function addRecipe(app, names) {
     if (index > 0) {
       click($(app, "#add-ingredient"));
     }
-    type(app, app.document.querySelectorAll('.recipe-ingredient [data-part="name"]')[index], name);
+    const row = app.document.querySelectorAll(".recipe-ingredient")[index];
+    type(app, row.querySelector('[data-part="name"]'), name);
+    const options = [...row.querySelectorAll(".suggestions li")];
+    click(options.find((option) => option.textContent.toLowerCase() === name.toLowerCase()) ?? options.at(-1));
   });
   event(app, $(app, "#recipe-form"), "submit");
 }
@@ -112,6 +115,7 @@ test("changing the name after picking lets go of the food, and an untouched link
   click(findButton(app.document, "Edit Porridge"));
   const [, second] = app.document.querySelectorAll(".recipe-ingredient");
   type(app, second.querySelector('[data-part="name"]'), "Barley");
+  click(second.querySelector(".suggestions li:last-child"));
   event(app, $(app, "#recipe-form"), "submit");
   const barley = list(app, FOODS).find(({ name }) => name === "Barley");
   assert.deepEqual(list(app, LINKS).map(({ foodId }) => foodId), ["oats", barley.id]);

@@ -129,9 +129,10 @@ test("typing changes the suggestions, and says when a name will be a new food", 
   assert.equal(row.querySelector(".food-status").textContent, "");
   change(app, name, "porridge oats");
   assert.equal(row.querySelector(".suggestions li").textContent, "Oats");
-  assert.match(row.querySelector(".food-status").textContent, /New food/);
+  assert.match(row.querySelector(".food-status").textContent, /Choose from the list/);
   change(app, name, "flour");
-  assert.equal(row.querySelector(".suggestions").hidden, true);
+  assert.deepEqual([...row.querySelectorAll(".suggestions li")].map(({ textContent }) => textContent), ['Create "flour"']);
   change(app, name, "OATS");
+  click(row.querySelector(".suggestions li"));
   assert.match(row.querySelector(".food-status").textContent, /Food: Oats/);
 });

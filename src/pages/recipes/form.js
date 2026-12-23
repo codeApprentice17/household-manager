@@ -38,7 +38,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
   function showComputed() {
     const rows = [...ingredientRows.children]
       .map((row) => ({ row, ...Object.fromEntries([...row.querySelectorAll("[data-part]")].map((control) => [control.dataset.part, control.value])) }))
-      .filter(({ name }) => name.trim());
+      .filter(({ name, row }) => name.trim() && row.picker.isChosen());
     if (!currentExtensions().has("nutrition") || rows.length === 0) {
       computed.hidden = true;
       return;
@@ -91,7 +91,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     const picker = createFoodPicker({ input: item, quantity: amount, measure, pantryNames, onChange: showComputed });
     picker.setFoodId(foodId);
     row.picker = picker;
-    row.append(amount, measure, picker.nameField, picker.element, remove);
+    row.append(picker.nameField, amount, measure, picker.element, remove);
     ingredientRows.append(row);
     numberRows();
     return row;
@@ -162,7 +162,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
 
   document.querySelector("#cancel-recipe").addEventListener("click", close);
 
-  document.querySelector("#add-ingredient").addEventListener("click", () => addRow().querySelector("input").focus());
+  document.querySelector("#add-ingredient").addEventListener("click", () => addRow().querySelector('[data-part="name"]').focus());
   document.querySelector("#recipe-paste-add").addEventListener("click", () => {
     const lines = toLines(pasteText.value);
     if (lines.length === 0) {
@@ -206,6 +206,13 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       message.textContent = "Choose Add these to include your pasted list, or clear it.";
       paste.open = true;
       pasteText.focus();
+      return;
+    }
+
+    const waiting = [...ingredientRows.children].findIndex((row) => row.querySelector('[data-part="name"]').value.trim() && !row.picker.isChosen());
+    if (waiting >= 0) {
+      message.textContent = `Ingredient ${waiting + 1}: choose from the list under its name.`;
+      ingredientRows.children[waiting].picker.ask();
       return;
     }
 

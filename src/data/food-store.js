@@ -110,11 +110,23 @@ export function saveItemFood(item) {
 
 // The food for each ingredient, given as { foodId, name }: the one chosen, or else the one of that name, or else a new
 // one. Notes such as ", minced" are not part of a food's name. `added` holds the new ones, and two rows with one name share.
+// A row from a shared recipe may bring its `food`, which is used only if this account has no such food: the numbers
+// someone already has are theirs, and a link never changes them.
 export function foodsForIngredients(rows, foods) {
   const added = [];
-  const ids = rows.map(({ foodId, name }) => {
+  const ids = rows.map(({ foodId, name, food: brought }) => {
     if (foodId && foods.some((food) => food.id === foodId)) {
       return foodId;
+    }
+    if (brought) {
+      const known = [...foods, ...added];
+      const same = (brought.barcode && findFoodByBarcode(known, brought.barcode)) || foodNamed(known, brought.name);
+      if (same) {
+        return same.id;
+      }
+      const food = makeFood({ ...brought, source: "Shared" });
+      added.push(food);
+      return food.id;
     }
     const clean = shoppingName(name ?? "");
     if (!clean) {

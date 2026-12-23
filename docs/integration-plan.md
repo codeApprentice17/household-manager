@@ -81,6 +81,10 @@ The owner asked for a recipe's item name and food to be one box with suggestions
 
 The rule is in `DEVELOPMENT.md`. As built, **with Undo:** foods added automatically, a shared food changed by logging or a pantry edit, and a ticked-off item, where one Undo covers everything ticked while the message shows. **Without Undo:** recurring charges and income, since the plan has moved on past them; this device's data going up at first sign-in; pantry nutrition filled into older foods; and being removed from a household.
 
+### Recipe nutrition while writing (agreed 23 December 2026)
+
+The recipe form shows what its ingredients come to as they are typed, when Nutrition is on. Counted in "whole", one is the food's portion or its serving unless someone has said what one whole weighs, and the recipe says so each time ("Egg: 1 whole counted as 50 g"), so this is stated, not silently guessed. An ingredient's unit follows its food by default: g or ml, or whole for a portion with no weight. A different unit can be chosen, and when that needs a value the food does not have, the row names the value, gives a box for it, and offers the food's own unit instead. A weight is never assumed. This changes "to recipes such a food has no nutrition" in the Phase 5 decisions: a portion can now be counted, though not measured in grams.
+
 ### How work reaches GitHub (agreed 23 December 2026)
 
 The environment these sessions run in cannot reach GitHub, and the owner does not want that changed. So:

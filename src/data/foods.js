@@ -84,18 +84,58 @@ export function makeFood(input) {
   return food;
 }
 
+// How much of the food an amount is, in its basis unit, or null when that cannot be worked out. Counted in "whole", one
+// is the food's serving if it knows the weight of that and has not been told what one whole weighs.
+export function basisAmount(food, amount, unit) {
+  const direct = toBasis(amount, unit, food.basis.unit, food.conversions);
+  if (direct !== null || unit !== "whole" || !food.serving) {
+    return direct;
+  }
+  const one = toBasis(food.serving.amount, food.serving.unit, food.basis.unit, food.conversions);
+  return one === null ? null : amount * one;
+}
+
+// What one "whole" of this food is taken to be, when nobody has said and it comes from its serving, for saying so.
+// Null when it is not a guess of that kind.
+export function wholeMeans(food) {
+  if (food.conversions?.whole) {
+    return null;
+  }
+  if (food.portion) {
+    return food.portion.label ?? "one serving";
+  }
+  return food.serving ? food.serving.label ?? `${food.serving.amount} ${food.serving.unit}` : null;
+}
+
+// The unit a recipe uses for this food unless told otherwise: what it is measured in, or counted for a portion with no weight
+export const naturalUnit = (food) => (food.portion && !food.nutrients ? "whole" : food.basis.unit);
+
+// What has to be added by hand for a recipe to use this unit with this food, or null when nothing does. A food with no
+// nutrition at all is not asked about here, since there is nothing yet to measure.
+//   { kind: "weight", unit, basis } how much one of the unit is, or { kind: "nutrition", label } numbers by weight
+export function unitNeeds(food, unit) {
+  if (!unit || (!food.nutrients && !food.portion)) {
+    return null;
+  }
+  if (!food.nutrients) {
+    return unit === "whole" ? null : { kind: "nutrition", label: food.portion.label ?? "one serving" };
+  }
+  return basisAmount(food, 1, unit) === null ? { kind: "weight", unit, basis: food.basis.unit } : null;
+}
+
 // The food's nutrients for an amount in any unit it can convert, or null when that cannot be worked out.
 // A nutrient the food does not list stays out of the answer rather than counting as zero.
 export function nutrientsFor(food, amount, unit) {
+  const scaled = (nutrients, scale) => Object.fromEntries(Object.entries(nutrients).map(([key, value]) => [key, Math.round(value * scale * 10) / 10]));
+  // A portion has no weight, but it can be counted
+  if (unit === "whole" && food.portion && !food.conversions?.whole && Number.isFinite(amount) && amount >= 0) {
+    return scaled(food.portion.nutrients, amount);
+  }
   if (!food.nutrients) {
     return null;
   }
-  const basis = toBasis(amount, unit, food.basis.unit, food.conversions);
-  if (basis === null) {
-    return null;
-  }
-  const scale = basis / food.basis.amount;
-  return Object.fromEntries(Object.entries(food.nutrients).map(([key, value]) => [key, Math.round(value * scale * 10) / 10]));
+  const basis = basisAmount(food, amount, unit);
+  return basis === null ? null : scaled(food.nutrients, basis / food.basis.amount);
 }
 
 // The nutrients of one serving, or null if the food has no serving size or no nutrients

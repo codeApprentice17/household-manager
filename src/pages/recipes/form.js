@@ -1,9 +1,10 @@
 // Adding and editing a recipe
-import { RECIPES_KEY, FOODLINKS_KEY } from "../../data/keys.js";
+import { RECIPES_KEY, FOODS_KEY, FOODLINKS_KEY } from "../../data/keys.js";
+import { currentExtensions } from "../../extensions/current.js";
 import { linkRecipeFoods } from "../../data/food-store.js";
-import { ingredientFoodIds } from "../../data/recipe-foods.js";
+import { ingredientFoodIds, ingredientLinkId, recipeNutrition } from "../../data/recipe-foods.js";
 import { createFoodPicker } from "./food-picker.js";
-import { UNITS, createRecipe, toLines, parseIngredient } from "../../data/recipes.js";
+import { UNITS, createRecipe, nutritionLines, toLines, parseIngredient } from "../../data/recipes.js";
 import { loadList, saveList, currentName } from "../../data/storage.js";
 import { announceAddedFoods } from "../../ui/added-foods.js";
 import { createButton, createInput, textElement } from "../../ui/dom.js";
@@ -28,7 +29,45 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
   const submitButton = form.querySelector("button[type='submit']");
   const message = document.querySelector("#recipe-message");
 
+  const computed = document.querySelector("#recipe-computed");
+
   let editingId = null;
+
+  // What the ingredients come to so far, as they are typed, so that nobody has to save to find out or to see what is
+  // missing. It belongs to Nutrition, and nothing here is saved: the recipe works it out again from its foods.
+  function showComputed() {
+    const rows = [...ingredientRows.children]
+      .map((row) => ({ row, ...Object.fromEntries([...row.querySelectorAll("[data-part]")].map((control) => [control.dataset.part, control.value])) }))
+      .filter(({ name }) => name.trim());
+    if (!currentExtensions().has("nutrition") || rows.length === 0) {
+      computed.hidden = true;
+      return;
+    }
+    const servings = Number(fields.servings.value);
+    const recipe = {
+      id: "draft",
+      ingredients: rows.map(({ quantity, unit, name }) => ({ quantity, unit, name })),
+      ...(Number.isInteger(servings) && servings > 0 && { servings })
+    };
+    const links = rows.map(({ row }, index) => ({ id: ingredientLinkId("draft", index), foodId: row.picker.currentFoodId() }));
+    const found = recipeNutrition(recipe, links, loadList(FOODS_KEY));
+    const parts = [textElement("h3", found.servings ? "Worked out per serving" : "Worked out for the whole recipe")];
+    if (found.perServing) {
+      const facts = textElement("ul", "", "recipe-facts");
+      facts.append(...nutritionLines(found.perServing).map(([name, amount]) => textElement("li", `${name}: ${amount}`)));
+      parts.push(textElement("p", found.complete ? "From all your ingredients." : `From ${found.counted} of ${found.total} ingredients, so the real amounts are higher.`, "hint"), facts);
+      parts.push(...found.assumed.map((note) => textElement("p", note, "hint")));
+    }
+    if (found.skipped.length > 0) {
+      const missing = textElement("ul", "", "recipe-uncounted");
+      // An ingredient with a new name has a food as soon as the recipe is saved, so what it lacks is its nutrition
+      missing.append(...found.skipped.map(({ name, reason }) => textElement("li", `${name}: ${reason === "no food chosen" ? "its food has no nutrition yet" : reason}`)));
+      parts.push(textElement("p", found.perServing ? "Not counted yet:" : "Nothing can be counted yet:", "facts-heading"), missing);
+      parts.push(textElement("p", "Use Add nutrition or Edit food under an ingredient to fill these in.", "hint"));
+    }
+    computed.replaceChildren(...parts);
+    computed.hidden = false;
+  }
 
   function addRow({ quantity = "", unit = "", name = "" } = {}, foodId = "") {
     const row = textElement("div", "", "recipe-ingredient");
@@ -47,8 +86,9 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     const remove = createButton("×", "Remove ingredient", () => {
       row.remove();
       numberRows();
+      showComputed();
     });
-    const picker = createFoodPicker({ input: item, getUnit: () => measure.value, pantryNames });
+    const picker = createFoodPicker({ input: item, quantity: amount, measure, pantryNames, onChange: showComputed });
     picker.setFoodId(foodId);
     row.picker = picker;
     row.append(amount, measure, picker.nameField, picker.element, remove);
@@ -109,6 +149,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     submitButton.textContent = recipe ? "Save" : "Add recipe";
     message.textContent = "";
     form.hidden = false;
+    showComputed();
     onToggle();
     fields.name.focus();
   }
@@ -139,7 +180,11 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     pasteText.value = "";
     paste.open = false;
     message.textContent = "";
+    showComputed();
   });
+
+  form.addEventListener("input", showComputed);
+  form.addEventListener("change", showComputed);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();

@@ -1,7 +1,7 @@
 // Which food each recipe ingredient is, and what that makes a recipe's nutrition. Links live in their own list
 // (foodlinks), so the recipe and its ingredients stay exactly as older copies of the app and shared links expect.
 import { quantityValue, formatIngredient } from "./recipes.js";
-import { nutrientsFor, NUTRIENT_KEYS } from "./foods.js";
+import { nutrientsFor, wholeMeans, NUTRIENT_KEYS } from "./foods.js";
 
 export const ingredientLinkId = (recipeId, index) => `recipe-${recipeId}-${index}`;
 
@@ -25,13 +25,15 @@ const round = (value) => Math.round(value * 10) / 10;
 
 // What a recipe's linked ingredients add up to. `counted` of `total` ingredients went into it, and every one
 // that did not is named with the reason, so a partial total is never passed off as the whole.
-// `perServing` is for the whole recipe when it lists no servings, and `servings` says which.
+// `perServing` is for the whole recipe when it lists no servings, and `servings` says which. `assumed` names where one
+// "whole" was taken from the food's serving.
 export function recipeNutrition(recipe, links, foods) {
   const ingredients = recipe.ingredients ?? [];
   const foodIds = ingredientFoodIds(recipe, links);
   const byId = new Map(foods.map((food) => [food.id, food]));
   const totals = {};
   const skipped = [];
+  const assumed = [];
   let counted = 0;
   ingredients.forEach((ingredient, index) => {
     const name = formatIngredient(ingredient);
@@ -40,7 +42,7 @@ export function recipeNutrition(recipe, links, foods) {
       skipped.push({ name, reason: foodIds[index] ? "its food is missing" : "no food chosen" });
       return;
     }
-    if (!food.nutrients) {
+    if (!food.nutrients && !food.portion) {
       skipped.push({ name, reason: "its food has no nutrition" });
       return;
     }
@@ -51,8 +53,13 @@ export function recipeNutrition(recipe, links, foods) {
     }
     const nutrients = nutrientsFor(food, amount, ingredient.unit || "whole");
     if (!nutrients) {
-      skipped.push({ name, reason: `no way to convert ${ingredient.unit || "whole"} to ${food.basis.unit}` });
+      const holds = food.nutrients ? "" : food.portion.label ?? "one serving";
+      skipped.push({ name, reason: holds ? `its food only says what ${holds} holds, so count it in whole` : `no way to convert ${ingredient.unit || "whole"} to ${food.basis.unit}` });
       return;
+    }
+    const means = (ingredient.unit || "whole") === "whole" ? wholeMeans(food) : null;
+    if (means) {
+      assumed.push(`${food.name}: 1 whole counted as ${means}`);
     }
     counted += 1;
     for (const [key, value] of Object.entries(nutrients)) {
@@ -67,7 +74,9 @@ export function recipeNutrition(recipe, links, foods) {
     counted,
     total: ingredients.length,
     complete: ingredients.length > 0 && counted === ingredients.length,
-    skipped
+    skipped,
+    // Said out loud, since nobody typed how much one whole is
+    assumed: [...new Set(assumed)]
   };
 }
 

@@ -126,13 +126,16 @@ test("a serving with no weight is kept as a portion, and nothing is guessed", ()
   }
 });
 
-test("recipes say a portion-only food has no nutrition instead of counting it wrongly", () => {
+test("recipes count a portion-only food by the whole, and will not weigh it", () => {
   const food = foodFromLog({ name: "Lunch", label: "1 sandwich", per: { calories: 450 } });
   const recipe = { id: "r", ingredients: [{ quantity: "100", unit: "g", name: "lunch" }] };
   const links = [{ id: "recipe-r-0", foodId: food.id }];
   const found = recipeNutrition(recipe, links, [food]);
   assert.equal(found.perServing, null);
-  assert.equal(found.skipped[0].reason, "its food has no nutrition");
+  assert.equal(found.skipped[0].reason, "its food only says what 1 sandwich holds, so count it in whole");
+  const counted = recipeNutrition({ id: "r", ingredients: [{ quantity: "2", unit: "whole", name: "lunch" }] }, links, [food]);
+  assert.equal(counted.perServing.calories, 900);
+  assert.deepEqual(counted.assumed, ["Lunch: 1 whole counted as 1 sandwich"]);
 });
 
 test("saving from the log keeps what the form never shows", () => {

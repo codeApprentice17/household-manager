@@ -52,7 +52,7 @@ One-time setup, so GitHub can publish to the project:
 
 In the app, open the **Account** tab and, under Household, invite someone by the email they sign in with.
 They open **Account** and choose **Join**. No invitation email is sent. Members read and change the
-inviter's shopping list, history, pantry, recipes, budgets, income, meal plan, recurring purchases and foods; their own stay as they were and return when they leave.
+inviter's shopping list, history, pantry, recipes, budgets, income, meal plan, recurring purchases and foods; their own stay as they were and return when they leave. What each person logs under Nutrition, their targets and their choice of features stay in their own space.
 
 ## On the iPhone
 

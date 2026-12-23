@@ -22,7 +22,8 @@ covers Firebase and deployment.
 - Work on a `feature/...` branch off an up-to-date `develop`. One feature to a branch.
 - Plain HTML, CSS and JavaScript modules. No build step, no framework, and no new dependency without asking.
 - Put code where its kind already lives: rules and calculations in `src/data/`, page behaviour in
-  `src/pages/`, shared controls in `src/ui/`, sign-in and sync in `src/cloud/`.
+  `src/pages/`, shared controls in `src/ui/`, sign-in and sync in `src/cloud/`, and what each feature is
+  in `src/extensions/`.
 - Reuse before writing: `ui/dom.js`, `ui/autocomplete.js`, `ui/barcode.js`, `data/format.js`,
   `data/storage.js`. Storage keys go in `data/keys.js`, and renaming one loses saved data.
 - Calculations take today's date and the lists as arguments, so they can be tested without a page.
@@ -36,24 +37,45 @@ covers Firebase and deployment.
   data back out of an account, say so and leave Undo off.
 - Think about a phone first. Most use is on one.
 
+### Foods
+
+- Nutrition is held per 100 g or ml, or as a `portion` for something with no known weight, such as "1 sandwich".
+- Never guess a conversion. What cannot be worked out is reported, with what would fix it, and a partial total says
+  how much it covers. `units.js` and `foods.js` return `null` rather than an estimate.
+- A log entry holds its own copy of the numbers, so that changing a food never rewrites a day already logged.
+- New food information entered anywhere reaches `foods`, with a toast and Undo when it was not asked for directly.
+  Pantry records keep what was typed, because older copies read it and it is still the fallback for a pantry item.
+
 ### Checklists
 
 A new page:
 - Copy the `<head>` of an existing page. Add the `<nav class="tab-bar">`, and if it shares a tab, the
   `<nav class="section-nav">`. `ui/nav.js` fills both.
+- Add it to `PAGE_OWNER` in `extensions/registry.js` and to `layout` there, or nobody can reach it.
 - Add it to `PAGES` in `tests/helpers.js` and `tests/pwa.test.js`, and to `tests/navigation.test.js`.
+
+A new feature:
+- An entry in `EXTENSIONS` in `extensions/registry.js`: `requires` must be on for it to work and is turned on
+  with it, and `suggests` is only offered. New features are off for existing accounts, which keep what they use.
+- Its pages, as above. The registry is the only way to add a page to the toolbar.
+- If people should be able to start with it, a choice in `GOALS` in `extensions/goals.js`.
+- Parts of other pages that belong to it check `currentExtensions()`, or carry `data-extension`. Turning a feature
+  off hides it and never deletes anything. What a person does is saved whether or not the feature showing it is
+  on, so that turning it on later shows everything already there.
 
 Any new file:
 - Add it to `FILES` in `sw.js` (a test fails otherwise). Bump `CACHE` when saved files change.
 - A new stylesheet in `styles/` is imported in `styles.css`, before `navigation.css` and `responsive.css`.
 
 A new synced list:
-- A key in `data/keys.js`, an entry in `LISTS` in `cloud/sync.js`, and the collection name in
-  `firestore.rules` so household members can use it.
+- A key in `data/keys.js`, and decide whose it is. Shared with a household: an entry in `LISTS` in `cloud/sync.js`
+  and the collection name in `firestore.rules`, which deploys only from `main`. One person's own, even in a
+  household: an entry in `PERSONAL_LISTS`, and it stays out of the rules' list. A test checks both.
 - Update what the app says households share (`cloud/household.js` and `SETUP.md`).
 - Entries need an `id`. Leave out empty fields.
 - Older copies of the app and the live app share the database. Give new kinds of record a new list
-  rather than adding them to one that older code would misread. Repeating income is kept apart from
+  rather than adding them to one that older code would misread. Links between records go in `foodlinks` for the
+  same reason: an older copy that edits a recipe or pantry item cannot lose what it never held. Repeating income is kept apart from
   recurring purchases for this reason: the old app would have charged a paycheck as an expense.
 
 ## 3. Check it
@@ -91,6 +113,9 @@ A new synced list:
 If a branch holds many small step commits, such as a refactor, squash it when merging into `develop`.
 
 ## Things that catch people out
+
+- The app is called Household Manager, but its storage keys, service worker cache and Firebase-side names still start
+  with `shopping-list`. They are invisible to people, and renaming a storage key loses saved data, so they stay.
 
 - The test link and `localhost` use the **live** accounts and database.
 - Database rules deploy only from `main`. Until then, household members cannot use a new list on the

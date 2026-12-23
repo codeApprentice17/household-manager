@@ -4,7 +4,7 @@ import { recipeNutrition, recipeServing, withIngredientLinks } from "../../data/
 import { availability, needsFromAvailability, itemsForNeeds } from "../../data/availability.js";
 import { pantryItems } from "../../data/pantry.js";
 import { webAddress, summary, formatIngredient, checkPantry, nutritionLines } from "../../data/recipes.js";
-import { encodeRecipe } from "../../data/share.js";
+import { shareCode } from "../../data/share.js";
 import { loadList, saveList, signed } from "../../data/storage.js";
 import { createButton, createInput, element, textElement } from "../../ui/dom.js";
 import { factsPanel } from "../../ui/facts-panel.js";
@@ -151,7 +151,7 @@ export function createRecipeView({ redraw, back, onEdit }) {
   }
 
   async function share(recipe) {
-    const link = new URL(`shared.html#${await encodeRecipe(recipe)}`, window.location.href).href;
+    const link = new URL(`shared.html#${await shareCode(recipe, loadList(FOODLINKS_KEY), loadList(FOODS_KEY))}`, window.location.href).href;
     let note = "Copy this link and send it. Anyone who has it can read the recipe.";
     try {
       if (window.matchMedia?.("(pointer: coarse)").matches && navigator.share) {

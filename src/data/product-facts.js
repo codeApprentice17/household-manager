@@ -107,15 +107,3 @@ export function productToFood(product, code) {
   }
   return food;
 }
-
-// The food for a scanned code, or null if the database does not know it. Throws when it cannot be reached.
-export async function lookUpFood(code) {
-  const response = await fetch(`${DATABASE}${encodeURIComponent(code)}.json?fields=product_name,brands,nutriments,serving_size,serving_quantity,quantity,nutrition_data_per`);
-  if (response.status === 404) {
-    return null;
-  }
-  if (!response.ok) {
-    throw new Error(`Lookup failed: ${response.status}`);
-  }
-  return productToFood((await response.json()).product, code);
-}

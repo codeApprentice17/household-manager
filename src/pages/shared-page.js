@@ -1,7 +1,8 @@
 // What someone sees on opening a shared recipe. No account is needed, and nothing is saved here.
 import { createButton, createInput, textElement } from "../ui/dom.js";
 import { formatIngredient, nutritionLines, summary, webAddress } from "../data/recipes.js";
-import { decodeRecipe } from "../data/share.js";
+import { recipeNutrition } from "../data/recipe-foods.js";
+import { decodeRecipe, sharedFoodLinks } from "../data/share.js";
 
 const view = document.querySelector("#shared-recipe");
 
@@ -47,6 +48,15 @@ async function render() {
   }
   if (recipe.steps.length) {
     parts.push(textElement("h2", "Steps"), list("ol", recipe.steps));
+  }
+  const { foods, links } = sharedFoodLinks(recipe);
+  const worked = foods.length > 0 && !recipe.nutrition ? recipeNutrition({ id: "shared", ...recipe }, links, foods) : null;
+  if (worked?.perServing) {
+    parts.push(textElement("h2", worked.servings ? "Nutrition per serving" : "Nutrition for the whole recipe"));
+    if (!worked.complete) {
+      parts.push(textElement("p", `Estimated from ${worked.counted} of ${worked.total} ingredients, so the real amounts are higher.`, "hint"));
+    }
+    parts.push(list("ul", nutritionLines(worked.perServing).map(([name, amount]) => `${name}: ${amount}`)));
   }
   if (recipe.nutrition) {
     parts.push(textElement("h2", "Nutrition per serving"), list("ul", nutritionLines(recipe.nutrition).map(([name, amount]) => `${name}: ${amount}`)));

@@ -1,6 +1,6 @@
 # Plan: one household app with a shared food model and extensions
 
-## Status and handover (as of 22 December 2026)
+## Status and handover (as of 23 December 2026)
 
 **Read this first.** It says where the work stands and what to do next. The rest of this file is the design.
 
@@ -8,26 +8,29 @@
 
 | Phase | State | Pull request |
 |---|---|---|
-| 0 groundwork | Code and docs done as part of Phase 2a. **The rules are not live**, see below. | [#30](https://github.com/codeApprentice17/shopping-list/pull/30) |
+| 0 groundwork | Released, so the rules are live | [#30](https://github.com/codeApprentice17/shopping-list/pull/30) |
 | 1 extension registry and Settings | Merged into `develop` | [#28](https://github.com/codeApprentice17/shopping-list/pull/28) |
 | 1b every feature optional, first-run question, switch-on summaries | Merged into `develop` | [#29](https://github.com/codeApprentice17/shopping-list/pull/29) |
 | 2 foods: model, units, lists (2a), migration from the pantry (2b), pantry form with package size (2c) | Merged into `develop` | #30, #31, #32 |
 | 3 recipes linked to foods: links, picker, computed nutrition (3a/3b) | Merged into `develop` | [#33](https://github.com/codeApprentice17/shopping-list/pull/33) |
-| 3c sharing a recipe with food snapshots | **Not started** | |
+| 3c sharing a recipe with food snapshots | Built | |
 | 4 availability by amount, whole packages on the list | Merged into `develop` | [#34](https://github.com/codeApprentice17/shopping-list/pull/34) |
-| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | Merged into `develop`. The owner tried it on the test link, following the checks given (scanning a barcode, a second device), and reports it works. | #36, #37 (numbers not confirmed from here) |
-| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Built, see the branches `feature/nutrition-foods` and `feature/nutrition-logging` | |
-| 6 move macro-tracker users | Not started | |
-| 7 cleanup and docs | Not started | |
-| 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
+| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | Released. The owner tried it, including scanning a barcode and a second device, and reports it works. | #36, #37 |
+| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Released | #38, #39 |
+| Every food reaches the foods list; automatic actions say so; recipe nutrition while writing; name-first ingredients | Released | #40 to #43 |
+| 6 move macro-tracker users | **Dropped.** Its only real user did not need their data kept, so macro-tracker was retired instead, see below | |
+| 7 cleanup and docs | Built | |
+| 8 rename to "Household Manager" | Display name built. The repository rename and old project cleanup are the owner's | |
 
-### Nothing is on `main` yet
+### Released
 
-`develop` holds everything above (service worker cache `shopping-list-v39`). The live app on `main` still serves v32.
-A release is a pull request from `develop` into `main`, made only when the user asks, and the diff must be read first.
-That release is also the one that makes **Phase 0 real**: it carries the `firestore.rules` change adding `foods` and
-`foodlinks` to the household lists. Until it is released, **household members cannot sync foods or links** (their
-writes are refused), and the test link has the same limit. Own-account use is unaffected.
+`main` and `develop` hold everything above (service worker cache `shopping-list-v47`). It went live through [#44](https://github.com/codeApprentice17/shopping-list/pull/44) on 23 December 2026, and the owner checked the live app afterwards. That release also made the `firestore.rules` change live, so household members can now sync foods and links.
+
+A later release is still a pull request from `develop` into `main`, made only when the owner asks, with the diff read first.
+
+### Macro-tracker is retired
+
+The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts and data, and archived its repository, which stays readable. Nothing in this app depends on either. Its Open Food Facts text search was never shipped. Later features made it unnecessary, and the owner chose not to keep it.
 
 ### What is built
 
@@ -39,11 +42,9 @@ writes are refused), and the test link has the same limit. Own-account use is un
 
 ### What to do next
 
-1. **Finish Phase 5** once 5c and 5d are merged: the owner tries them on the test link.
-2. **Phase 6, moving macro-tracker users.** Its lists map onto `foodlog`, `foods` and `targets`; log entries were kept in macro-tracker's shape so the import stays simple, and `aliases` and `otherBarcodes` hold its `aliases` and `codes`.
-3. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created.
-4. Then Phase 7 and 8 as written below.
-4. **A release to `main`** whenever the user asks (see above).
+1. **Old pantry nutrition fields stay for now.** Phase 7 meant to remove them once everything read foods, but not everything does: a pantry item's typed nutrition is still shown, is what the nutrition fallback uses, and older copies read it. Removing them would need its own migration and gains little.
+2. **3c, sharing with food snapshots** is built. A link gains an optional `foods` list, which older copies ignore. Whoever keeps the recipe gets those foods, unless they already have one with that barcode or name: what they have is never changed. A link only carries foods that have nutrition, and drops them if they would make it too long to open. The shared page shows the nutrition they add up to.
+3. **Phase 8.** The app's display name is changed. The hosting address deliberately stays `household-manager-1c090.web.app`: a new address is a new origin, which would strand installed copies and what they hold on the device, for no gain now that the project already carries the name. See the Phase 8 section for what was decided and what remains with the owner.
 
 ### Things that are easy to get wrong
 
@@ -296,36 +297,28 @@ Done when: planning a week and tapping once produces the right list with sensibl
 
 Done when: everything macro-tracker does today works inside shopping-list, for one person within a household.
 
-### Phase 6: move macro-tracker users (S–M)
+### Phase 6: move macro-tracker users (dropped)
 
-1. Add an export (JSON) to macro-tracker. The template already has `backup.js`.
-2. Add an import in shopping-list for `food`, `saved_foods` and `targets`, mapping to `foodlog`, `foods` and `targets`. Test it on a real export.
-3. Move each active user, starting with you. Keep macro-tracker running until they confirm. Then show a "moved" notice there and stop developing it.
-
-Done when: every active user has their history in the new app.
+Not built. Macro-tracker's only real user did not need their data kept, so there was nothing to move, and no import was written. See "Macro-tracker is retired" above.
 
 ### Phase 7: cleanup (S)
 
-1. Update `README.md`, `DEVELOPMENT.md` and `CLAUDE.md` for the registry (how to add an extension, where its lists, rules and service worker entries go).
-2. Remove dead code and the old pantry nutrition fields only once everything reads from foods.
+1. Update `README.md`, `DEVELOPMENT.md` and `CLAUDE.md` for the registry (how to add an extension, where its lists, rules and service worker entries go). Done, and a test now checks that every feature's pages and every list's rule entry exist.
+2. Remove dead code. Done. The old pantry nutrition fields stay, see "What to do next".
 
-### Phase 8: rename to "Household Manager" (S, after the extensions land)
+### Phase 8: rename to "Household Manager" (S)
 
-The Firebase project is already `household-manager-1c090`, so the app's name would finally match it. A rename touches several places, and one of them is yours alone, so it is done last, as its own change, with the exact name picked then:
+**Built:** the name in the manifest (`Household Manager`, `Household` under the icon), the `apple-mobile-web-app-title` on every page, the install card and the docs. The manifest's `id` is unchanged, so installed copies stay the same app. They may keep showing the old name until reinstalled.
 
-0. **Free the name and the address first.**
-   - The name `household-manager` is taken on GitHub by the old repository (a separate Vite/TypeScript app). Archive it, then rename it (for example `household-manager-v1`) before renaming this repo. An archived repo still holds its name.
-   - The old app's Firebase project is `expense-tracker-7d9dd`, with hosting site `householdmanager`. It is **not** this app's project: this app uses `household-manager-1c090`, whose name looks similar. Only the first may be deleted. Deleting `household-manager-1c090` would erase this app's accounts and data.
-   - The new address is a new hosting **site** inside `household-manager-1c090` (Firebase console, Hosting, "Add another site"), not a new project. `household-manager.web.app` looks unclaimed (it answers "Site Not Found"), and creating the site is the real test. `householdmanager` is only free after the old site or project is gone.
-   - `firebase.json` needs `"site": "<new id>"`, and `ci.yml` deploys (including the test link) must use it.
-   - The new address is a different origin: installed copies and bookmarks at `household-manager-1c090.web.app` keep their own saved data and service worker and are not moved automatically. The old default site cannot be deleted, so keep it serving, or redirect it, until everyone has signed in at the new address. Unsynced changes on an old copy stay there.
-   - Add the new address to the Firebase API key's allowed referrers (Google Cloud) and check it is listed under Authentication, Settings, Authorized domains, before switching.
-1. GitHub repository name (GitHub redirects the old address, but update the local remote and any links).
-2. App name in `index.html` titles, the manifest (`name`, `short_name`) and the `apple-mobile-web-app-title` meta tags on every page.
-3. `CACHE` name in `sw.js` (`shopping-list-v..`). Changing it makes the old cache get dropped once, which is safe.
-4. localStorage keys all start with `shopping-list-`. **Do not rename these.** `DEVELOPMENT.md` says renaming one loses saved data, and the name is invisible to users.
-5. Docs: `README.md`, `SETUP.md`, `DEVELOPMENT.md`, `CLAUDE.md`.
-6. If the hosting address changes, the Firebase API key's allowed web addresses (Google Cloud) must list the new one first, or sign-in fails. That setting is yours to change. Installed home-screen copies keep the old name until reinstalled.
+**Deliberately unchanged:** localStorage keys and the service worker cache name, which all start with `shopping-list`. Renaming a key would lose saved data, and nobody sees them.
+
+**Not doing:** a new hosting site. The address already reads `household-manager-1c090.web.app`, and a new one would be a different origin, with installed copies and bookmarks left behind holding their own data.
+
+**The owner's, in this order:**
+
+1. Free the name on GitHub. It is taken by the old repository, a separate Vite/TypeScript app. Rename that first (for example `household-manager-v1`) and then archive it, since an archived repository is read-only.
+2. Rename this repository to `household-manager`. GitHub redirects the old address, and the branch ruleset, the `FIREBASE_SERVICE_ACCOUNT` secret and the `FIREBASE_PROJECT` variable should carry over, which the next pull request will prove.
+3. Delete the old app's Firebase project if it is no longer wanted. That is **`expense-tracker-7d9dd`**, hosting site `householdmanager`. **Never delete `household-manager-1c090`: it is this app's live project, and deleting it would erase its accounts and data.**
 
 ## How each phase is worked (from `CLAUDE.md` and `DEVELOPMENT.md`)
 
@@ -354,7 +347,7 @@ The Firebase project is already `household-manager-1c090`, so the app's name wou
 
 ## Decisions I have assumed (change any of these)
 
-1. Shopping-list is the host. Macro-tracker is retired after Phase 6.
+1. Shopping-list is the host. Macro-tracker is retired.
 2. Purchases and Recurring are part of Budget. The pantry keeps working from the saved purchase history without them.
 3. The core is internal (accounts, households, sync, settings, foods). Every feature a person sees is optional, including Shopping list and Pantry. Existing accounts keep every feature they have data for. New accounts are asked once what they want, and skipping gives Shopping list.
 4. Nutrition intake is personal even inside a household.

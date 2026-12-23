@@ -1,6 +1,17 @@
-# Shopping List
+# Household Manager
 
-A household shopping app that runs in the browser and can be installed on a phone. It keeps a shopping list, purchase history, income and cash flow, spending charts and budgets, recurring purchases and income, a pantry, recipes and a weekly meal plan, and it can scan product barcodes and share a recipe by link.
+A household app that runs in the browser and can be installed on a phone. Each person chooses which features they use, and what they turn off is only hidden:
+
+| Feature | What it does |
+|---|---|
+| Shopping list | The list, scanning barcodes, and ticking things off into the purchase history |
+| Pantry | What is at home, how much, and when it expires |
+| Recipes | Recipes built from foods, sharing by link, and adding what is missing to the list |
+| Meal plan | A weekly plan, and what the whole week needs |
+| Nutrition | A daily log against targets, your foods, and nutrition worked out for recipes and the meal plan |
+| Budget | Purchase history, recurring purchases and income, cash flow, spending charts and budgets |
+
+A **food** (name, barcode, nutrition, serving and package size) is what the pantry, recipes and Nutrition share, so something entered once is known everywhere.
 
 The app is plain HTML, CSS and JavaScript modules, with no build step. Each device works from its own copy in `localStorage`, which Firebase syncs between devices and household members after sign-in (see [SETUP.md](SETUP.md)). Product details for scanned barcodes come from [Open Food Facts](https://world.openfoodfacts.org).
 
@@ -20,12 +31,14 @@ Then open http://localhost:8000 in your browser and sign in. This uses the live 
 |------|---------------|
 | `*.html` | One file for each page |
 | `src/pages/` | The script behind each page |
-| `src/data/` | Rules for the lists, recipes, budgets and so on, plus storage keys and formatting. Most of it needs no page to test |
+| `src/data/` | Rules for the lists, foods, recipes, budgets and so on, plus storage keys and formatting. Most of it needs no page to test |
+| `src/extensions/` | The features: what each one is and needs, which are on, and the first-run question |
 | `src/cloud/` | Sign-in, households and sync |
 | `src/ui/` | Parts shared between pages, such as the toolbar, autocomplete and barcode scanner |
 | `styles/` | The stylesheet by part of the app, loaded through `styles.css` |
 | `sw.js` | Offline support |
 | `tests/` | Automated tests |
+| `docs/integration-plan.md` | How this became one app, with the decisions behind it |
 
 A new file under `src/` or `styles/` also goes in the list in `sw.js`, and the cache name there is bumped when what it saves changes. A test fails if a file is missing from the list.
 

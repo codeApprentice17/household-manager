@@ -64,11 +64,16 @@ export function setUpSharedOffer({ onSaved }) {
   offerSave.addEventListener("click", () => {
     const recipes = loadList(RECIPES_KEY);
     const existing = recipes.find((recipe) => sameRecipe(recipe, offered));
-    const recipe = existing ?? { id: crypto.randomUUID(), ...offered };
+    // The foods go into the foods list, and the recipe is saved as any other
+    const { foods: brought = [], ...details } = offered;
+    const recipe = existing ?? { id: crypto.randomUUID(), ...details };
     let added = [];
     if (!existing) {
       saveList(RECIPES_KEY, [...recipes, recipe]);
-      added = linkRecipeFoods(recipe.id, (recipe.ingredients ?? []).map((ingredient) => ({ name: typeof ingredient === "string" ? parseIngredient(ingredient).name : ingredient.name })));
+      added = linkRecipeFoods(recipe.id, (recipe.ingredients ?? []).map((ingredient, index) => ({
+        name: typeof ingredient === "string" ? parseIngredient(ingredient).name : ingredient.name,
+        food: brought.find((food) => food.index === index)
+      })));
     }
     endOffer();
     onSaved(recipe.id);

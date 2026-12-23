@@ -149,6 +149,3 @@ export function nutrientsFor(food, amount, unit) {
 
 // The nutrients of one serving, or null if the food has no serving size or no nutrients
 export const perServing = (food) => (food.serving ? nutrientsFor(food, food.serving.amount, food.serving.unit) : null);
-
-// What a count of packages holds, in the food's basis unit; null without a package size
-export const packageContents = (food, count) => (food.package ? food.package.amount * count : null);

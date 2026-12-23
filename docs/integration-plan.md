@@ -13,7 +13,7 @@
 | 1b every feature optional, first-run question, switch-on summaries | Merged into `develop` | [#29](https://github.com/codeApprentice17/shopping-list/pull/29) |
 | 2 foods: model, units, lists (2a), migration from the pantry (2b), pantry form with package size (2c) | Merged into `develop` | #30, #31, #32 |
 | 3 recipes linked to foods: links, picker, computed nutrition (3a/3b) | Merged into `develop` | [#33](https://github.com/codeApprentice17/shopping-list/pull/33) |
-| 3c sharing a recipe with food snapshots | **Not started** | |
+| 3c sharing a recipe with food snapshots | Built | |
 | 4 availability by amount, whole packages on the list | Merged into `develop` | [#34](https://github.com/codeApprentice17/shopping-list/pull/34) |
 | 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | Released. The owner tried it, including scanning a barcode and a second device, and reports it works. | #36, #37 |
 | 5c Foods screen, 5d logging from recipes, pantry and meal plan | Released | #38, #39 |
@@ -43,7 +43,7 @@ The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts
 ### What to do next
 
 1. **Old pantry nutrition fields stay for now.** Phase 7 meant to remove them once everything read foods, but not everything does: a pantry item's typed nutrition is still shown, is what the nutrition fallback uses, and older copies read it. Removing them would need its own migration and gains little.
-2. **3c, sharing with food snapshots.** Optional and small. The link format stays as is and gains optional food snapshots so the receiver gets foods created. Until then, keeping a shared recipe makes name-only foods.
+2. **3c, sharing with food snapshots** is built. A link gains an optional `foods` list, which older copies ignore. Whoever keeps the recipe gets those foods, unless they already have one with that barcode or name: what they have is never changed. A link only carries foods that have nutrition, and drops them if they would make it too long to open. The shared page shows the nutrition they add up to.
 3. **Phase 8** as written below, which is driven by the owner and comes last.
 
 ### Things that are easy to get wrong

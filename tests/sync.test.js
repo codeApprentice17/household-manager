@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 
 const ITEMS = "shopping-list-items";
@@ -378,6 +379,30 @@ test("settings go to the person's own space, even in a household", async () => {
 
   watchers.settings([{ id: "extensions", enabled: ["recipes"] }]);
   assert.deepEqual(list(SETTINGS), [{ id: "extensions", enabled: ["recipes"] }]);
+});
+
+test("what a person eats and their targets go to their own space, even in a household", async () => {
+  const { backend, server, sync } = await setUp();
+  backend.household = { joined: invitation, invitations: [invitation], members: [] };
+  backend.setUser(verified);
+  await tick();
+  assert.equal(backend.watched.foodlog, "user-1");
+  assert.equal(backend.watched.targets, "user-1");
+  assert.equal(backend.watched.foods, "owner-9");
+
+  sync.recordChanges("shopping-list-foodlog", [], [{ id: "e1", name: "Oats" }]);
+  sync.recordChanges("shopping-list-targets", [], [{ id: "daily", protein: 100 }]);
+  await tick();
+  assert.deepEqual([...server.keys()].sort(), ["user-1/foodlog/e1", "user-1/targets/daily"]);
+  sync.setSynced(false);
+});
+
+test("the rules do not let a household read what a person eats", () => {
+  const rules = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
+  const shared = /list in \[([^\]]*)\]/.exec(rules)[1];
+  for (const personal of ["foodlog", "targets", "settings"]) {
+    assert.ok(!shared.includes(personal), personal);
+  }
 });
 
 test("settings chosen before the first sign-in go up to the account", async () => {

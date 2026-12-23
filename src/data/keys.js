@@ -15,6 +15,9 @@ export const FOODLINKS_KEY = "shopping-list-foodlinks";
 
 // Lists that belong to the signed-in person, even inside a household: they always sync to the person's own space
 export const SETTINGS_KEY = "shopping-list-settings";
+// What a person ate, and their daily targets
+export const FOODLOG_KEY = "shopping-list-foodlog";
+export const TARGETS_KEY = "shopping-list-targets";
 
 // Kept on this device only, for syncing
 export const OUTBOX_KEY = "shopping-list-outbox";

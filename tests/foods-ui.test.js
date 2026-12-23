@@ -118,3 +118,16 @@ test("foods that were never bought are offered while typing a name", async () =>
   assert.equal(app.document.querySelector("#pantry-brand").value, "Al Wadi");
   assert.equal(app.document.querySelector("#pantry-package").value, "350");
 });
+
+test("saving a pantry item keeps a portion its food holds", async () => {
+  const { saveItemFood } = await import("../src/data/food-store.js");
+  const food = { id: "pantry-item-lunch", name: "Lunch", basis: { amount: 100, unit: "g" }, portion: { label: "1 plate", nutrients: { calories: 500 } } };
+  await loadApp({ page: "pantry", storage: {
+    [FOODS]: JSON.stringify([food]),
+    [LINKS]: JSON.stringify([{ id: "pantry-item-lunch", kind: "pantry", itemId: "item-lunch", foodId: food.id }])
+  } });
+  saveItemFood({ id: "item-lunch", name: "Lunch", brand: "Acme" });
+  const [saved] = JSON.parse(localStorage.getItem(FOODS));
+  assert.equal(saved.brand, "Acme");
+  assert.deepEqual(saved.portion, food.portion);
+});

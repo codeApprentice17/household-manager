@@ -48,7 +48,7 @@ export function foodForItem(itemId, foods = loadList(FOODS_KEY), links = loadLis
 }
 
 // Saves a pantry item's details into its food: makes and links one, or updates the one already linked. What the
-// food holds that the form never shows (its unit conversions, where it came from) is kept. Leaving `package` off clears it.
+// food holds that the form never shows (its unit conversions, where it came from, a portion with no weight) is kept. Leaving `package` off clears it.
 export function saveItemFood(item) {
   const foods = loadList(FOODS_KEY);
   const links = loadList(FOODLINKS_KEY);
@@ -82,7 +82,7 @@ export function saveItemFood(item) {
     next.nutrients = current.nutrients;
     next.basis = current.basis;
   }
-  for (const field of ["conversions", "source"]) {
+  for (const field of ["conversions", "source", "portion"]) {
     if (current[field]) {
       next[field] = current[field];
     }

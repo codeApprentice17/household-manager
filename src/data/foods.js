@@ -17,6 +17,21 @@ function amountUnit(value, label) {
   return { amount, unit: value.unit };
 }
 
+function cleanNutrients(input) {
+  const nutrients = {};
+  for (const key of NUTRIENT_KEYS) {
+    const value = input?.[key];
+    if (value === undefined || value === null || value === "") {
+      continue;
+    }
+    if (!Number.isFinite(Number(value)) || Number(value) < 0) {
+      throw new Error(`${key} must be a number, zero or more.`);
+    }
+    nutrients[key] = Number(value);
+  }
+  return nutrients;
+}
+
 // A clean food from what was typed or looked up, with empty fields left out. Throws a message fit to show.
 export function makeFood(input) {
   const name = text(input.name);
@@ -33,17 +48,7 @@ export function makeFood(input) {
       food[field] = text(input[field]);
     }
   }
-  const nutrients = {};
-  for (const key of NUTRIENT_KEYS) {
-    const value = input.nutrients?.[key];
-    if (value === undefined || value === null || value === "") {
-      continue;
-    }
-    if (!Number.isFinite(Number(value)) || Number(value) < 0) {
-      throw new Error(`${key} must be a number, zero or more.`);
-    }
-    nutrients[key] = Number(value);
-  }
+  const nutrients = cleanNutrients(input.nutrients);
   if (Object.keys(nutrients).length) {
     food.nutrients = nutrients;
   }
@@ -55,6 +60,15 @@ export function makeFood(input) {
   }
   if (input.package) {
     food.package = amountUnit(input.package, "Package size");
+  }
+  // What one serving holds when the food has no known weight, such as "1 sandwich". It cannot be scaled to g or ml,
+  // so it stays apart from `nutrients`, and to everything that measures (recipes, the pantry) such a food has no nutrition.
+  const portion = cleanNutrients(input.portion?.nutrients);
+  if (Object.keys(portion).length) {
+    food.portion = { nutrients: portion };
+    if (text(input.portion.label)) {
+      food.portion.label = text(input.portion.label);
+    }
   }
   const conversions = Object.fromEntries(Object.entries(input.conversions ?? {}).filter(([, value]) => positive(Number(value))).map(([unit, value]) => [unit, Number(value)]));
   if (Object.keys(conversions).length) {

@@ -15,7 +15,8 @@
 | 3 recipes linked to foods: links, picker, computed nutrition (3a/3b) | Merged into `develop` | [#33](https://github.com/codeApprentice17/shopping-list/pull/33) |
 | 3c sharing a recipe with food snapshots | **Not started** | |
 | 4 availability by amount, whole packages on the list | Merged into `develop` | [#34](https://github.com/codeApprentice17/shopping-list/pull/34) |
-| 5 Nutrition extension (port from macro-tracker) | **Not started** | |
+| 5 Nutrition extension: rules and lists (5a), Today and Targets (5b) | **In progress**, see below | |
+| 5c Foods screen, 5d logging from recipes, pantry and meal plan | Not started | |
 | 6 move macro-tracker users | Not started | |
 | 7 cleanup and docs | Not started | |
 | 8 rename to "Household Manager", old repo and project cleanup | Not started, user-driven, last | |
@@ -53,6 +54,25 @@ writes are refused), and the test link has the same limit. Own-account use is un
 - `sed -i` on this machine needs an empty backup argument; use a small Python script for multi-line edits.
 - Every new file goes in `FILES` in `sw.js` and `CACHE` is bumped when saved files change (a test enforces the first).
 - A known harmless test noise: a `TypeError ... cashflow-page render` line from a late `pageshow` after teardown. It existed before this work and no test fails.
+
+### Phase 5 decisions (agreed 23 December 2026)
+
+- **Foods with no known weight**, such as "1 sandwich", keep what one serving holds in an optional `portion` field (`{ label, nutrients }`) on the food. A new basis unit was rejected: `toBasis` would read "serving" as ml and give wrong amounts. To recipes and availability such a food simply has no nutrition. This adds to decision 6 below.
+- **Today shows five nutrients** with targets. Sugar, saturated fat and sodium are saved in each log entry but not shown yet.
+- **Recipe nutrition (5d):** computed values hide when Nutrition is off. Nutrition a person typed in stays visible.
+- **Foods stay one shared list.** A food someone logs appears in the household's foods, but not when or whether they ate it.
+- The registry entry moved from 5a to 5b, so that no merged slice offers a switch with nothing behind it.
+
+### How work reaches GitHub (agreed 23 December 2026)
+
+The environment these sessions run in cannot reach GitHub, and the owner does not want that changed. So:
+
+- **One approval:** the owner's "approved" on a batch also means "merge into `develop` once `Tests` passes". Releases to `main` still need their own go-ahead.
+- The owner reviews from screenshots and what is reported, then tries the real thing on the test link after merging.
+- After approval, commit locally and make a git bundle. The owner runs their publish script on their Mac, which pushes each branch, opens its pull request, waits for `Tests` and merges with a merge commit.
+- Several slices may go in one bundle, each building on the last. This relies on merge commits, so never squash them.
+- CI results, the test link and deploys cannot be seen from here. Ask the owner, and say so in hand-overs.
+- Walk the owner through exactly what to do and what command to run at each step.
 
 ## Goal
 

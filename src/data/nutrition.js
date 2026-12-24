@@ -226,19 +226,6 @@ export function withUnseen(per, facts, label) {
   return { ...Object.fromEntries(Object.entries(facts.per).filter(([key]) => !TRACKED_KEYS.has(key))), ...per };
 }
 
-// What one serving of a pantry item holds: from its food, or else from what was typed on the item, which stays there
-// when it has no weight to make a food's numbers from. Null when neither is known.
-export function itemServing(item, food) {
-  const facts = food ? servingFacts(food) : null;
-  if (facts) {
-    return facts;
-  }
-  // A blank is unknown, and Number would make it zero
-  const per = Object.fromEntries(Object.entries(item.nutrition ?? {}).filter(([, value]) => value !== "" && value !== null)
-    .map(([key, value]) => [key, Number(value)]).filter(([, value]) => Number.isFinite(value) && value >= 0));
-  return Object.keys(per).length > 0 ? { ...(item.servingSize && { label: item.servingSize }), per } : null;
-}
-
 export const coverageNote = ({ counted, total }) => `Estimated from ${counted} of ${total} ingredients, so the real amounts are higher.`;
 
 // The food to keep after a merge. It keeps its own name and numbers, takes over the other's names and barcodes so

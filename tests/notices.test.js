@@ -187,7 +187,7 @@ test("Undo leaves a food alone if it has changed again since", async () => {
 
 test("editing a pantry item's nutrition says its food changed, and Undo restores it", async () => {
   const food = makeFood({ id: "pantry-item-bar", name: "bar", portion: { label: "1 bar", nutrients: { calories: 180 } } });
-  const record = { id: "item-bar", name: "bar", quantity: 1, servingSize: "1 bar", nutrition: { calories: 180 } };
+  const record = { id: "item-bar", name: "bar", quantity: 1 };
   const app = await loadApp({ page: "pantry", storage: seed({ [PANTRY]: [record], [FOODS]: [food], [LINKS]: [{ id: "pantry-item-bar", kind: "pantry", itemId: "item-bar", foodId: food.id }] }) });
   click(findButton(app.document, "Edit bar"));
   app.document.querySelector("#pantry-nutrition-fields input").value = "190";

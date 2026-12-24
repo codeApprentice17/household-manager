@@ -38,11 +38,11 @@ The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts
 - **Foods:** `src/data/foods.js` (model, scaling), `units.js` (conversion through g/ml, returns `null` rather than guessing), `food-store.js` (pantry item to food, links), `food-migration.js` (seeds foods from the pantry after the first full sync, idempotent, never edits pantry records), `productToFood`/`lookUpFood` in `product-facts.js`. Lists `foods` and `foodlinks`.
 - **Recipes:** `recipe-foods.js` (links `recipe-<id>-<n>`, `recipeNutrition` with coverage), `src/pages/recipes/food-picker.js` (food choice, one-tap suggestion that never links on its own, small food editor with unit weights).
 - **Availability:** `availability.js` (needs per food, stock = pantry count x package size, verdicts have/partial/missing/unknown, whole packages), used by the recipe page, recipe list badges and the meal plan.
-- Pantry records still hold what was typed (per-serving `nutrition`, `servingSize`); foods are written alongside. This is deliberate, so older app copies keep working. Phase 7 removes the old fields only once everything reads foods.
+- Pantry records no longer hold nutrition. It lives in `foods`, see "What to do next".
 
 ### What to do next
 
-1. **Old pantry nutrition fields stay for now.** Phase 7 meant to remove them once everything read foods, but not everything does: a pantry item's typed nutrition is still shown, is what the nutrition fallback uses, and older copies read it. Removing them would need its own migration and gains little.
+1. **Old pantry nutrition fields are gone,** at the owner's request. Everything reads nutrition from `foods`, and the pantry form writes there. Existing records are cleared by `food-migration.js`: a record gives up `nutrition` and `servingSize` only once its food holds the numbers and the server has confirmed that food and link, so never in the same pass that made them. An item whose food was taken back with Undo keeps its old fields, unread. A recipe's own typed nutrition stays on the recipe.
 2. **3c, sharing with food snapshots** is built. A link gains an optional `foods` list, which older copies ignore. Whoever keeps the recipe gets those foods, unless they already have one with that barcode or name: what they have is never changed. A link only carries foods that have nutrition, and drops them if they would make it too long to open. The shared page shows the nutrition they add up to.
 3. **Phase 8.** The app's display name is changed. The hosting address deliberately stays `household-manager-1c090.web.app`: a new address is a new origin, which would strand installed copies and what they hold on the device, for no gain now that the project already carries the name. See the Phase 8 section for what was decided and what remains with the owner.
 
@@ -72,7 +72,7 @@ The owner deleted its Firebase project (`macro-tracker-5be9a`) with its accounts
 The owner asked for a recipe's item name and food to be one box with suggestions, and for new food information entered anywhere to reach the foods list. This replaces "a suggestion never links on its own":
 
 - **Recipes:** an ingredient starts as its name box alone, and what goes in it must be chosen from the list. The last option is `Create "what was typed"`, so nobody is stuck, and it is left out only when the name is exactly a food already listed. Saving waits until every named ingredient is chosen. Choosing brings up the quantity and unit, filled in with one serving (`defaultServing`): the serving size, `1 whole` for a portion with no weight, the 100 g or ml its numbers are for when it has no serving size, and empty for a new food. A new food is only made when the recipe is saved, without notes such as ", minced". Saved recipes and pasted lists show their amounts straight away. Keeping a shared recipe makes its foods the same way.
-- **Pantry:** nutrition typed with a serving of no known weight becomes the food's `portion`. Foods already linked get it on the next sync, once, and only if they have no numbers of their own.
+- **Pantry:** nutrition typed on the form goes to the food, as a `portion` for a serving of no known weight, and foods already linked get it on the next sync if they have no numbers of their own.
 - **Shopping list:** a scanned product with nutrition becomes a food once the item is added.
 - **Not added:** a name typed alone on the shopping list or in the pantry, because those lists also hold things that are not food. Such a name is still suggested on recipes. A recipe's own typed nutrition stays on the recipe.
 - **Every automatic add shows a toast with Undo** for six seconds, staying while the pointer or keyboard is on it. Undo removes the food and its links. The recipe, pantry item or log entry stays. A pantry item keeps a `declined` link so that the sync does not make the food again. A recipe's ingredients become foods again if that recipe is saved again.
@@ -304,7 +304,7 @@ Not built. Macro-tracker's only real user did not need their data kept, so there
 ### Phase 7: cleanup (S)
 
 1. Update `README.md`, `DEVELOPMENT.md` and `CLAUDE.md` for the registry (how to add an extension, where its lists, rules and service worker entries go). Done, and a test now checks that every feature's pages and every list's rule entry exist.
-2. Remove dead code. Done. The old pantry nutrition fields stay, see "What to do next".
+2. Remove dead code and the old pantry nutrition fields. Done, see "What to do next".
 
 ### Phase 8: rename to "Household Manager" (S)
 

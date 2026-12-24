@@ -27,7 +27,7 @@ test("adding a pantry item makes a food with its package size, and links it", as
   assert.deepEqual(food.package, { amount: 1000, unit: "g" });
   assert.deepEqual(food.nutrients, { calories: 380 });
   assert.equal(stored(app, LINKS).length, 1);
-  assert.equal(stored(app, "shopping-list-pantry")[0].nutrition.calories, 152, "the pantry record still holds what was typed");
+  assert.equal(stored(app, "shopping-list-pantry")[0].nutrition, undefined, "the food holds what was typed");
   click(findButton(app.document, "Details of Oats"));
   assert.match(app.document.querySelector("#pantry-detail").textContent, /Package size: 1000 g/);
 });
@@ -130,4 +130,84 @@ test("saving a pantry item keeps a portion its food holds", async () => {
   const [saved] = JSON.parse(localStorage.getItem(FOODS));
   assert.equal(saved.brand, "Acme");
   assert.deepEqual(saved.portion, food.portion);
+});
+
+const FORM_FOOD = { id: "pantry-item-oats", name: "oats", basis: { amount: 100, unit: "g" }, nutrients: { calories: 1.3, sugar: 0.2 }, serving: { amount: 33, unit: "g" }, conversions: { cup: 90 }, source: "Pantry", aliases: ["porridge"] };
+const FORM_RECORD = { id: "item-oats", name: "oats", quantity: 1 };
+const FORM_LINK = { id: "pantry-item-oats", kind: "pantry", itemId: "item-oats", foodId: FORM_FOOD.id };
+const formStorage = (food = FORM_FOOD) => ({ "shopping-list-pantry": JSON.stringify([FORM_RECORD]), [FOODS]: JSON.stringify([food]), [LINKS]: JSON.stringify([FORM_LINK]) });
+
+test("saving the pantry form without touching the numbers leaves the food's exactly as they were", async () => {
+  const app = await loadApp({ page: "pantry", storage: formStorage() });
+  click(findButton(app.document, "Edit oats"));
+  assert.equal(app.document.querySelector("#pantry-serving").value, "33 g");
+  set(app, "brand", "Acme");
+  submit(app);
+  const [food] = stored(app, FOODS);
+  assert.equal(food.brand, "Acme");
+  // 1.3 per 100 g is 0.4 per serving, which worked back would be 1.2
+  assert.deepEqual(food.nutrients, FORM_FOOD.nutrients);
+  assert.deepEqual(food.conversions, FORM_FOOD.conversions);
+  assert.deepEqual(food.aliases, FORM_FOOD.aliases);
+});
+
+test("adding to something already there with empty boxes does not clear its food", async () => {
+  const app = await loadApp({ page: "pantry", storage: formStorage({ ...FORM_FOOD, package: { amount: 500, unit: "g" } }) });
+  click(findButton(app.document, "+ Add item"));
+  set(app, "name", "oats");
+  submit(app);
+  assert.match(app.document.querySelector("#pantry-status")?.textContent ?? app.document.body.textContent, /already in the pantry/);
+  const [food] = stored(app, FOODS);
+  assert.equal(food.nutrients.calories, 1.3);
+  assert.deepEqual(food.package, { amount: 500, unit: "g" });
+  assert.equal(stored(app, "shopping-list-pantry")[0].nutrition, undefined);
+});
+
+test("editing an item takes any old fields off its record", async () => {
+  const old = { ...FORM_RECORD, servingSize: "33 g", nutrition: { calories: 999 } };
+  const app = await loadApp({ page: "pantry", storage: { ...formStorage(), "shopping-list-pantry": JSON.stringify([old]) } });
+  click(findButton(app.document, "Edit oats"));
+  assert.equal(app.document.querySelector("#pantry-nutrition-fields input").value, "0.4", "the form reads the food, not the record");
+  submit(app);
+  const [record] = stored(app, "shopping-list-pantry");
+  assert.equal(record.nutrition, undefined);
+  assert.equal(record.servingSize, undefined);
+  assert.equal(stored(app, FOODS)[0].nutrients.calories, 1.3);
+});
+
+test("a weightless food's portion shows in the form and the details, and can be changed", async () => {
+  const plate = { id: "pantry-item-oats", name: "oats", basis: { amount: 100, unit: "g" }, portion: { label: "1 plate", nutrients: { calories: 500 } } };
+  const app = await loadApp({ page: "pantry", storage: formStorage(plate) });
+  click(findButton(app.document, "Details of oats"));
+  assert.match(app.document.querySelector("#pantry-detail").textContent, /In your foods, per serving \(1 plate\)Calories: 500 kcal/);
+  click(findButton(app.document, "Edit oats"));
+  assert.equal(app.document.querySelector("#pantry-serving").value, "1 plate");
+  app.document.querySelector("#pantry-nutrition-fields input").value = "550";
+  submit(app);
+  assert.equal(stored(app, FOODS)[0].portion.nutrients.calories, 550);
+});
+
+test("old fields on a record are not shown when no food holds them", async () => {
+  const old = { ...FORM_RECORD, servingSize: "1 bar", nutrition: { calories: 999 } };
+  const app = await loadApp({ page: "pantry", storage: { "shopping-list-pantry": JSON.stringify([old]) } });
+  click(findButton(app.document, "Details of oats"));
+  assert.doesNotMatch(app.document.querySelector("#pantry-detail").textContent, /999/);
+});
+
+test("a recipe shows facts from any food of that name", async () => {
+  const recipe = { id: "r", name: "Stew", ingredients: [{ quantity: "100", unit: "g", name: "oats" }], steps: [] };
+  const app = await loadApp({ page: "recipes", storage: { [FOODS]: JSON.stringify([{ ...FORM_FOOD, id: "f" }]), "shopping-list-recipes": JSON.stringify([recipe]) } });
+  click(findButton(app.document, "Open Stew"));
+  click(findButton(app.document, "Nutrition facts for oats"));
+  assert.match(app.document.querySelector(".product-facts").textContent, /Calories: 0\.4 kcal/);
+});
+
+test("saving with nothing changed says nothing and writes nothing, whatever order the food's fields were saved in", async () => {
+  const shuffled = { portion: { label: "1 plate", nutrients: { calories: 500 } }, basis: { unit: "g", amount: 100 }, name: "oats", id: "pantry-item-oats" };
+  const app = await loadApp({ page: "pantry", storage: formStorage(shuffled) });
+  const before = app.window.localStorage.getItem(FOODS);
+  click(findButton(app.document, "Edit oats"));
+  submit(app);
+  assert.equal(app.document.querySelector(".toast"), null);
+  assert.equal(app.window.localStorage.getItem(FOODS), before);
 });

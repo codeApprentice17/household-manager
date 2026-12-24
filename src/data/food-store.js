@@ -1,10 +1,11 @@
-// Reading and saving the foods behind pantry items. The pantry's own records keep what was typed, so an older
-// copy of the app still reads them; the food holds the same facts in the shape everything else can use.
+// Reading and saving the foods behind pantry items. Nutrition typed on the pantry form goes to the food, which is the
+// only place anything reads it from. `item.nutrition` and `item.servingSize` here are what the form says, or what a
+// record from before this held on its way to the food; pantry records no longer keep them.
 import { loadList, saveList } from "./storage.js";
 import { FOODS_KEY, FOODLINKS_KEY } from "./keys.js";
 import { makeFood, NUTRIENT_KEYS } from "./foods.js";
 import { parsePackage } from "./product-facts.js";
-import { foodNamed } from "./nutrition.js";
+import { foodNamed, sameFacts, servingFacts } from "./nutrition.js";
 import { shoppingName } from "./recipes.js";
 import { withIngredientLinks } from "./recipe-foods.js";
 
@@ -13,18 +14,30 @@ export const pantryLinkId = (itemId) => `pantry-${itemId}`;
 // Whether a pantry item holds anything worth a food
 export const hasDetails = (item) => Boolean(item.nutrition || item.servingSize || item.barcode || item.brand || item.package);
 
+// The same fields and values, in whatever order they were saved
+const inOrder = (value) => (value && typeof value === "object" && !Array.isArray(value)
+  ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, inOrder(value[key])]))
+  : value);
+const sameContent = (a, b) => JSON.stringify(inOrder(a)) === JSON.stringify(inOrder(b));
+
+// The numbers on a form or old record. A blank is unknown, and Number would make it zero.
+export function typedNumbers(item) {
+  const typed = {};
+  for (const key of NUTRIENT_KEYS) {
+    const value = Number(item.nutrition?.[key]);
+    if (item.nutrition?.[key] !== undefined && item.nutrition[key] !== null && item.nutrition[key] !== "" && Number.isFinite(value) && value >= 0) {
+      typed[key] = value;
+    }
+  }
+  return typed;
+}
+
 // A food from a pantry item's details. Its numbers are per serving, and a food's are per 100 g or ml, which needs the
 // serving in g or ml. Without that, as for "1 bar", they are kept as what one serving holds, and never guessed.
 // `item.package` is { amount, unit } or absent.
 export function foodFromItem(item, id = item.barcode || pantryLinkId(item.id)) {
   const serving = parsePackage(item.servingSize);
-  const typed = {};
-  for (const key of NUTRIENT_KEYS) {
-    const value = Number(item.nutrition?.[key]);
-    if (item.nutrition?.[key] !== undefined && item.nutrition[key] !== "" && Number.isFinite(value) && value >= 0) {
-      typed[key] = value;
-    }
-  }
+  const typed = typedNumbers(item);
   const nutrients = serving
     ? Object.fromEntries(Object.entries(typed).map(([key, value]) => [key, Math.round(((value * 100) / serving.amount) * 10) / 10]))
     : {};
@@ -78,30 +91,31 @@ export function saveItemFood(item) {
     saveList(FOODLINKS_KEY, [...links.filter((link) => link.id !== pantryLinkId(item.id)), { id: pantryLinkId(item.id), kind: "pantry", itemId: item.id, foodId: (shared || food).id }]);
     return shared ? null : { added: food };
   }
+  // Numbers nobody changed stay as they are, not worked back from what one serving rounds to. With no numbers given
+  // at all, only the rest is being saved. Otherwise the form says what the food now holds, even if that is nothing.
+  const facts = servingFacts(current);
+  const typed = typedNumbers(item);
+  const nothingToSay = !facts && Object.keys(typed).length === 0 && !String(item.servingSize ?? "").trim();
+  const unchanged = !("nutrition" in item) || nothingToSay || sameFacts(facts, String(item.servingSize ?? "").trim(), typed);
   let next;
   try {
-    next = foodFromItem(item, current.id);
+    const changed = unchanged ? current : foodFromItem(item, current.id);
+    next = makeFood({
+      ...changed,
+      id: current.id,
+      name: item.name,
+      brand: item.brand,
+      barcode: item.barcode || current.barcode,
+      package: "package" in item ? item.package : current.package,
+      conversions: current.conversions,
+      source: current.source,
+      aliases: current.aliases,
+      otherBarcodes: current.otherBarcodes
+    });
   } catch {
     return null;
   }
-  // A portion typed on Today stays unless the pantry item now says something of its own
-  if (!next.nutrients && !next.portion && current.portion) {
-    next.portion = current.portion;
-  }
-  // A serving the food cannot be scaled from leaves its per-100 numbers as they were
-  if (!next.nutrients && current.nutrients) {
-    next.nutrients = current.nutrients;
-    next.basis = current.basis;
-  }
-  for (const field of ["conversions", "source", "aliases", "otherBarcodes"]) {
-    if (current[field]) {
-      next[field] = current[field];
-    }
-  }
-  if (!item.barcode && current.barcode) {
-    next.barcode = current.barcode;
-  }
-  if (JSON.stringify(next) !== JSON.stringify(current)) {
+  if (!sameContent(next, current)) {
     saveList(FOODS_KEY, foods.map((food) => (food.id === current.id ? next : food)));
     return { before: current, after: next };
   }

@@ -151,7 +151,11 @@ test("nutrition can be typed in for a pantry item, shown on recipes, and cleared
   assert.match(app.document.querySelector("#pantry-message").textContent, /Calories must be a number/);
   nutrient().value = "150";
   submit(app);
-  assert.deepEqual(stored(app)[0].nutrition, { calories: 150 });
+  assert.equal(stored(app)[0].nutrition, undefined, "the record does not hold it");
+  assert.equal(stored(app)[0].servingSize, undefined);
+  const food = () => JSON.parse(app.snapshotStorage()["shopping-list-foods"])[0];
+  assert.deepEqual(food().serving, { amount: 40, unit: "g" });
+  assert.equal(food().nutrients.calories, 375);
 
   click(findButton(app.document, "Details of Oats"));
   assert.match(app.document.querySelector("#pantry-detail").textContent, /per serving \(40 g\)Calories: 150 kcal/);
@@ -163,9 +167,13 @@ test("nutrition can be typed in for a pantry item, shown on recipes, and cleared
 
   const again = await loadApp({ page: "pantry", storage: app.snapshotStorage() });
   click(findButton(again.document, "Edit Oats"));
+  assert.equal(again.document.querySelector("#pantry-nutrition-fields input").value, "150", "the form reads the food");
+  assert.equal(again.document.querySelector("#pantry-serving").value, "40 g");
   again.document.querySelector("#pantry-nutrition-fields input").value = "";
   again.document.querySelector("#pantry-serving").value = "";
+  assert.equal(again.document.querySelector("#pantry-serving").value, "");
   submit(again);
-  assert.equal(stored(again)[0].nutrition, undefined);
-  assert.equal(stored(again)[0].servingSize, undefined);
+  const cleared = JSON.parse(again.snapshotStorage()["shopping-list-foods"])[0];
+  assert.equal(cleared.nutrients, undefined);
+  assert.equal(cleared.serving, undefined);
 });

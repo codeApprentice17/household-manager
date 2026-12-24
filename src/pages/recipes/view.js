@@ -9,6 +9,8 @@ import { loadList, saveList, signed } from "../../data/storage.js";
 import { createButton, createInput, element, textElement } from "../../ui/dom.js";
 import { factsPanel } from "../../ui/facts-panel.js";
 import { logServingParts } from "../../ui/log-serving.js";
+import { foodForItem } from "../../data/food-store.js";
+import { servingFacts } from "../../data/nutrition.js";
 import { currentExtensions } from "../../extensions/current.js";
 
 // An ingredient that could not be measured is neither found nor missing, and is said apart
@@ -82,13 +84,20 @@ export function createRecipeView({ redraw, back, onEdit }) {
     return parts;
   }
 
-  // What is known about items by name: a barcode, or amounts typed into the pantry. Newest purchase first.
+  // What is known about things by name: a barcode, or what a food holds. Newest purchase first.
   function itemsWithFacts() {
     const bought = loadList(HISTORY_KEY).sort((a, b) => String(b.purchasedAt).localeCompare(String(a.purchasedAt)));
+    const foods = loadList(FOODS_KEY);
+    const links = loadList(FOODLINKS_KEY);
+    const fromFood = (food) => {
+      const facts = food ? servingFacts(food) : null;
+      return facts ? { nutrition: facts.per, servingSize: facts.label } : {};
+    };
     const known = new Map();
-    // The pantry comes first: it has what was scanned or typed there, under the name the user gave the item
-    const stored = pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY));
-    for (const item of [...stored, ...bought, ...loadList(STORAGE_KEY)]) {
+    // The pantry comes first: it has what was scanned there, under the name the user gave the item
+    const stored = pantryItems(loadList(HISTORY_KEY), loadList(PANTRY_KEY)).map((item) => ({ ...item, ...fromFood(foodForItem(item.id, foods, links)) }));
+    const named = foods.map((food) => ({ name: food.name, barcode: food.barcode, ...fromFood(food) }));
+    for (const item of [...stored, ...named, ...bought, ...loadList(STORAGE_KEY)]) {
       if ((item.barcode || item.nutrition) && !known.has(item.name)) {
         known.set(item.name, item);
       }

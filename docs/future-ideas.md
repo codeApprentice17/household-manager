@@ -92,6 +92,12 @@ AI can help prepare test scenarios, organize observations, analyze findings, and
 
 The document does not prescribe a mandatory study schedule or claim that real-user research has already been performed. Results from actual testing should be recorded separately and can inform idea evaluation and prioritization.
 
+### 3.3 Initial AI-led baseline assessment
+
+The first source-level assessment is recorded in [docs/usability-analysis.md](usability-analysis.md), dated 25 December 2026 and based on the `develop` implementation at commit `c042a2d`. It identifies household-invitation wording and retroactive recurring-transaction creation as the clearest improvement candidates, and recommends real-user validation before investing in broader onboarding or form redesign. The report also records scope, confidence, limitations, and suggested priorities.
+
+The assessment is not a substitute for browser testing or real-user testing. Recheck each finding against the current implementation before treating it as an active task. Proposed priorities remain subject to owner review.
+
 ## 4. Idea lifecycle and review status
 
 Every entry in the two idea inventories begins as **Unreviewed**. Review status and development priority are separate fields: an idea may be worth retaining without being approved or ranked for implementation.
@@ -171,7 +177,7 @@ Each item is preserved as originally intended. The review status is initially Un
 | 2 | Recurring autopay notifications: notify users about upcoming automatic payments. | 56, 58, 108 | Unreviewed | Unranked |
 | 3 | Food tags: allow foods to be organized or categorized with tags. | Related to 102 (personalized recommendations) only if tags are later used for personalization; no direct duplicate. | Unreviewed | Unranked |
 | 4 | Tech support contact form: provide a way for users to contact support from the application. | 128 | Unreviewed | Unranked |
-| 5 | Help, tutorials, and guides for enabled application sections. When a user enables a section, ask whether they want a tutorial, provide a “don't show again” choice, and make tutorials accessible from the account page. | 117, 118, 119, 129 | Unreviewed | Unranked |
+| 5 | Help, tutorials, and guides for enabled application sections. When a user enables a section, ask whether they want a tutorial, provide a “don't show again” choice, and make tutorials accessible from the account page. | 117, 118, 119, 129 | Investigate | Unranked |
 | 6 | Consistent food entry: any workflow that adds food should offer a barcode input option and save the food to the shared foods catalog by default. | 2, 16, 100, 101 (related automation concepts; not exact duplicates). | Unreviewed | Unranked |
 | 7 | Usability evaluation for people who are new to the app and not especially technical. The AI-led assessment process is defined in Section 3.1; real-user testing is separate as described in Section 3.2. | 117–133, especially 121, 129, 133 | Unreviewed | Unranked |
 

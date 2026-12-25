@@ -7,6 +7,16 @@ covers Firebase and deployment.
 
 ## 1. Understand the request
 
+### Product context and usability baseline
+
+Before giving an initial analysis, recommending a feature, or choosing development work, read [docs/future-ideas.md](docs/future-ideas.md) and [docs/usability-analysis.md](docs/usability-analysis.md) when they are present. These documents contain the product idea inventory, current usability findings, and proposed priorities.
+
+- Consider relevant findings and candidates during the initial analysis. Explain whether the request addresses an existing finding, changes its priority, depends on resolving it, or is unrelated. Call out conflicts or likely usability regressions.
+- Verify relevant findings against the current branch's code and actual interface. The assessment is a dated baseline, not a permanent truth; implementation changes may have made a finding stale or changed its severity.
+- Treat proposed priorities and recommendations as planning input, not owner-approved requirements. Do not implement assessment recommendations unless the owner has selected that work.
+- Keep AI source/code assessment distinct from real-user feedback. Never describe an inferred concern as an observed user problem or claim real-user testing that did not occur.
+- If either document is absent from the current branch, say so rather than assuming its contents.
+
 - Read the code the request touches before answering or changing anything. Say what the app does today
   ("the pantry name box has no autocomplete yet") before saying what you will add.
 - A small, clear request: build it.

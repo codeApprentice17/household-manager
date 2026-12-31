@@ -5,6 +5,8 @@ import { loadList, saveList, signed, currentName } from "../data/storage.js";
 import { pantryItems, countItem, removeItems, addItem, editItem, expiryState } from "../data/pantry.js";
 import { itemsToBuy, latestPurchases, CATEGORIES } from "../data/shopping-list.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
+import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 import { createScannerControls, findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
 import { factsPanel, nutritionInputs } from "../ui/facts-panel.js";
 import { announceAddedFoods, announceUpdatedFood } from "../ui/added-foods.js";
@@ -42,7 +44,6 @@ let openId = null;
 // The barcode scanned into the form, to save with the item
 let barcode = "";
 
-const nutritionSection = document.querySelector("#pantry-nutrition");
 const nutritionFields = nutritionInputs(document.querySelector("#pantry-nutrition-fields"));
 const servingField = document.querySelector("#pantry-serving");
 const packageField = document.querySelector("#pantry-package");
@@ -56,9 +57,9 @@ function fillFood(food) {
   for (const [key, input] of Object.entries(nutritionFields)) {
     input.value = facts?.per[key] ?? "";
   }
-  nutritionSection.open = Boolean(facts);
   packageField.value = food?.package?.amount ?? "";
   packageUnit.value = food?.package?.unit ?? "g";
+  steps.refresh();
 }
 
 const scannerControls = createScannerControls();
@@ -72,6 +73,11 @@ function useBarcode(code, isCurrent) {
     fields.brand.value = item.brand ?? "";
     if (item.food) {
       fillFood(item.food);
+    }
+    if (item.name && editingId === null) {
+      steps.show("pantry-quantity");
+    } else {
+      steps.refresh();
     }
   };
   // A food you already have comes first, then what you have had before
@@ -92,6 +98,25 @@ function useBarcode(code, isCurrent) {
 }
 
 const scanner = wireScanner(scannerControls.elements, useBarcode);
+
+const steps = createSteps(
+  form,
+  [
+    fieldStep(fields.name, {
+      label: "Item",
+      required: true,
+      ask: "Type what you have.",
+      parts: [scannerControls.elements.button, scannerControls.elements.panel, document.querySelector("#pantry-name-step")]
+    }),
+    fieldStep(fields.quantity, { required: true, ask: "Enter a quantity of 0 or more." }),
+    fieldStep(fields.expires, { ask: "Finish the expiry date, or clear it." }),
+    fieldStep(fields.brand),
+    fieldStep(packageField, { fields: [packageField, packageUnit], parts: [packageField.closest(".package-size")], ask: "Package size must be a number above zero, or empty." }),
+    fieldStep(servingField, { group: "Nutrition" }),
+    ...Object.entries(nutritionFields).map(([key, input]) => ({ ...fieldStep(input, { group: "Nutrition", ask: "Nutrition amounts must be numbers." }), id: key }))
+  ],
+  { submit: submitButton, cancel: document.querySelector("#cancel-pantry"), message, onLeave: (step) => step.id === "pantry-name" && scanner.close() }
+);
 
 // Past grocery purchases, offered while adding. Names that start with the typed text come first.
 attachAutocomplete(fields.name, document.querySelector("#pantry-suggestions"), {
@@ -118,6 +143,7 @@ attachAutocomplete(fields.name, document.querySelector("#pantry-suggestions"), {
       barcode = entry.food.barcode ?? "";
       fillFood(entry.food);
     }
+    steps.show("pantry-quantity");
   }
 });
 
@@ -147,7 +173,7 @@ function openForm(item) {
   status.textContent = "";
   form.hidden = false;
   showButton.hidden = true;
-  fields.name.focus();
+  steps.start({ editing: Boolean(item) });
 }
 
 function closeForm() {
@@ -213,16 +239,18 @@ function createRow(item) {
     }
   });
   const more = createButton("+", `One more ${item.name}`, () => count(item, item.quantity + 1));
-  const edit = createButton("Edit", `Edit ${item.name}`, () => openForm(item));
-  edit.classList.add("edit-button");
-  const remove = createButton("Remove", `Remove ${item.name} from the pantry`, () => {
-    const note = item.lastBought ? " It comes back when you buy it again." : "";
-    if (window.confirm(`Remove "${item.name}" from the pantry?${note}`)) {
-      closeForm();
-      save(removeItems(loadList(PANTRY_KEY), [item]));
-    }
-  });
-  remove.classList.add("delete-button");
+  const edit = editButton(`Edit ${item.name}`, () => openForm(item));
+  const remove = deleteButton(`Remove ${item.name} from the pantry`, () =>
+    removeWithUndo({
+      question: `Remove "${item.name}" from the pantry?${item.lastBought ? " It comes back when you buy it again." : ""}`,
+      said: `Removed ${item.name}.`,
+      keys: [PANTRY_KEY],
+      remove: () => {
+        closeForm();
+        save(removeItems(loadList(PANTRY_KEY), [item]));
+      }
+    })
+  );
 
   row.append(name, details, ...(item.expires ? [expiryNote(item)] : []), less, input, more, edit, remove);
   if (item.quantity === 0) {
@@ -308,6 +336,7 @@ function render() {
   soonMessage.hidden = !soonMessage.textContent;
   emptyMessage.hidden = items.length > 0;
   removeAllButton.hidden = items.length === 0;
+  document.querySelector("#pantry-more").hidden = items.length === 0;
 
   if (focused) {
     [...document.querySelectorAll("li[data-id] [aria-label]")].find((control) => control.getAttribute("aria-label") === focused)?.focus();
@@ -334,7 +363,6 @@ form.addEventListener("submit", (event) => {
   const badFact = Object.values(nutritionFields).find((field) => field.validity.badInput);
   if (badFact) {
     message.textContent = "Nutrition amounts must be numbers.";
-    nutritionSection.open = true;
     badFact.focus();
     return;
   }
@@ -342,7 +370,6 @@ form.addEventListener("submit", (event) => {
     values.nutrition = readNutrition(Object.fromEntries(Object.entries(nutritionFields).map(([key, input]) => [key, input.value])));
   } catch (error) {
     message.textContent = error.message;
-    nutritionSection.open = true;
     nutritionFields[error.field.slice("nutrition-".length)].focus();
     return;
   }
@@ -406,10 +433,15 @@ form.addEventListener("submit", (event) => {
 
 removeAllButton.addEventListener("click", () => {
   const items = currentItems();
-  if (window.confirm(`Remove all ${items.length} items from the pantry? Bought items come back when you buy them again. Your purchase history is kept.`)) {
-    closeForm();
-    save(removeItems(loadList(PANTRY_KEY), items));
-  }
+  removeWithUndo({
+    question: `Remove all ${items.length} items from the pantry? Bought items come back when you buy them again. Your purchase history is kept.`,
+    said: `Removed ${items.length} ${items.length === 1 ? "item" : "items"}.`,
+    keys: [PANTRY_KEY],
+    remove: () => {
+      closeForm();
+      save(removeItems(loadList(PANTRY_KEY), items));
+    }
+  });
 });
 
 search.addEventListener("input", render);

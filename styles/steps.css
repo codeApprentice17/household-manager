@@ -1,0 +1,310 @@
+/* Forms that ask one thing at a time (ui/steps.js) and the buttons on a row */
+
+.step-away {
+  display: none !important;
+}
+
+.step-answer button {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  border: none;
+  border-bottom: 1px solid var(--divider);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.step-label {
+  flex: 0 0 35%;
+  color: var(--muted);
+}
+
+.step-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.step-empty {
+  color: var(--muted);
+}
+
+.step-change {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* The way forward is the one filled button */
+.step-next,
+.stepped button[type="submit"] {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  background: var(--accent);
+  color: white;
+  font-weight: bold;
+}
+
+/* The other way to answer, where there is one */
+.step-more {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  background: white;
+  color: var(--accent);
+}
+
+/* Going back and giving up are there, and quieter than going on */
+.step-back,
+.stepped .recurring-every > button[type="button"] {
+  min-height: 2.75rem;
+  border: none;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.stepped .step-check {
+  font-weight: bold;
+}
+
+.stepped,
+.stepped .step,
+.stepped .nutrition-values {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 0;
+}
+
+/* The ids are for forms whose own rules set a gap by id */
+#pantry-form.stepped,
+#recipe-form.stepped {
+  gap: 0;
+}
+
+.stepped > *,
+.stepped .nutrition-values > *,
+.stepped > p {
+  margin-block: 0 0.75rem;
+}
+
+.stepped .step-answer {
+  margin-block: 0;
+}
+
+.stepped .step-current {
+  margin-top: 0.75rem;
+}
+
+.stepped label {
+  display: flex;
+  flex-direction: column;
+  font-weight: bold;
+}
+
+.stepped input,
+.stepped select,
+.stepped textarea {
+  flex: none;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem;
+  font: inherit;
+  font-size: 16px;
+}
+
+/* Stronger than the forms' own rules, which take the label's weight */
+:is(#recipe-form, #pantry-form, .stepped) :is(input, select, textarea) {
+  font-weight: normal;
+}
+
+.stepped .scanner-manual input {
+  flex: 1;
+  width: auto;
+}
+
+.stepped .step-message {
+  color: var(--warning);
+}
+
+.stepped .step-message:empty,
+.stepped .barcode-status:empty {
+  display: none;
+}
+
+.stepped .suggest-field {
+  flex: none;
+}
+
+/* The pencil and the bin on a row */
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: none;
+  color: var(--accent);
+}
+
+.icon-button:hover {
+  background: var(--divider);
+}
+
+.icon-button.delete-button {
+  background: none;
+  color: #b3261e;
+}
+
+.icon-button.delete-button:hover {
+  background: #fbe9e7;
+}
+
+.icon-button svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.money-list li {
+  position: relative;
+  padding-right: 6rem;
+}
+
+.money-list .icon-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0;
+}
+
+.money-list .edit-button {
+  right: 2.85rem;
+}
+
+/* Less common choices on a page */
+.more-options {
+  margin: 0.75rem 0;
+}
+
+.more-options > summary {
+  min-height: 2.75rem;
+  line-height: 2.75rem;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* One ingredient at a time: its name, then how much, then a line to tap */
+.ingredient-answer {
+  display: none;
+}
+
+.recipe-ingredient:not(.naming) .ingredient-answer,
+.recipe-ingredient.folded .ingredient-answer {
+  display: flex;
+  grid-area: 1 / 1 / auto / 3;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.recipe-ingredient:not(.naming) .suggest-name,
+.recipe-ingredient.folded > :not(.ingredient-answer, :last-child),
+.recipe-ingredient.naming [data-part="quantity"],
+.recipe-ingredient.naming [data-part="unit"],
+.recipe-ingredient.naming .food-actions,
+.recipe-ingredient.naming .food-unit-note {
+  display: none;
+}
+
+.recipe-ingredient.folded {
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--divider);
+}
+
+.stepped .recipe-time select {
+  flex: 1;
+}
+
+.stepped .package-size label {
+  flex: 1 1 8rem;
+}
+
+/* Sorting is for when it is asked for on a phone. Wider screens have the table's own headings. */
+#sort-toggle {
+  display: none;
+}
+
+@media (max-width: 36rem) {
+  #sort-toggle {
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* Suggestions push what follows down, so that they never cover the button to go on */
+.stepped #item-suggestions,
+.stepped .suggestions {
+  position: static;
+}
+
+.stepped #item-suggestions li,
+.stepped .suggestions li {
+  min-height: 2.75rem;
+}
+
+/* An ingredient being named is finished before another is started */
+#recipe-ingredient-rows:has(.naming:not(.folded)) + #add-ingredient {
+  display: none;
+}
+
+.recipe-ingredient > button:last-child {
+  align-self: start;
+}
+
+.stepped .recipe-ingredient :is(input, select) {
+  min-width: 0;
+}
+
+.stepped.edit-form input {
+  width: 100%;
+}
+
+.edit-scanner .scan-button {
+  width: 100%;
+}
+
+.stepped .hint {
+  margin-top: 0.25rem;
+}
+
+/* Holds the answer line once scanning is put away */
+.stepped > .edit-scanner {
+  margin-bottom: 0;
+}
+
+.stepped .scan-button {
+  margin-bottom: 0.75rem;
+}

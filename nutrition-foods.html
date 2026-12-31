@@ -27,22 +27,27 @@
         <label class="nutrition-search">Find a food <input id="foods-search" type="search" autocomplete="off"></label>
         <ul id="foods-rows" class="nutrition-rows"></ul>
       </div>
-      <form id="edit-form" class="money-form" novalidate hidden>
+      <form id="edit-form" class="money-form stepped" novalidate hidden>
         <h2>Edit food</h2>
         <p id="edit-barcode"></p>
         <p id="edit-source" class="hint" hidden>From Open Food Facts, filled in by volunteers. Check it against the label.</p>
-        <label>Food <input id="edit-name" autocomplete="off"></label>
+        <label>Name <input id="edit-name" autocomplete="off"></label>
         <div id="edit-values" class="nutrition-values">
           <label>Serving size, optional <input id="edit-serving" autocomplete="off" placeholder="Such as 40 g or 1 sandwich"></label>
         </div>
-        <button id="edit-save" type="submit">Save food</button>
-        <button id="edit-cancel" type="button">Cancel</button>
         <p id="edit-message" role="status"></p>
-        <div id="edit-merge" class="nutrition-values">
-          <h3>Same as another food?</h3>
-          <label>Keep this one instead <select id="edit-merge-into"></select></label>
-          <button id="edit-merge-button" type="button">Merge into it</button>
+        <div class="recurring-every">
+          <button id="edit-save" type="submit">Save food</button>
+          <button id="edit-cancel" type="button">Cancel</button>
         </div>
+        <details id="edit-more" class="more-options">
+          <summary>More options</summary>
+          <div id="edit-merge" class="nutrition-values">
+            <h3>Same as another food?</h3>
+            <label>Keep this one instead <select id="edit-merge-into"></select></label>
+            <button id="edit-merge-button" type="button">Merge into it</button>
+          </div>
+        </details>
       </form>
     </main>
     <nav class="tab-bar" aria-label="Main" data-current="nutrition.html"></nav>

@@ -140,6 +140,10 @@
     margin-bottom: 0.75rem;
   }
 
+  #history-table:not(.sorting) thead {
+    display: none;
+  }
+
   #history-table thead tr::before {
     content: "Sort by";
     width: 100%;
@@ -201,14 +205,18 @@
     content: none;
   }
 
-  #history-table td.history-actions {
-    display: flex;
-    width: 100%;
-    margin-top: 0.5rem;
+  #history-table tbody tr {
+    position: relative;
   }
 
-  #history-table .history-actions button {
-    flex: 1;
+  #history-table td.item-name {
+    padding-right: 5.75rem;
+  }
+
+  #history-table td.history-actions {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
   }
 
   #history-table td[colspan] {
@@ -224,7 +232,7 @@
   }
 
   #shopping-list li .item-content {
-    flex: 1 1 calc(100% - 3.5rem);
+    flex: 1 1 calc(100% - 9.5rem);
     column-gap: 0.75rem;
     row-gap: 0;
   }
@@ -232,14 +240,5 @@
   #shopping-list li .item-name {
     flex-basis: 100%;
     font-size: 1.1em;
-  }
-
-  #shopping-list li .edit-button,
-  #shopping-list li .delete-button {
-    flex: 1;
-  }
-
-  #shopping-list li .edit-button {
-    margin-left: 2.9rem;
   }
 }

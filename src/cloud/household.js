@@ -32,7 +32,14 @@ export function createHouseholdPanel(actions) {
   function inviteForm(email, members) {
     const input = element("input", { id: "household-email", type: "email", autocomplete: "off", required: true, value: typed });
     input.addEventListener("input", () => (typed = input.value));
-    const form = element("form", { id: "household-invite" }, element("label", {}, "Invite by email", input), element("button", { type: "submit" }, "Invite"));
+    const form = element(
+      "form",
+      { id: "household-invite" },
+      element("p", { id: "household-invite-note", className: "hint" }, "We do not email them. Once you have added them, ask them to sign in with that address, open Account and choose Join."),
+      element("label", {}, "Email they sign in with", input),
+      element("button", { type: "submit" }, "Add person")
+    );
+    input.setAttribute("aria-describedby", "household-invite-note");
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const invited = input.value.trim().toLowerCase();
@@ -42,13 +49,14 @@ export function createHouseholdPanel(actions) {
           return;
         }
         if (members.length >= MAX_MEMBERS) {
-          message.textContent = `A household can have up to ${MAX_MEMBERS} invited people.`;
+          message.textContent = `You can add up to ${MAX_MEMBERS} people to a household.`;
           return;
         }
         await actions.setMembers([...members, invited]);
         typed = "";
-        input.value = "";
-        message.textContent = `Invited ${invited}. No email is sent: ask them to sign in with that address, open Account and choose Join.`;
+        // Adding someone redraws the panel, so the box on show is no longer this one
+        content.querySelector("#household-email").value = "";
+        message.textContent = `Added ${invited}. No email is sent: ask them to sign in with that address, open Account and choose Join.`;
       });
     });
     return form;
@@ -90,7 +98,7 @@ export function createHouseholdPanel(actions) {
       }
     }
 
-    parts.push(element("p", {}, "People you invite can see and change your shopping list, history, pantry, recipes, foods, budgets, income, meal plan and recurring purchases. What each person logs under Nutrition stays their own."));
+    parts.push(element("p", {}, "People you add can see and change your shopping list, history, pantry, recipes, foods, budgets, income, meal plan and recurring purchases. What each person logs under Nutrition stays their own."));
     if (members.length > 0) {
       parts.push(
         element(

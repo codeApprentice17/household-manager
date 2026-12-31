@@ -2,8 +2,10 @@
 import { NAME_KEY } from "./keys.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 import { recordChanges } from "../cloud/sync.js";
+import { isPractice, loadPractice, savePractice } from "./practice.js";
 
-export function loadList(key) {
+// What is really saved, even during a tutorial
+export function loadSaved(key) {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
     return Array.isArray(saved) ? saved : [];
@@ -12,9 +14,15 @@ export function loadList(key) {
   }
 }
 
+export const loadList = (key) => (isPractice(key) ? loadPractice(key) : loadSaved(key));
+
 export function saveList(key, list) {
+  if (isPractice(key)) {
+    savePractice(key, list);
+    return;
+  }
   if (firebaseConfig) {
-    recordChanges(key, loadList(key), list);
+    recordChanges(key, loadSaved(key), list);
   }
   localStorage.setItem(key, JSON.stringify(list));
 }

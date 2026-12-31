@@ -1,10 +1,12 @@
 import { INCOME_KEY } from "../data/keys.js";
 import { formatPrice, formatDay } from "../data/format.js";
-import { addOptions, createButton } from "../ui/dom.js";
+import { addOptions } from "../ui/dom.js";
 import { INCOME_TYPES, createIncome, incomeEntries } from "../data/income.js";
 import { addDueIncomeAndSay } from "../ui/notices.js";
 import { loadList, saveList, signed } from "../data/storage.js";
 import { localDay } from "../data/shopping-list.js";
+import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
 const list = document.querySelector("#income-list");
@@ -17,6 +19,17 @@ const message = document.querySelector("#income-message");
 
 let editingId = null;
 
+const steps = createSteps(
+  form,
+  [
+    fieldStep(fields.source, { required: true, ask: "Enter who it came from." }),
+    fieldStep(fields.amount, { label: "Amount", required: true, value: () => (fields.amount.value === "" ? "" : `$${fields.amount.value}`), ask: "Enter an amount such as 1200." }),
+    fieldStep(fields.date, { required: true, ask: "Enter the date it was received." }),
+    fieldStep(fields.type, { normal: INCOME_TYPES[0], empty: INCOME_TYPES[0] })
+  ],
+  { submit: submitButton, cancel: document.querySelector("#cancel-income"), message }
+);
+
 function openForm(entry) {
   editingId = entry?.id ?? null;
   form.reset();
@@ -28,7 +41,7 @@ function openForm(entry) {
   message.textContent = "";
   form.hidden = false;
   showButton.hidden = true;
-  fields.source.focus();
+  steps.start({ editing: Boolean(entry) });
 }
 
 function closeForm() {
@@ -44,18 +57,24 @@ function createRow(entry) {
   const details = document.createElement("span");
   details.textContent = [formatPrice(entry.amount), entry.type, formatDay(entry.date), entry.addedBy && `added by ${entry.addedBy}`].filter(Boolean).join(" · ");
 
-  const edit = createButton("Edit", `Edit ${entry.source} on ${formatDay(entry.date)}`, () => openForm(entry));
-  edit.classList.add("edit-button");
-  const remove = createButton("Delete", `Delete ${entry.source} on ${formatDay(entry.date)}`, () => {
-    if (window.confirm(`Delete ${formatPrice(entry.amount)} from "${entry.source}"?`)) {
-      saveList(INCOME_KEY, loadList(INCOME_KEY).filter((other) => other.id !== entry.id));
-      closeForm();
-      render();
-    }
-  });
-  remove.classList.add("delete-button");
-
-  row.append(source, details, edit, remove);
+  const named = `${entry.source} on ${formatDay(entry.date)}`;
+  row.append(
+    source,
+    details,
+    editButton(`Edit ${named}`, () => openForm(entry)),
+    deleteButton(`Delete ${named}`, () =>
+      removeWithUndo({
+        question: `Delete ${formatPrice(entry.amount)} from "${entry.source}"?`,
+        said: `Deleted ${formatPrice(entry.amount)} from ${entry.source}.`,
+        keys: [INCOME_KEY],
+        remove: () => {
+          saveList(INCOME_KEY, loadList(INCOME_KEY).filter((other) => other.id !== entry.id));
+          closeForm();
+          render();
+        }
+      })
+    )
+  );
   return row;
 }
 

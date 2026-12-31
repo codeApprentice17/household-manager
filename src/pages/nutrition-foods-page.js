@@ -8,8 +8,10 @@ import {
 } from "../data/nutrition.js";
 import { loadList, saveList } from "../data/storage.js";
 import { createScannerControls, identifyProduct, wireScanner } from "../ui/barcode.js";
-import { createButton, element } from "../ui/dom.js";
+import { element } from "../ui/dom.js";
+import { editButton } from "../ui/row-actions.js";
 import { nutrientFields } from "../ui/nutrient-fields.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 
 const list = document.querySelector("#foods-list");
 const search = document.querySelector("#foods-search");
@@ -30,7 +32,18 @@ values.append(...fields.labels);
 
 const scannerControls = createScannerControls();
 scannerControls.elements.button.textContent = "Update by scanning barcode";
-form.querySelector("h2").after(scannerControls.wrapper);
+const moreOptions = document.querySelector("#edit-more");
+moreOptions.querySelector("summary").after(scannerControls.wrapper);
+
+const steps = createSteps(
+  form,
+  [
+    fieldStep(name, { required: true, ask: "Enter a name." }),
+    fieldStep(size, { label: "Serving size" }),
+    ...fields.steps(({ key }) => (key === "calories" ? { label: "Calories per serving" } : {}))
+  ],
+  { submit: document.querySelector("#edit-save"), cancel: document.querySelector("#edit-cancel"), message }
+);
 
 // The food being edited: what it is with any scanned product applied, and the barcode it will have
 let editing = null;
@@ -67,7 +80,8 @@ function open(food) {
   merging.hidden = others.length === 0;
   list.hidden = true;
   form.hidden = false;
-  name.focus();
+  moreOptions.open = false;
+  steps.start({ editing: true });
 }
 
 function close() {
@@ -100,6 +114,7 @@ function update(code, isCurrent) {
       name.value = found.name;
       fill(facts ? { label: facts.label, per: { ...typed, ...facts.per } } : { label: size.value, per: typed });
       source.hidden = false;
+      steps.refresh();
       const missing = missingAmounts(facts?.per ?? {});
       message.textContent = missing.length > 0 ? `Check ${missing.map(({ label }) => label.toLowerCase()).join(" and ")}: the database lists none.` : "";
     },
@@ -182,7 +197,7 @@ function draw() {
         element("span", {},
           element("strong", { textContent: food.brand ? `${food.name} (${food.brand})` : food.name }),
           element("small", { textContent: facts ? `Per ${servingName(facts.label)}: ${amountsLine(facts.per)}` : "No nutrition yet." })),
-        createButton("Edit", `Edit ${food.name}`, () => open(food)));
+        editButton(`Edit ${food.name}`, () => open(food)));
     })
     : [element("li", { textContent: text ? "No food with that name." : "Foods you add on Today appear here." })]));
 }

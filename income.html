@@ -22,16 +22,16 @@
       <nav class="section-nav" aria-label="Finance sections" data-current="income.html"></nav>
       <h1>Income</h1>
       <button id="show-income-form" type="button" aria-controls="income-form">+ Add income</button>
-      <form id="income-form" class="money-form" aria-label="Income" novalidate hidden>
+      <form id="income-form" class="money-form stepped" aria-label="Income" novalidate hidden>
         <label>Date received <input id="income-date" type="date"></label>
         <label>Source <input id="income-source" autocomplete="off"></label>
         <label>Amount ($) <input id="income-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Type <select id="income-type"></select></label>
+        <label>Type (optional) <select id="income-type"></select></label>
+        <p id="income-message" class="step-message" role="alert"></p>
         <div class="recurring-every">
           <button type="submit">Add</button>
           <button id="cancel-income" type="button">Cancel</button>
         </div>
-        <p id="income-message" role="alert"></p>
       </form>
       <p class="hint">A paycheck or other income that repeats can be set up under <a href="recurring.html">Recurring</a>.</p>
       <ul id="income-list" class="money-list" aria-label="Income"></ul>

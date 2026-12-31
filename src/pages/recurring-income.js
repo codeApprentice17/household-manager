@@ -1,11 +1,14 @@
 // The repeating income half of the Recurring page
 import { INCOME_KEY } from "../data/keys.js";
-import { addOptions, createButton } from "../ui/dom.js";
+import { addOptions } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { localDay } from "../data/shopping-list.js";
-import { INCOME_TYPES, incomeDetails, incomePlans } from "../data/income.js";
+import { INCOME_TYPES, incomeDetails, incomeEntries, incomePlans } from "../data/income.js";
 import { nextChargeDay, addDueIncome, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
 import { loadList, saveList } from "../data/storage.js";
+import { agreeToBacklog } from "../ui/notices.js";
+import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 
 // Returns a function that redraws the list
 export function setUpRecurringIncome() {
@@ -19,6 +22,25 @@ export function setUpRecurringIncome() {
   const status = document.querySelector("#paid-status");
 
   let editingId = null;
+
+  const steps = createSteps(
+    form,
+    [
+      fieldStep(fields.source, { required: true, ask: "Enter who pays it, such as an employer." }),
+      fieldStep(fields.amount, { label: "Amount", required: true, value: () => (fields.amount.value === "" ? "" : `$${fields.amount.value}`), ask: "Enter an amount such as 1200." }),
+      fieldStep(fields.every, {
+        label: "Repeats",
+        required: true,
+        fields: [fields.every, fields.unit],
+        parts: [document.querySelector("#paid-every-step")],
+        value: () => (fields.every.value === "" ? "" : interval({ every: Number(fields.every.value), unit: fields.unit.value })),
+        ask: "Enter how often it repeats, as a whole number."
+      }),
+      fieldStep(fields.start, { required: true, parts: [fields.start.closest("label"), document.querySelector("#paid-start-hint")], ask: "Enter the pay date." }),
+      fieldStep(fields.type, { normal: INCOME_TYPES[0], empty: INCOME_TYPES[0] })
+    ],
+    { submit: submitButton, cancel: document.querySelector("#cancel-paid"), message }
+  );
 
   function openForm(plan) {
     editingId = plan?.id ?? null;
@@ -34,7 +56,7 @@ export function setUpRecurringIncome() {
     message.textContent = "";
     form.hidden = false;
     showButton.hidden = true;
-    fields.source.focus();
+    steps.start({ editing: Boolean(plan) });
   }
 
   function closeForm() {
@@ -53,17 +75,23 @@ export function setUpRecurringIncome() {
         source.textContent = plan.source;
         const details = document.createElement("span");
         details.textContent = `${formatPrice(plan.amount)} ${interval(plan)} · next ${formatDay(nextChargeDay(plan))}`;
-        const edit = createButton("Edit", `Edit repeating ${plan.source}`, () => openForm(plan));
-        edit.classList.add("edit-button");
-        const remove = createButton("Delete", `Delete repeating ${plan.source}`, () => {
-          if (window.confirm(`Stop the repeating income "${plan.source}"? What has been received stays listed.`)) {
-            saveList(INCOME_KEY, loadList(INCOME_KEY).filter((other) => other.id !== plan.id));
-            closeForm();
-            render();
-          }
-        });
-        remove.classList.add("delete-button");
-        row.append(source, details, edit, remove);
+        row.append(
+          source,
+          details,
+          editButton(`Edit repeating ${plan.source}`, () => openForm(plan)),
+          deleteButton(`Delete repeating ${plan.source}`, () =>
+            removeWithUndo({
+              question: `Stop the repeating income "${plan.source}"? What has been received stays listed.`,
+              said: `Stopped ${plan.source}.`,
+              keys: [INCOME_KEY],
+              remove: () => {
+                saveList(INCOME_KEY, loadList(INCOME_KEY).filter((other) => other.id !== plan.id));
+                closeForm();
+                render();
+              }
+            })
+          )
+        );
         return row;
       })
     );
@@ -95,6 +123,11 @@ export function setUpRecurringIncome() {
       start,
       start === fields.start.dataset.original
     );
+    if (!agreeToBacklog(plan, incomeEntries(records), { amount: plan.amount, one: "payment", many: "payments", where: "income" })) {
+      steps.show("paid-start");
+      message.textContent = "Nothing was saved. To leave out past payments, enter the next date you will be paid.";
+      return;
+    }
     saveList(INCOME_KEY, previous ? records.map((record) => (record.id === plan.id ? plan : record)) : [...records, plan]);
     const added = addDueIncome();
     closeForm();

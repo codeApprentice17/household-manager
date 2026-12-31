@@ -23,18 +23,21 @@
       <h1>Today</h1>
       <dl id="today-totals" class="nutrition-totals"></dl>
       <h2>Add food</h2>
-      <form id="food-form" class="money-form" novalidate>
-        <label>Food <input id="food-name" autocomplete="off"></label>
+      <form id="food-form" class="money-form stepped" novalidate>
+        <label>What did you eat? <input id="food-name" autocomplete="off"></label>
         <ul id="food-suggestions" class="nutrition-suggestions" aria-label="Your foods"></ul>
         <p id="food-chosen" hidden><span></span> <button id="food-edit-values" type="button">Edit values</button></p>
         <p id="food-source" class="hint" hidden>From Open Food Facts, filled in by volunteers. Check it against the label.</p>
         <p id="food-search" hidden><a target="_blank" rel="noopener noreferrer">Search the web for nutrition facts</a></p>
         <div id="food-values" class="nutrition-values">
-          <label>Serving size, optional <input id="food-serving" autocomplete="off" placeholder="Such as 40 g or 1 sandwich"></label>
+          <label>Serving size (optional) <input id="food-serving" autocomplete="off" placeholder="Such as 40 g or 1 sandwich"></label>
         </div>
         <label>Servings eaten <input id="food-servings" inputmode="decimal" autocomplete="off" value="1"></label>
-        <button id="food-add" type="submit">Add food</button>
         <p id="food-message" role="status"></p>
+        <div class="recurring-every">
+          <button id="food-add" type="submit">Add food</button>
+          <button id="food-cancel" type="button" data-only-once-started>Cancel</button>
+        </div>
       </form>
       <h2>Eaten today</h2>
       <ul id="food-rows" class="nutrition-rows"></ul>

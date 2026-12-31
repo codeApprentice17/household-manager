@@ -120,6 +120,9 @@ test("a forgotten password can be reset by email", async () => {
   await tick();
   assert.deepEqual(backend.resets, ["a@example.test"]);
   assert.match(message(), /If there is an account for a@example\.test/);
+  const note = document.querySelector("#login-spam-note");
+  assert.equal(note.hidden, false);
+  assert.match(note.textContent, /spam or junk/);
 
   // Only when signing in, not while creating an account
   document.querySelector("#login-toggle").dispatchEvent(new window.Event("click"));
@@ -213,7 +216,9 @@ test("creating an account sends a verification email and keeps the app closed un
 
   document.querySelector("#verify-check").click();
   await tick();
-  assert.match(document.querySelector("#verify-message").textContent, /Not verified yet/);
+  // Where someone who cannot find the email gets stuck, so it still says where to look
+  assert.match(document.querySelector("#verify-message").textContent, /Not verified yet.*spam or junk/);
+  assert.match(document.querySelector("#verify-spam-note").textContent, /spam or junk/);
 
   backend.isVerified = true;
   document.querySelector("#verify-check").click();
@@ -256,11 +261,15 @@ test("inviting and removing people updates the household", async () => {
   const { window, document, backend } = await setUp();
   backend.setUser(verified);
   await tick();
+  // Said before anyone is added, not only afterwards
+  assert.match(document.querySelector("#household-invite").textContent, /We do not email them.*choose Join/);
   document.querySelector("#household-email").value = " Sam@Example.test ";
+  document.querySelector("#household-email").dispatchEvent(new window.Event("input"));
   document.querySelector("#household-invite").dispatchEvent(new window.Event("submit", { cancelable: true }));
   await tick();
   assert.deepEqual(backend.household.members, ["sam@example.test"]);
   assert.match(document.querySelector("#household-message").textContent, /No email is sent/);
+  assert.equal(document.querySelector("#household-email").value, "");
 
   await click(document, "Remove sam@example.test");
   assert.deepEqual(backend.household.members, []);

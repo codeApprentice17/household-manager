@@ -4,6 +4,7 @@
 import { layout, extensionOfPage, homeFor, titleOf } from "../extensions/registry.js";
 import { currentState } from "../extensions/current.js";
 import { updateFirstRun } from "./first-run.js";
+import { beginIfAsked, updateTutorial } from "./tutorial.js";
 
 const ICONS = {
   "index.html": '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -103,8 +104,11 @@ function draw() {
   }
 
   updateFirstRun(state);
+  updateTutorial({ page, on: !off, newAccount: state.newAccount });
 }
 
+// Before the page's own script runs, so that it starts on the practice data
+beginIfAsked(page, currentState().enabled);
 draw();
 // Changes arrive from other pages, from the cloud, and from the Features panel
 window.addEventListener("storage", draw);

@@ -119,7 +119,7 @@ test("a forgotten password can be reset by email", async () => {
   forgot.click();
   await tick();
   assert.deepEqual(backend.resets, ["a@example.test"]);
-  assert.match(message(), /If there is an account for a@example\.test/);
+  assert.match(message(), /If there is an account for a@example\.test.*spam or junk folder/);
 
   // Only when signing in, not while creating an account
   document.querySelector("#login-toggle").dispatchEvent(new window.Event("click"));
@@ -207,13 +207,16 @@ test("creating an account sends a verification email and keeps the app closed un
   await fill(document, window, { ...details, "login-repeat": "test-password" });
   assert.equal(backend.emails, 1);
   assert.equal(document.querySelector("#verify-panel").hidden, false);
+  // Verification emails often land in spam, so every message about one says where else to look
+  assert.match(document.querySelector("#verify-about").textContent, /spam or junk folder/);
+  assert.match(document.querySelector("#verify-message").textContent, /Email sent.*spam or junk folder/);
   assert.equal(document.body.classList.contains("signed-out"), true);
   assert.equal(server.size, 0);
   assert.deepEqual(Object.keys(watchers), []);
 
   document.querySelector("#verify-check").click();
   await tick();
-  assert.match(document.querySelector("#verify-message").textContent, /Not verified yet/);
+  assert.match(document.querySelector("#verify-message").textContent, /Not verified yet.*spam or junk folder/);
 
   backend.isVerified = true;
   document.querySelector("#verify-check").click();

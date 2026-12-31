@@ -116,7 +116,7 @@ function createLoginForm(backend, afterSignUp) {
     forgot.disabled = true;
     message.textContent = "";
     // Worded the same whether or not there is an account, so that the form does not reveal who has one
-    const sent = `If there is an account for ${address}, we have emailed it a link to set a new password. Check your spam folder too.`;
+    const sent = `If there is an account for ${address}, we have emailed it a link to set a new password. If it is not in your inbox within a few minutes, check your spam or junk folder.`;
     try {
       await backend.resetPassword(address);
       message.textContent = sent;
@@ -161,7 +161,7 @@ function createVerifyPanel(backend, onChecked) {
 
   async function sendEmail() {
     await backend.sendVerification();
-    message.textContent = "Email sent. Check your inbox and spam folder.";
+    message.textContent = "Email sent. If it is not in your inbox within a few minutes, check your spam or junk folder.";
   }
 
   run(send, sendEmail, "Could not send the email. Try again shortly.");
@@ -171,7 +171,7 @@ function createVerifyPanel(backend, onChecked) {
       const user = await backend.refresh();
       onChecked(user);
       if (user && !user.emailVerified) {
-        message.textContent = "Not verified yet. Open the link in the email first.";
+        message.textContent = "Not verified yet. Open the link in the email first. If you cannot find it, check your spam or junk folder, or choose Send email.";
       }
     },
     "Could not check. Try again shortly."
@@ -181,7 +181,7 @@ function createVerifyPanel(backend, onChecked) {
   return {
     panel,
     show(email) {
-      about.textContent = `Open the link we email to ${email}, then continue. If you have no email from us, choose Send email.`;
+      about.textContent = `Open the link we email to ${email}, then continue. It can take a few minutes and may land in your spam or junk folder. If it does not arrive, choose Send email.`;
     },
     async sendFirstEmail() {
       try {

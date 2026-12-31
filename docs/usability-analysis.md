@@ -65,6 +65,8 @@ These are strengths to preserve when making changes.
 
 **Validation:** ask a first-time household owner to add a member, then ask the invited person—without coaching—to find and accept the invitation. Observe whether either person expects an email or cannot find the Join action.
 
+**Status (30 December 2026):** addressed on `feature/usability-pass`, not yet released. The form is now "Household member's email" with an "Add member" button, and says before anything is added that the app does not email the person and what to tell them. Checked by the owner in a review copy. The uncoached owner/invitee validation above has not been run.
+
 ### F-02 — Retroactive recurring entries are created without a preview
 
 **Severity:** Moderate, with potential financial-record impact  
@@ -80,6 +82,8 @@ These are strengths to preserve when making changes.
 
 **Validation:** test a future start date, today's date, and a date several periods in the past. Confirm that users understand the difference and can predict how many records will be created.
 
+**Status (30 December 2026):** addressed on `feature/usability-pass`, not yet released. Saving a recurring purchase or repeating income whose dates reach before today now asks first, saying how many entries will be added and their date range; Cancel saves nothing. Today or later works as before. Checked by the owner in a review copy.
+
 ### F-03 — First-run setup configures features but does not guide the first task
 
 **Severity:** Moderate potential onboarding friction  
@@ -94,6 +98,8 @@ These are strengths to preserve when making changes.
 **Recommendation:** do not build a full tutorial system yet. Run a first-use task test first. If people hesitate, consider a short “start here” prompt or optional contextual help for the relevant feature. This finding relates to the owner's original idea #5 in `docs/future-ideas.md`, now marked Investigate rather than approved.
 
 **Validation:** give a new user the goal of adding a grocery item, recording a purchase, and finding it in the pantry. Do not explain the navigation beforehand. Record where they pause or ask for help.
+
+**Status (30 December 2026):** the owner reports real users struggling without a tutorial (section 9), which is the evidence this finding asked for. A walkthrough for each feature was built on `feature/usability-pass`, offered the first time a feature is opened and replayable from a ? beside each page heading. Not yet released or tested with real users.
 
 ### F-04 — Mobile navigation density needs a real-device check
 
@@ -120,6 +126,8 @@ These are strengths to preserve when making changes.
 **Potential gap:** this is a capable form, but a first-time user may not know which fields are essential and which can be skipped. The nutrition and paste-list sections are already collapsed; source and notes remain visible.
 
 **Recommendation:** validate the current form before changing it. If users hesitate, consider clearer grouping and progressive disclosure for optional details while keeping the basic recipe path short. Do not remove the existing food-linking or nutrition safeguards to simplify the form.
+
+**Status (30 December 2026):** following owner-reported feedback about too many options (section 9), the recipe form now shows name, ingredients and steps, with servings, times, own nutrition, source and notes under "More details". The food-linking and nutrition safeguards are unchanged. Not yet tested with real users.
 
 ## 5. Documentation context issue
 
@@ -159,3 +167,15 @@ Record observable hesitations, incorrect expectations, errors, and requests for 
 The best next development work is likely a small quality-focused slice rather than another large feature. First validate the invitation and recurring-entry findings, then implement the smallest changes that resolve confirmed friction. Test onboarding and mobile navigation before expanding tutorials or redesigning the information architecture.
 
 This baseline should be reconsidered after 3–5 completed features, after substantial navigation changes, and before or after any feature that materially changes a core workflow. Real-user testing remains separate from AI-led assessment.
+
+## 9. Owner-reported user feedback (30 December 2026)
+
+This section records feedback the owner reports from real users of the app. It was not gathered or observed by an AI, and it is kept apart from the source-level findings above. How many people reported each point was not recorded.
+
+| Feedback | What was done | Where |
+|---|---|---|
+| Emails from the app tend to land in spam folders. | Every message about an email the app sends (verification after sign-up, Send email again, "Not verified yet", password reset) now says to check the spam or junk folder if it has not arrived within a few minutes. Household invitations send no email; F-01 makes that clear instead. | `feature/usability-pass` |
+| People find the app hard to use because there is no tutorial to guide them through the features. | A game-style walkthrough for each feature: the page is dimmed except for the one thing to use next, and the person adds and ticks off practice items, which are thrown away at the end. Offered the first time a feature is opened (Start, Not now, Don't ask again); people already using the app are told once about the ? button instead. Relates to original idea #5 in `future-ideas.md`. | `feature/usability-pass` |
+| Each screen presents too many options; the usual path should come first, with edge cases as secondary options. | Forms show only the usual fields, with the rest under "More details", which names anything filled in under it while folded. Less used page actions moved behind a "More" button. Shopping list, pantry, recipes, recurring purchases, cash flow and purchase history. | `feature/usability-pass` |
+
+The owner reviewed each change in a review copy before it was committed. Whether the changes resolve the feedback for real users has not yet been checked; the validation session in section 7 is a suitable way to do so.

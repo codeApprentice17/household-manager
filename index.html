@@ -22,37 +22,48 @@
       <h1>Shopping List</h1>
       <button id="show-item-form" type="button" aria-controls="item-form" aria-expanded="false">+ Add item</button>
       <form id="item-form" hidden>
-        <button id="scan-barcode" class="scan-button" type="button">Scan barcode</button>
-        <div id="scanner" class="scanner" hidden>
-          <video id="scanner-video" class="scanner-video" playsinline muted autoplay></video>
-          <p class="hint">Hold the barcode level and well lit, about 6 inches (15 cm) away.</p>
-          <div class="scanner-manual">
-            <input id="barcode-number" class="barcode-number" type="text" inputmode="numeric" autocomplete="off" aria-label="Barcode number" placeholder="Or type the number">
-            <button id="barcode-lookup" type="button">Look up</button>
-            <button id="scanner-close" type="button">Stop</button>
-          </div>
-        </div>
-        <p id="barcode-status" class="barcode-status" role="status"></p>
         <label for="item-input">New item</label>
         <div class="form-row">
-          <div class="suggest-field">
-            <input id="item-input" name="item" type="text" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-controls="item-suggestions" aria-expanded="false">
-            <ul id="item-suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
+          <div class="name-with-scan">
+            <div class="suggest-field">
+              <input id="item-input" name="item" type="text" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-controls="item-suggestions" aria-expanded="false">
+              <ul id="item-suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
+            </div>
+            <button id="scan-barcode" class="scan-button" type="button" aria-label="Scan barcode">Scan</button>
           </div>
-          <span class="brand-field">
-            <label for="item-brand">Brand (optional)</label>
-            <input id="item-brand" name="brand" type="text" autocomplete="off">
-          </span>
-          <label for="item-category">Category</label>
-          <select id="item-category" name="category"></select>
+          <div id="scanner" class="scanner" hidden>
+            <video id="scanner-video" class="scanner-video" playsinline muted autoplay></video>
+            <p class="hint">Hold the barcode level and well lit, about 6 inches (15 cm) away.</p>
+            <div class="scanner-manual">
+              <input id="barcode-number" class="barcode-number" type="text" inputmode="numeric" autocomplete="off" aria-label="Barcode number" placeholder="Or type the number">
+              <button id="barcode-lookup" type="button">Look up</button>
+              <button id="scanner-close" type="button">Stop</button>
+            </div>
+          </div>
+          <p id="barcode-status" class="barcode-status" role="status"></p>
           <label for="item-quantity">Quantity</label>
           <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
-          <label for="item-store">Store</label>
-          <select id="item-store" name="store"></select>
-          <span class="price-field">
-            <label for="item-price">Unit price ($, optional)</label>
-            <input id="item-price" name="price" type="number" min="0" step="0.01">
-          </span>
+          <details id="item-more" class="more-details">
+            <summary>More details</summary>
+            <div class="more-fields">
+              <span class="brand-field" data-more="Brand">
+                <label for="item-brand">Brand</label>
+                <input id="item-brand" name="brand" type="text" autocomplete="off">
+              </span>
+              <span data-more="Category">
+                <label for="item-category">Category</label>
+                <select id="item-category" name="category"></select>
+              </span>
+              <span data-more="Store">
+                <label for="item-store">Store</label>
+                <select id="item-store" name="store"></select>
+              </span>
+              <span class="price-field" data-more="Price">
+                <label for="item-price">Unit price ($)</label>
+                <input id="item-price" name="price" type="number" min="0" step="0.01">
+              </span>
+            </div>
+          </details>
           <button type="submit">Add item</button>
           <button id="cancel-item" type="button">Cancel</button>
         </div>

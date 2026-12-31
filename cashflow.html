@@ -27,8 +27,13 @@
         <button type="button" data-preset="past-year">Past year</button>
       </div>
       <form id="cashflow-range" aria-label="Date range">
-        <label>From <input id="cashflow-from" type="date"></label>
-        <label>To <input id="cashflow-to" type="date"></label>
+        <details id="cashflow-custom" class="more-details">
+          <summary>Custom dates</summary>
+          <div class="more-fields">
+            <label>From <input id="cashflow-from" type="date"></label>
+            <label>To <input id="cashflow-to" type="date"></label>
+          </div>
+        </details>
         <label>Time interval
           <select id="cashflow-interval">
             <option value="day">Day</option>

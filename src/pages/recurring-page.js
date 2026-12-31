@@ -7,6 +7,7 @@ import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
 import { nextChargeDay, addDueCharges, restartedPlan, interval, dueDays, catchUpQuestion, UNIT_CHOICES } from "../data/recurring.js";
 import { setUpRecurringIncome } from "./recurring-income.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
+import { moreDetails } from "../ui/more-details.js";
 
 const list = document.querySelector("#recurring-list");
 const emptyMessage = document.querySelector("#recurring-empty-message");
@@ -17,6 +18,8 @@ const fields = Object.fromEntries(
 );
 const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#recurring-message");
+// Store and category, which most recurring charges do without
+const more = moreDetails(document.querySelector("#recurring-more"));
 
 let editingId = null;
 
@@ -31,6 +34,7 @@ function openForm(plan) {
   fields.start.dataset.original = fields.start.value;
   fields.store.value = plan?.store ?? "";
   fields.category.value = plan?.category ?? CATEGORIES[0];
+  more.show(Boolean(plan));
   submitButton.textContent = plan ? "Save" : "Add";
   message.textContent = "";
   form.hidden = false;

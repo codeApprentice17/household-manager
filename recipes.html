@@ -30,7 +30,13 @@
       </aside>
       <div id="recipe-overview">
         <button id="show-recipe-form" type="button" aria-controls="recipe-form">+ Add recipe</button>
-        <button id="show-link-form" type="button" aria-controls="link-form">Add from a link</button>
+        <details id="recipes-menu" class="page-menu">
+          <summary>More</summary>
+          <div class="page-menu-items">
+            <button id="show-link-form" type="button" aria-controls="link-form">Add from a link</button>
+            <button id="export-recipes" type="button" hidden>Export recipes</button>
+          </div>
+        </details>
         <form id="link-form" aria-label="Add from a link" novalidate hidden>
           <label for="link-address">Shared recipe link</label>
           <input id="link-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false">
@@ -44,20 +50,10 @@
         <ul id="recipe-list" aria-label="Recipes"></ul>
         <p id="recipe-empty-message">No recipes yet.</p>
         <p id="recipe-no-match" hidden>No recipes match.</p>
-        <button id="export-recipes" type="button" hidden>Export recipes</button>
       </div>
       <article id="recipe-view" hidden></article>
       <form id="recipe-form" aria-label="Recipe" novalidate hidden>
         <label>Name <input id="recipe-name" autocomplete="off"></label>
-        <label>Servings <input id="recipe-servings" type="number" min="1" step="1" inputmode="numeric"></label>
-        <div class="recipe-time">
-          <label>Prep time <input id="recipe-prep" type="number" min="0" step="any" inputmode="decimal"></label>
-          <select id="recipe-prep-unit" aria-label="Prep time unit"><option value="min">minutes</option><option value="hr">hours</option></select>
-        </div>
-        <div class="recipe-time">
-          <label>Cook time <input id="recipe-cook" type="number" min="0" step="any" inputmode="decimal"></label>
-          <select id="recipe-cook-unit" aria-label="Cook time unit"><option value="min">minutes</option><option value="hr">hours</option></select>
-        </div>
         <fieldset>
           <legend>Ingredients</legend>
           <div id="recipe-ingredient-rows"></div>
@@ -70,12 +66,26 @@
         </fieldset>
         <label>Steps, one per line <textarea id="recipe-steps" rows="8" placeholder="Heat the oven to 350°F.&#10;Mix the dry ingredients."></textarea></label>
         <section id="recipe-computed" aria-live="polite" hidden></section>
-        <details id="recipe-nutrition" class="nutrition-entry">
-          <summary>Your own nutrition per serving (optional)</summary>
-          <div id="recipe-nutrition-fields" class="nutrition-fields"></div>
+        <details id="recipe-more" class="more-details">
+          <summary>More details</summary>
+          <div class="more-fields">
+            <label data-more="Servings">Servings <input id="recipe-servings" type="number" min="1" step="1" inputmode="numeric"></label>
+            <div class="recipe-time" data-more="Prep time">
+              <label>Prep time <input id="recipe-prep" type="number" min="0" step="any" inputmode="decimal"></label>
+              <select id="recipe-prep-unit" aria-label="Prep time unit"><option value="min">minutes</option><option value="hr">hours</option></select>
+            </div>
+            <div class="recipe-time" data-more="Cook time">
+              <label>Cook time <input id="recipe-cook" type="number" min="0" step="any" inputmode="decimal"></label>
+              <select id="recipe-cook-unit" aria-label="Cook time unit"><option value="min">minutes</option><option value="hr">hours</option></select>
+            </div>
+            <details id="recipe-nutrition" class="nutrition-entry" data-more="Nutrition">
+              <summary>Your own nutrition per serving</summary>
+              <div id="recipe-nutrition-fields" class="nutrition-fields"></div>
+            </details>
+            <label data-more="Source link">Source link <input id="recipe-source" type="url" autocomplete="off"></label>
+            <label data-more="Notes">Notes <textarea id="recipe-notes" rows="3"></textarea></label>
+          </div>
         </details>
-        <label>Source link (optional) <input id="recipe-source" type="url" autocomplete="off"></label>
-        <label>Notes (optional) <textarea id="recipe-notes" rows="3"></textarea></label>
         <div class="recurring-every">
           <button type="submit">Add recipe</button>
           <button id="cancel-recipe" type="button">Cancel</button>

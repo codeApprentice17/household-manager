@@ -31,8 +31,13 @@
           <label>Period <select id="recurring-unit"></select></label>
         </div>
         <label>Next charge date <input id="recurring-start" type="date"></label>
-        <label>Store <select id="recurring-store"></select></label>
-        <label>Category <select id="recurring-category"></select></label>
+        <details id="recurring-more" class="more-details">
+          <summary>More details</summary>
+          <div class="more-fields">
+            <label data-more="Store">Store <select id="recurring-store"></select></label>
+            <label data-more="Category">Category <select id="recurring-category"></select></label>
+          </div>
+        </details>
         <p class="hint">A date today or earlier adds each charge since then to the history.</p>
         <div class="recurring-every">
           <button type="submit">Add</button>

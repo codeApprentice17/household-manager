@@ -4,6 +4,28 @@
   margin-bottom: 0.5rem;
 }
 
+/* On the shopping list, Scan sits beside the name it fills in */
+.name-with-scan {
+  display: flex;
+  flex: 1 0 100%;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
+.name-with-scan .suggest-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.name-with-scan .scan-button {
+  flex: 0 0 auto;
+  margin-bottom: 0;
+}
+
+#item-form .scanner {
+  flex: 1 0 100%;
+}
+
 .scanner-video {
   display: block;
   width: 100%;

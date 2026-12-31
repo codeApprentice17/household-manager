@@ -37,9 +37,11 @@ export function setUpSharedOffer({ onSaved }) {
   const form = document.querySelector("#link-form");
   const address = document.querySelector("#link-address");
   const message = document.querySelector("#link-message");
+  // While the link form is open, the menu that opened it steps aside
+  const opener = start.closest(".page-menu") ?? start;
   const showForm = (shown) => {
     form.hidden = !shown;
-    start.hidden = shown;
+    opener.hidden = shown;
   };
   start.addEventListener("click", () => {
     address.value = message.textContent = "";

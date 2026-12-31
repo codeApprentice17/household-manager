@@ -9,6 +9,7 @@ import { loadList, saveList, currentName } from "../../data/storage.js";
 import { announceAddedFoods } from "../../ui/added-foods.js";
 import { createButton, createInput, textElement } from "../../ui/dom.js";
 import { nutritionInputs } from "../../ui/facts-panel.js";
+import { moreDetails } from "../../ui/more-details.js";
 
 // pantryNames() is what to suggest for an ingredient, onToggle() follows the form opening or closing,
 // and onSaved(recipe) comes just before it closes on a save
@@ -25,6 +26,13 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
   const paste = document.querySelector("#recipe-paste");
   const pasteText = document.querySelector("#recipe-paste-text");
   const nutritionSection = document.querySelector("#recipe-nutrition");
+  // Servings, times, own nutrition, source and notes, which a first recipe does without
+  const moreSection = document.querySelector("#recipe-more");
+  const more = moreDetails(moreSection);
+  const showNutrition = () => {
+    moreSection.open = true;
+    nutritionSection.open = true;
+  };
   const nutritionFields = nutritionInputs(document.querySelector("#recipe-nutrition-fields"));
   const submitButton = form.querySelector("button[type='submit']");
   const message = document.querySelector("#recipe-message");
@@ -145,6 +153,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       input.value = recipe?.nutrition?.[key] ?? "";
     }
     nutritionSection.open = Boolean(recipe?.nutrition);
+    more.show(Boolean(recipe));
     paste.open = false;
     submitButton.textContent = recipe ? "Save" : "Add recipe";
     message.textContent = "";
@@ -193,12 +202,13 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
     const badFact = Object.values(nutritionFields).find((field) => field.validity.badInput);
     if (badFact) {
       message.textContent = "Nutrition amounts must be numbers.";
-      nutritionSection.open = true;
+      showNutrition();
       badFact.focus();
       return;
     }
     if (unreadable) {
       message.textContent = "Servings and times must be numbers.";
+      moreSection.open = true;
       unreadable.focus();
       return;
     }
@@ -228,7 +238,7 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
       message.textContent = error.message;
       const { field } = error;
       if (field.startsWith?.("nutrition-")) {
-        nutritionSection.open = true;
+        showNutrition();
         nutritionFields[field.slice("nutrition-".length)].focus();
         return;
       }
@@ -236,6 +246,9 @@ export function createRecipeForm({ pantryNames, onToggle, onSaved }) {
         typeof field === "object"
           ? ingredientRows.children[field.row].querySelector(`[data-part="${field.part}"]`)
           : fields[field] ?? ingredientRows.querySelector("input");
+      if (control && moreSection.contains(control)) {
+        moreSection.open = true;
+      }
       control?.focus();
       return;
     }

@@ -39,8 +39,13 @@
       <nav class="section-nav" aria-label="Finance sections" data-current="history.html"></nav>
         <h1 id="history-heading">Purchase History</h1>
       <div class="import">
-        <button id="import-button" type="button">Import CSV</button>
-        <button id="export-button" type="button">Export CSV</button>
+        <details id="history-menu" class="page-menu">
+          <summary>More</summary>
+          <div class="page-menu-items">
+            <button id="import-button" type="button">Import CSV</button>
+            <button id="export-button" type="button">Export CSV</button>
+          </div>
+        </details>
         <input id="import-file" type="file" accept=".csv,text/csv" hidden>
         <p id="import-status" role="status"></p>
       </div>

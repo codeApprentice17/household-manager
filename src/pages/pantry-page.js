@@ -13,6 +13,7 @@ import { servingFacts } from "../data/nutrition.js";
 import { currentExtensions } from "../extensions/current.js";
 import { readNutrition } from "../data/recipes.js";
 import { saveItemFood, foodForItem, findFoodByBarcode } from "../data/food-store.js";
+import { moreDetails } from "../ui/more-details.js";
 
 const lists = {
   stocked: document.querySelector("#pantry-list"),
@@ -43,6 +44,14 @@ let openId = null;
 let barcode = "";
 
 const nutritionSection = document.querySelector("#pantry-nutrition");
+// Brand, package size and nutrition, which a quick "Eggs, 12" does without
+const moreSection = document.querySelector("#pantry-more");
+const more = moreDetails(moreSection);
+// Opens the nutrition to show a problem with it, and the section around it
+function showNutrition() {
+  moreSection.open = true;
+  nutritionSection.open = true;
+}
 const nutritionFields = nutritionInputs(document.querySelector("#pantry-nutrition-fields"));
 const servingField = document.querySelector("#pantry-serving");
 const packageField = document.querySelector("#pantry-package");
@@ -59,6 +68,7 @@ function fillFood(food) {
   nutritionSection.open = Boolean(facts);
   packageField.value = food?.package?.amount ?? "";
   packageUnit.value = food?.package?.unit ?? "g";
+  more.refresh();
 }
 
 const scannerControls = createScannerControls();
@@ -73,6 +83,7 @@ function useBarcode(code, isCurrent) {
     if (item.food) {
       fillFood(item.food);
     }
+    more.refresh();
   };
   // A food you already have comes first, then what you have had before
   const food = findFoodByBarcode(loadList(FOODS_KEY), code);
@@ -118,6 +129,7 @@ attachAutocomplete(fields.name, document.querySelector("#pantry-suggestions"), {
       barcode = entry.food.barcode ?? "";
       fillFood(entry.food);
     }
+    more.refresh();
   }
 });
 
@@ -142,6 +154,7 @@ function openForm(item) {
   fields.quantity.value = item?.quantity ?? 1;
   fields.expires.value = item?.expires ?? "";
   fillFood(item ? foodForItem(item.id) : null);
+  more.show(Boolean(item));
   submitButton.textContent = item ? "Save" : "Add";
   message.textContent = "";
   status.textContent = "";
@@ -334,7 +347,7 @@ form.addEventListener("submit", (event) => {
   const badFact = Object.values(nutritionFields).find((field) => field.validity.badInput);
   if (badFact) {
     message.textContent = "Nutrition amounts must be numbers.";
-    nutritionSection.open = true;
+    showNutrition();
     badFact.focus();
     return;
   }
@@ -342,7 +355,7 @@ form.addEventListener("submit", (event) => {
     values.nutrition = readNutrition(Object.fromEntries(Object.entries(nutritionFields).map(([key, input]) => [key, input.value])));
   } catch (error) {
     message.textContent = error.message;
-    nutritionSection.open = true;
+    showNutrition();
     nutritionFields[error.field.slice("nutrition-".length)].focus();
     return;
   }

@@ -12,6 +12,7 @@ import { currentExtensions } from "../extensions/current.js";
 import { announceAddedFoods } from "../ui/added-foods.js";
 import { showToast } from "../ui/toast.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
+import { moreDetails } from "../ui/more-details.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
@@ -22,6 +23,8 @@ const brandInput = document.querySelector("#item-brand");
 const categorySelect = document.querySelector("#item-category");
 const list = document.querySelector("#shopping-list");
 const emptyMessage = document.querySelector("#empty-message");
+// Brand, category, store and price, which most items do without
+const more = moreDetails(document.querySelector("#item-more"));
 const suggestions = document.querySelector("#item-suggestions");
 const showFormButton = document.querySelector("#show-item-form");
 const cancelButton = document.querySelector("#cancel-item");
@@ -97,6 +100,7 @@ function fillFrom(previous) {
   priceInput.value = previous.price ?? "";
   brandInput.value = previous.brand ?? "";
   categorySelect.value = previous.category ?? CATEGORIES[0];
+  more.refresh();
 }
 
 // Names that start with the typed text come first, then names that contain it
@@ -256,6 +260,7 @@ function useBarcode(code, isCurrent) {
       input.value ||= product.name;
       brandInput.value ||= product.brand;
       scannedFood = product.food;
+      more.refresh();
     },
     onUnknown: () => input.focus(),
     messages: {
@@ -295,6 +300,7 @@ function closeForm() {
   scannedFood = null;
   barcodeStatus.textContent = "";
   form.reset();
+  more.show();
   hideSuggestions();
   form.hidden = true;
   showFormButton.hidden = false;

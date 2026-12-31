@@ -9,6 +9,7 @@ import { saveFile } from "../ui/save-file.js";
 import { createRecipeForm } from "./recipes/form.js";
 import { setUpSharedOffer } from "./recipes/shared-offer.js";
 import { createRecipeView, verdict, checksWithFoods } from "./recipes/view.js";
+import { pageMenu } from "../ui/more-details.js";
 
 const overview = document.querySelector("#recipe-overview");
 const list = document.querySelector("#recipe-list");
@@ -87,6 +88,7 @@ exportButton.addEventListener("click", () =>
   saveFile(`recipes-${new Date().toISOString().slice(0, 10)}.txt`, recipesToText(loadList(RECIPES_KEY)), "text/plain")
 );
 setUpSharedOffer({ onSaved: show });
+pageMenu(document.querySelector("#recipes-menu"));
 
 window.addEventListener("storage", render);
 window.addEventListener("pageshow", render);

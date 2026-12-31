@@ -232,13 +232,12 @@
   overflow-wrap: anywhere;
 }
 
-#show-link-form,
 .copy-shared {
   width: 100%;
   min-height: 2.75rem;
 }
 
-#show-link-form {
+#recipes-menu {
   margin-top: 0.5rem;
 }
 

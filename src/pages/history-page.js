@@ -8,6 +8,7 @@ import { saveFile } from "../ui/save-file.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { readPurchases, describeImport } from "../data/import.js";
 import { historyToCsv } from "../data/export.js";
+import { pageMenu } from "../ui/more-details.js";
 import { localDay } from "../data/shopping-list.js";
 
 const historyList = document.querySelector("#history-list");
@@ -173,6 +174,7 @@ for (const heading of sortHeadings) {
   });
 }
 
+pageMenu(document.querySelector("#history-menu"));
 const importButton = document.querySelector("#import-button");
 const importFile = document.querySelector("#import-file");
 const importStatus = document.querySelector("#import-status");

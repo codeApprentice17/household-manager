@@ -32,7 +32,16 @@ export function createHouseholdPanel(actions) {
   function inviteForm(email, members) {
     const input = element("input", { id: "household-email", type: "email", autocomplete: "off", required: true, value: typed });
     input.addEventListener("input", () => (typed = input.value));
-    const form = element("form", { id: "household-invite" }, element("label", {}, "Invite by email", input), element("button", { type: "submit" }, "Invite"));
+    // Said before adding anyone, because "invite" alone suggests the app emails them, and it does not
+    const hint = element("p", { id: "household-invite-hint", className: "hint" }, "The app does not email them. After you add them, tell them to sign in with this address, open Account and choose Join.");
+    input.setAttribute("aria-describedby", hint.id);
+    const form = element(
+      "form",
+      { id: "household-invite" },
+      element("label", {}, "Household member's email", input),
+      hint,
+      element("button", { type: "submit" }, "Add member")
+    );
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const invited = input.value.trim().toLowerCase();
@@ -42,13 +51,13 @@ export function createHouseholdPanel(actions) {
           return;
         }
         if (members.length >= MAX_MEMBERS) {
-          message.textContent = `A household can have up to ${MAX_MEMBERS} invited people.`;
+          message.textContent = `A household can have up to ${MAX_MEMBERS} added people.`;
           return;
         }
         await actions.setMembers([...members, invited]);
         typed = "";
         input.value = "";
-        message.textContent = `Invited ${invited}. No email is sent: ask them to sign in with that address, open Account and choose Join.`;
+        message.textContent = `Added ${invited}. No email is sent: tell them to sign in with that address, open Account and choose Join.`;
       });
     });
     return form;
@@ -75,7 +84,7 @@ export function createHouseholdPanel(actions) {
           element(
             "p",
             {},
-            `${invitation.owner} invited you. `,
+            `${invitation.owner} added you to their household. `,
             button("Join", `Join ${invitation.owner}'s household`, async () => {
               if (
                 window.confirm(
@@ -90,7 +99,7 @@ export function createHouseholdPanel(actions) {
       }
     }
 
-    parts.push(element("p", {}, "People you invite can see and change your shopping list, history, pantry, recipes, foods, budgets, income, meal plan and recurring purchases. What each person logs under Nutrition stays their own."));
+    parts.push(element("p", {}, "People you add can see and change your shopping list, history, pantry, recipes, foods, budgets, income, meal plan and recurring purchases. What each person logs under Nutrition stays their own."));
     if (members.length > 0) {
       parts.push(
         element(

@@ -261,6 +261,9 @@ test("inviting and removing people updates the household", async () => {
   await tick();
   assert.deepEqual(backend.household.members, ["sam@example.test"]);
   assert.match(document.querySelector("#household-message").textContent, /No email is sent/);
+  // Said before anyone is added, not only after
+  assert.match(document.querySelector("#household-invite-hint").textContent, /does not email them/);
+  assert.equal(document.querySelector("#household-invite button[type='submit']").textContent, "Add member");
 
   await click(document, "Remove sam@example.test");
   assert.deepEqual(backend.household.members, []);

@@ -1,7 +1,7 @@
 // Subscriptions and other charges that repeat. Each one adds an entry to the purchase history when it falls due.
 import { HISTORY_KEY, RECURRING_KEY, INCOME_KEY } from "./keys.js";
 import { incomeEntries, incomePlans } from "./income.js";
-import { dayToDate } from "./format.js";
+import { dayToDate, formatDay } from "./format.js";
 import { createItem, localDay } from "./shopping-list.js";
 import { loadList, saveList } from "./storage.js";
 
@@ -71,6 +71,23 @@ function collectDue(plans, known, today, record) {
     return paidThrough === (plan.paidThrough ?? "") ? plan : { ...plan, paidThrough };
   });
   return { entries, plans: updated };
+}
+
+// The days one plan would add now, oldest first, so a form can say what saving will do before it does it.
+// "known" is what is already recorded, as for dueCharges and dueIncome.
+export function dueDays(plan, known, today = localDay(new Date())) {
+  return collectDue([plan], known, today, (_plan, day) => day).entries;
+}
+
+// What saving a plan would add, worded for a question, or null when nothing before today would be added.
+// A charge falling today is what anyone expects, so it alone does not need asking about.
+export function catchUpQuestion(days, today, { one, many, where }) {
+  if (!days.some((day) => day < today)) {
+    return null;
+  }
+  const range = days.length === 1 ? `dated ${formatDay(days[0])}` : `from ${formatDay(days[0])} to ${formatDay(days.at(-1))}`;
+  const count = days.length === 1 ? `1 ${one}` : `${days.length} ${many}`;
+  return `This start date adds ${count} to ${where} now, ${range}. Add ${days.length === 1 ? "it" : "them"}?\n\nChoose Cancel to change the date instead.`;
 }
 
 // The history entries that have fallen due, and the plans moved on past them

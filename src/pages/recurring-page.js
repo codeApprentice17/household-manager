@@ -1,10 +1,10 @@
-import { RECURRING_KEY } from "../data/keys.js";
+import { HISTORY_KEY, RECURRING_KEY } from "../data/keys.js";
 import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
 import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
-import { nextChargeDay, addDueCharges, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
+import { nextChargeDay, addDueCharges, restartedPlan, interval, dueDays, catchUpQuestion, UNIT_CHOICES } from "../data/recurring.js";
 import { setUpRecurringIncome } from "./recurring-income.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
@@ -96,6 +96,14 @@ form.addEventListener("submit", (event) => {
 
   const { completed, quantity, ...details } = checked;
   const plan = restartedPlan({ ...details, every, unit: fields.unit.value }, previous, start, start === fields.start.dataset.original);
+  // Past charges change spending and budgets, so say how many and which dates before adding them
+  const today = localDay(new Date());
+  const question = catchUpQuestion(dueDays(plan, loadList(HISTORY_KEY), today), today, { one: "charge", many: "charges", where: "the history" });
+  if (question && !window.confirm(question)) {
+    message.textContent = "Nothing was saved. To add only charges from now on, set the next charge date to today or later.";
+    fields.start.focus();
+    return;
+  }
   saveList(RECURRING_KEY, previous ? plans.map((other) => (other.id === plan.id ? plan : other)) : [...plans, plan]);
   const added = addDueCharges();
   closeForm();

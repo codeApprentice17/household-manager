@@ -120,3 +120,16 @@ test("the cash flow page shows the totals and each period", async () => {
   assert.equal(periods.length, 13);
   assert.match(periods[0].textContent, /Net −\$30\.00.*In\$100\.00Out\$130\.00/);
 });
+
+test("repeating income with a past pay date asks first, and declining saves nothing", async () => {
+  const app = await loadApp({ page: "recurring", confirmResult: false });
+  click(findButton(app.document, "+ Add repeating income"));
+  const start = new Date();
+  start.setDate(start.getDate() - 28);
+  fill(app, "paid", { source: "Acme", amount: "1000", every: "2", unit: "week", start: localDay(start) });
+
+  assert.equal(app.confirmCalls.length, 1);
+  assert.match(app.confirmCalls[0], /adds 3 payments to your income now/);
+  assert.deepEqual(stored(app), []);
+  assert.match(app.document.querySelector("#paid-message").textContent, /Nothing was saved/);
+});

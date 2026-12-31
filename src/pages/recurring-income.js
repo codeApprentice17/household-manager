@@ -3,8 +3,8 @@ import { INCOME_KEY } from "../data/keys.js";
 import { addOptions, createButton } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { localDay } from "../data/shopping-list.js";
-import { INCOME_TYPES, incomeDetails, incomePlans } from "../data/income.js";
-import { nextChargeDay, addDueIncome, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
+import { INCOME_TYPES, incomeDetails, incomePlans, incomeEntries } from "../data/income.js";
+import { nextChargeDay, addDueIncome, restartedPlan, interval, dueDays, catchUpQuestion, UNIT_CHOICES } from "../data/recurring.js";
 import { loadList, saveList } from "../data/storage.js";
 
 // Returns a function that redraws the list
@@ -95,6 +95,14 @@ export function setUpRecurringIncome() {
       start,
       start === fields.start.dataset.original
     );
+    // Past payments change cash flow, so say how many and which dates before adding them
+    const today = localDay(new Date());
+    const question = catchUpQuestion(dueDays(plan, incomeEntries(records), today), today, { one: "payment", many: "payments", where: "your income" });
+    if (question && !window.confirm(question)) {
+      message.textContent = "Nothing was saved. To add only payments from now on, set the next pay date to today or later.";
+      fields.start.focus();
+      return;
+    }
     saveList(INCOME_KEY, previous ? records.map((record) => (record.id === plan.id ? plan : record)) : [...records, plan]);
     const added = addDueIncome();
     closeForm();

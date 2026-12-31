@@ -1,0 +1,116 @@
+/* The "?" beside a heading, and the tutorial it starts (ui/tutorial.js) */
+
+.page-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.help-button {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: white;
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-weight: bold;
+}
+
+.tutorial-offer {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+}
+
+.tutorial-offer p,
+.tutorial-text {
+  margin: 0 0 0.6rem;
+}
+
+/* The shade is the ring's own shadow, so that what it goes round stays bright */
+.tutorial-ring {
+  position: fixed;
+  z-index: 20;
+  border: 3px solid #ffd54a;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 60%);
+  pointer-events: none;
+}
+
+.tutorial-bubble {
+  position: fixed;
+  z-index: 21;
+  left: 0.75rem;
+  right: 0.75rem;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: white;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
+}
+
+.tutorial-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tutorial-text {
+  font-size: 1.1rem;
+}
+
+.tutorial-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.tutorial-buttons button {
+  min-height: 2.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  background: white;
+  color: var(--accent);
+}
+
+.tutorial-buttons .tutorial-next {
+  background: var(--accent);
+  color: white;
+  font-weight: bold;
+}
+
+.tutorial-buttons .tutorial-skip {
+  border-color: transparent;
+  text-decoration: underline;
+}
+
+/* Something that cannot be used yet was tapped */
+.tutorial-bubble.nudge {
+  animation: tutorial-nudge 0.3s;
+}
+
+@keyframes tutorial-nudge {
+  25% {
+    transform: translateX(-6px);
+  }
+
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-bubble.nudge {
+    animation: none;
+    outline: 3px solid #ffd54a;
+  }
+}

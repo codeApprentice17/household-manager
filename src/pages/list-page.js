@@ -1,5 +1,5 @@
 import { STORAGE_KEY, HISTORY_KEY } from "../data/keys.js";
-import { addOptions, createButton } from "../ui/dom.js";
+import { addOptions } from "../ui/dom.js";
 import { formatPrice } from "../data/format.js";
 import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList, signed } from "../data/storage.js";
@@ -12,6 +12,8 @@ import { currentExtensions } from "../extensions/current.js";
 import { announceAddedFoods } from "../ui/added-foods.js";
 import { showToast } from "../ui/toast.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
+import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
@@ -88,7 +90,7 @@ function sayBought(item) {
 function closeItemEditor(id) {
   editingItemId = null;
   render();
-  list.querySelector(`[data-id="${id}"] button`)?.focus();
+  list.querySelector(`[data-id="${id}"] .edit-button`)?.focus();
 }
 
 function fillFrom(previous) {
@@ -97,6 +99,20 @@ function fillFrom(previous) {
   priceInput.value = previous.price ?? "";
   brandInput.value = previous.brand ?? "";
   categorySelect.value = previous.category ?? CATEGORIES[0];
+  steps.refresh();
+}
+
+// The name the rest was last filled in for, so that going back over it does not undo what was changed since
+let filledFor = "";
+
+// Fills in the last purchase's details once a full known name has been entered
+function fillKnown() {
+  const name = input.value.trim().toLowerCase();
+  const previous = name === filledFor ? null : latestPurchases(history).get(name);
+  filledFor = name;
+  if (previous) {
+    fillFrom(previous);
+  }
 }
 
 // Names that start with the typed text come first, then names that contain it
@@ -108,7 +124,10 @@ const hideSuggestions = attachAutocomplete(input, suggestions, {
       .map(([, entry]) => [entry.name, entry]),
   choose: (entry) => {
     input.value = entry.name;
+    filledFor = entry.name.trim().toLowerCase();
     fillFrom(entry);
+    // Bought before, so every question has an answer already
+    steps.finish();
   }
 });
 
@@ -169,23 +188,27 @@ function createItemRow(item) {
     addText("added-by", `Added by ${item.addedBy}`);
   }
 
-  const editButton = createButton("Edit", `Edit ${item.name}`, () => {
-    editingItemId = item.id;
-    render();
-    list.querySelector("form input")?.focus();
-  });
-
-  // The visible word is short; the accessible name still says which item
-  const deleteButton = createButton("Delete", `Delete ${item.name}`, () => {
-    items = items.filter((other) => other.id !== item.id);
-    saveItems();
-    render();
-  });
-  deleteButton.classList.add("delete-button");
-
-  editButton.classList.add("edit-button");
-
-  row.append(checkbox, content, editButton, deleteButton);
+  row.append(
+    checkbox,
+    content,
+    editButton(`Edit ${item.name}`, () => {
+      editingItemId = item.id;
+      render();
+      list.querySelector("form button")?.focus();
+    }),
+    deleteButton(`Delete ${item.name}`, () =>
+      removeWithUndo({
+        question: `Delete ${item.name} from the list?`,
+        said: `Deleted ${item.name}.`,
+        keys: [STORAGE_KEY],
+        remove: () => {
+          items = items.filter((other) => other.id !== item.id);
+          saveItems();
+          render();
+        }
+      })
+    )
+  );
   return row;
 }
 
@@ -249,20 +272,23 @@ function useBarcode(code, isCurrent) {
     previous: findByBarcode(history, code),
     usePrevious: (previous) => {
       input.value = previous.name;
+      filledFor = previous.name.trim().toLowerCase();
       fillFrom(previous);
+      steps.finish();
     },
     // Anything typed while waiting is kept
     useProduct: (product) => {
       input.value ||= product.name;
       brandInput.value ||= product.brand;
       scannedFood = product.food;
+      steps.show("item-quantity");
     },
     onUnknown: () => input.focus(),
     messages: {
       previous: "Filled in from your last purchase.",
       unreachable: "Could not reach the product database. Enter the details; the barcode will be remembered.",
       unknown: "Product not found. Enter the details once and the barcode will be remembered.",
-      found: "Found in Open Food Facts. Check the details and add the price and store."
+      found: "Found in Open Food Facts. Check the details."
     }
   });
 }
@@ -280,12 +306,35 @@ const scanner = wireScanner(
   useBarcode
 );
 
+const steps = createSteps(
+  form,
+  [
+    fieldStep(input, {
+      label: "Item",
+      required: true,
+      ask: "Type what you need.",
+      parts: [document.querySelector("#scan-barcode"), document.querySelector("#scanner"), document.querySelector("#item-name-step")],
+      done: () => {
+        fillKnown();
+        return latestPurchases(history).has(filledFor);
+      }
+    }),
+    fieldStep(quantityInput, { required: true, ask: "Enter a whole number, 1 or more." }),
+    fieldStep(storeSelect, { empty: "No store" }),
+    fieldStep(priceInput, { label: "Unit price", value: () => (priceInput.value === "" ? "" : `$${priceInput.value}`), ask: "Enter a price such as 3.50." }),
+    fieldStep(brandInput),
+    fieldStep(categorySelect, { normal: CATEGORIES[0], empty: CATEGORIES[0] })
+  ],
+  { submit: form.querySelector("button[type='submit']"), cancel: cancelButton, message: document.querySelector("#item-message"), onLeave: (step) => step.id === "item-input" && scanner.close() }
+);
+
 // The page shows just the list until the user asks to add an item
 function openForm() {
   form.hidden = false;
   showFormButton.hidden = true;
   showFormButton.setAttribute("aria-expanded", "true");
-  input.focus();
+  filledFor = "";
+  steps.start();
 }
 
 // Closing discards whatever was typed
@@ -311,14 +360,8 @@ form.addEventListener("keydown", (event) => {
   }
 });
 
-// Fill in the last purchase's details once a full known name has been entered.
-// "change" rather than "input", so typing past a shorter name fills nothing.
-input.addEventListener("change", () => {
-  const previous = latestPurchases(history).get(input.value.trim().toLowerCase());
-  if (previous) {
-    fillFrom(previous);
-  }
-});
+// "change" rather than "input", so typing past a shorter name fills nothing
+input.addEventListener("change", fillKnown);
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -330,7 +373,8 @@ form.addEventListener("submit", (event) => {
     rememberScannedFood(item.name);
     render();
     closeForm();
-  } catch {
+  } catch (error) {
+    document.querySelector("#item-message").textContent = error.message;
     input.focus();
   }
 });

@@ -1,11 +1,13 @@
-import { RECURRING_KEY } from "../data/keys.js";
-import { addOptions, createButton } from "../ui/dom.js";
+import { RECURRING_KEY, HISTORY_KEY } from "../data/keys.js";
+import { addOptions } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
-import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
+import { agreeToBacklog, addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
 import { nextChargeDay, addDueCharges, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
 import { setUpRecurringIncome } from "./recurring-income.js";
+import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
 const list = document.querySelector("#recurring-list");
@@ -19,6 +21,26 @@ const submitButton = form.querySelector("button[type='submit']");
 const message = document.querySelector("#recurring-message");
 
 let editingId = null;
+
+const steps = createSteps(
+  form,
+  [
+    fieldStep(fields.name, { required: true }),
+    fieldStep(fields.price, { label: "Amount", required: true, value: () => (fields.price.value === "" ? "" : `$${fields.price.value}`), ask: "Enter an amount such as 15.49." }),
+    fieldStep(fields.every, {
+      label: "Repeats",
+      required: true,
+      fields: [fields.every, fields.unit],
+      parts: [document.querySelector("#recurring-every-step")],
+      value: () => (fields.every.value === "" ? "" : interval({ every: Number(fields.every.value), unit: fields.unit.value })),
+      ask: "Enter how often it repeats, as a whole number."
+    }),
+    fieldStep(fields.start, { required: true, parts: [fields.start.closest("label"), document.querySelector("#recurring-start-hint")], ask: "Enter the charge date." }),
+    fieldStep(fields.store, { empty: "No store" }),
+    fieldStep(fields.category, { normal: CATEGORIES[0], empty: CATEGORIES[0] })
+  ],
+  { submit: submitButton, cancel: document.querySelector("#cancel-recurring"), message }
+);
 
 function openForm(plan) {
   editingId = plan?.id ?? null;
@@ -35,7 +57,7 @@ function openForm(plan) {
   message.textContent = "";
   form.hidden = false;
   showButton.hidden = true;
-  fields.name.focus();
+  steps.start({ editing: Boolean(plan) });
 }
 
 function closeForm() {
@@ -55,18 +77,23 @@ function render() {
       const details = document.createElement("span");
       details.textContent = `${formatPrice(plan.price)} ${interval(plan)} · next ${formatDay(nextChargeDay(plan))}`;
 
-      const editButton = createButton("Edit", `Edit ${plan.name}`, () => openForm(plan));
-      editButton.classList.add("edit-button");
-      const deleteButton = createButton("Delete", `Delete ${plan.name}`, () => {
-        if (window.confirm(`Stop the recurring purchase "${plan.name}"? Past charges stay in the history.`)) {
-          saveList(RECURRING_KEY, loadList(RECURRING_KEY).filter((other) => other.id !== plan.id));
-          closeForm();
-          render();
-        }
-      });
-      deleteButton.classList.add("delete-button");
-
-      row.append(name, details, editButton, deleteButton);
+      row.append(
+        name,
+        details,
+        editButton(`Edit ${plan.name}`, () => openForm(plan)),
+        deleteButton(`Delete ${plan.name}`, () =>
+          removeWithUndo({
+            question: `Stop the recurring purchase "${plan.name}"? Past charges stay in the history.`,
+            said: `Stopped ${plan.name}.`,
+            keys: [RECURRING_KEY],
+            remove: () => {
+              saveList(RECURRING_KEY, loadList(RECURRING_KEY).filter((other) => other.id !== plan.id));
+              closeForm();
+              render();
+            }
+          })
+        )
+      );
       return row;
     })
   );
@@ -96,6 +123,11 @@ form.addEventListener("submit", (event) => {
 
   const { completed, quantity, ...details } = checked;
   const plan = restartedPlan({ ...details, every, unit: fields.unit.value }, previous, start, start === fields.start.dataset.original);
+  if (!agreeToBacklog(plan, loadList(HISTORY_KEY), { amount: plan.price, one: "charge", many: "charges", where: "purchases" })) {
+    steps.show("recurring-start");
+    message.textContent = "Nothing was saved. To leave out past charges, enter the next date it will be charged.";
+    return;
+  }
   saveList(RECURRING_KEY, previous ? plans.map((other) => (other.id === plan.id ? plan : other)) : [...plans, plan]);
   const added = addDueCharges();
   closeForm();

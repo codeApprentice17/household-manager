@@ -1,10 +1,11 @@
 import { HISTORY_KEY } from "../data/keys.js";
-import { createButton, tickedValues, addCheckboxes } from "../ui/dom.js";
+import { tickedValues, addCheckboxes } from "../ui/dom.js";
 import { formatPrice, formatDate } from "../data/format.js";
 import { filterHistory, sortHistory, totalPrice, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
 import { createEditForm } from "../ui/edit-form.js";
 import { saveFile } from "../ui/save-file.js";
+import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { readPurchases, describeImport } from "../data/import.js";
 import { historyToCsv } from "../data/export.js";
@@ -39,7 +40,7 @@ function saveHistory() {
 function closeEditor(id) {
   editingId = null;
   renderHistory();
-  historyList.querySelector(`[data-id="${id}"] button`)?.focus();
+  historyList.querySelector(`[data-id="${id}"] .edit-button`)?.focus();
 }
 
 function visibleHistory() {
@@ -61,6 +62,7 @@ function renderHistory() {
   const openRow = historyList.querySelector("form")?.closest("tr");
   historyList.replaceChildren();
   historyTable.hidden = history.length === 0;
+  document.querySelector("#sort-toggle").hidden = history.length === 0;
   filterPanel.hidden = history.length === 0;
   const searches = [filterText, filterFrom, filterTo].filter((control) => control.value.trim()).length;
   showFilterCount(searches + filterForm.querySelectorAll("input[type='checkbox']:checked").length);
@@ -123,27 +125,39 @@ function renderHistory() {
     });
     cells[1].classList.add("item-name");
 
-    const editButton = createButton("Edit", `Edit ${entry.name} in history`, () => {
-      editingId = entry.id;
-      renderHistory();
-      historyList.querySelector("form input")?.focus();
-    });
-
-    const deleteButton = createButton("Delete", `Delete ${entry.name} from history`, () => {
-      history = history.filter((other) => other.id !== entry.id);
-      saveHistory();
-      renderHistory();
-    });
-    deleteButton.classList.add("delete-button");
-
     const actions = document.createElement("td");
     actions.classList.add("history-actions");
-    actions.append(editButton, deleteButton);
+    actions.append(
+      editButton(`Edit ${entry.name} in history`, () => {
+        editingId = entry.id;
+        renderHistory();
+        historyList.querySelector("form button")?.focus();
+      }),
+      deleteButton(`Delete ${entry.name} from history`, () =>
+        removeWithUndo({
+          question: `Delete ${entry.name} from your purchases?`,
+          said: `Deleted ${entry.name}.`,
+          keys: [HISTORY_KEY],
+          remove: () => {
+            history = history.filter((other) => other.id !== entry.id);
+            saveHistory();
+            renderHistory();
+          }
+        })
+      )
+    );
 
     row.append(...cells, actions);
     historyList.append(row);
   }
 }
+
+// On a phone the headings are a row of buttons, shown when asked for
+const sortToggle = document.querySelector("#sort-toggle");
+sortToggle.addEventListener("click", () => {
+  const open = historyTable.classList.toggle("sorting");
+  sortToggle.setAttribute("aria-expanded", String(open));
+});
 
 addCheckboxes(filterCategories, CATEGORY_CHOICES);
 // "No store" goes last among the boxes

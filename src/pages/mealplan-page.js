@@ -10,6 +10,7 @@ import { checkPantry } from "../data/recipes.js";
 import { localDay } from "../data/shopping-list.js";
 import { loadList, saveList, signed } from "../data/storage.js";
 import { element, createButton } from "../ui/dom.js";
+import { deleteButton, removeWithUndo } from "../ui/row-actions.js";
 
 const weekLabel = document.querySelector("#meal-week-label");
 const dayList = document.querySelector("#meal-days");
@@ -29,13 +30,31 @@ const textInput = element("input", { id: "meal-text", autocomplete: "off", place
 const message = element("p", { id: "meal-message" });
 message.setAttribute("role", "alert");
 const cancel = element("button", { type: "button", id: "meal-cancel" }, "Cancel");
+const recipeLabel = element("label", {}, "Which recipe?", recipeSelect);
+const textLabel = element("label", {}, "What are you having?", textInput);
+const swap = element("button", { type: "button", id: "meal-swap", className: "step-more" });
+
+// Either a recipe or something typed is asked for, never both. What was put in the other one is dropped.
+function askFor(recipe) {
+  recipeLabel.hidden = !recipe;
+  textLabel.hidden = recipe;
+  swap.textContent = recipe ? "Something else instead" : "Choose a recipe instead";
+  (recipe ? textInput : recipeSelect).value = "";
+  message.textContent = "";
+}
+swap.addEventListener("click", () => {
+  askFor(recipeLabel.hidden);
+  (recipeLabel.hidden ? textInput : recipeSelect).focus();
+});
+
 // Kept and moved about rather than rebuilt, so that a redraw does not discard what was typed
 const mealForm = element(
   "form",
-  { id: "meal-form", className: "money-form" },
-  element("label", {}, "Recipe", recipeSelect),
-  element("label", {}, "Or something else", textInput),
+  { id: "meal-form", className: "money-form stepped" },
+  recipeLabel,
+  textLabel,
   element("div", { className: "recurring-every" }, element("button", { type: "submit" }, "Add"), cancel),
+  swap,
   message
 );
 
@@ -49,9 +68,10 @@ function openForm(day) {
     element("option", { value: "" }, recipes.length > 0 ? "Choose a recipe" : "No recipes yet"),
     ...recipes.map((recipe) => element("option", { value: recipe.id }, recipe.name))
   );
-  message.textContent = "";
+  askFor(recipes.length > 0);
+  swap.hidden = recipes.length === 0;
   render();
-  recipeSelect.focus();
+  (recipeLabel.hidden ? textInput : recipeSelect).focus();
 }
 
 function closeForm() {
@@ -64,11 +84,17 @@ function mealRow(meal, recipes) {
   const name = recipe
     ? element("a", { href: `recipes.html?open=${encodeURIComponent(recipe.id)}` }, recipe.name)
     : element("span", {}, meal.recipeId ? `${meal.name} (recipe deleted)` : meal.name);
-  const remove = createButton("Remove", `Remove ${meal.name} from ${formatDay(meal.date)}`, () => {
-    saveList(MEALPLAN_KEY, loadList(MEALPLAN_KEY).filter((other) => other.id !== meal.id));
-    render();
-  });
-  remove.classList.add("delete-button");
+  const remove = deleteButton(`Remove ${meal.name} from ${formatDay(meal.date)}`, () =>
+    removeWithUndo({
+      question: `Remove ${meal.name} from ${formatDay(meal.date)}?`,
+      said: `Removed ${meal.name}.`,
+      keys: [MEALPLAN_KEY],
+      remove: () => {
+        saveList(MEALPLAN_KEY, loadList(MEALPLAN_KEY).filter((other) => other.id !== meal.id));
+        render();
+      }
+    })
+  );
   return element("li", {}, name, ...logButton(meal, recipe), remove);
 }
 

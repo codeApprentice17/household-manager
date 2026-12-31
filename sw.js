@@ -1,5 +1,5 @@
 // Network first, so a reachable server always wins; the saved copy is for when it is not
-const CACHE = "shopping-list-v51";
+const CACHE = "shopping-list-v52";
 const FILES = [
   "./",
   "index.html",
@@ -32,6 +32,8 @@ const FILES = [
   "styles/scanner.css",
   "styles/shopping-list.css",
   "styles/spending.css",
+  "styles/steps.css",
+  "styles/tutorial.css",
   "manifest.webmanifest",
   "src/cloud/account.js",
   "src/ui/install.js",
@@ -44,6 +46,7 @@ const FILES = [
   "src/extensions/current.js",
   "src/extensions/enabled.js",
   "src/extensions/goals.js",
+  "src/extensions/tutorials.js",
   "src/extensions/registry.js",
   "src/extensions/summaries.js",
   "src/data/budgets.js",
@@ -59,9 +62,11 @@ const FILES = [
   "src/data/food-store.js",
   "src/data/recipe-foods.js",
   "src/data/foods.js",
+  "src/data/undo.js",
   "src/data/units.js",
   "src/data/nutrition.js",
   "src/data/pantry.js",
+  "src/data/practice.js",
   "src/data/product-facts.js",
   "src/data/recipes.js",
   "src/data/recurring.js",
@@ -100,9 +105,12 @@ const FILES = [
   "src/ui/nav.js",
   "src/ui/notices.js",
   "src/ui/nutrient-fields.js",
+  "src/ui/row-actions.js",
   "src/ui/save-file.js",
   "src/ui/sidebar.js",
+  "src/ui/steps.js",
   "src/ui/toast.js",
+  "src/ui/tutorial.js",
   // The sign-in and database library, so the installed app still starts offline
   // The barcode scanner, so scanning works with a poor signal in a store
   "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",

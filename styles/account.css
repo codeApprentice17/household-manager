@@ -49,6 +49,14 @@ body:not(.signed-out) #verify-panel {
   overflow-wrap: anywhere;
 }
 
+.email-note {
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  background: white;
+}
+
 #login-repeat {
   font-size: 16px;
 }
@@ -69,6 +77,11 @@ body:not(.signed-out) #verify-panel {
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.5rem;
+}
+
+#household-invite-note {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 #household-invite label {

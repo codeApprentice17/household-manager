@@ -95,7 +95,7 @@ function readTime(label, field, amount, unit) {
   return { amount: Number(text), unit };
 }
 
-function readIngredients(rows) {
+export function readIngredients(rows) {
   const ingredients = [];
   rows.forEach((row, index) => {
     const name = row.name.trim();

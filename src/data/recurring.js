@@ -73,6 +73,16 @@ function collectDue(plans, known, today, record) {
   return { entries, plans: updated };
 }
 
+// What saving a plan would add for days already past, or null when there are none. "known" is as for collectDue.
+// "more" is set when there are too many to add in one go, and the rest would follow later.
+export function backlog(plan, known, today = localDay(new Date())) {
+  const { entries: days, plans } = collectDue([plan], known, today, (_, day) => day);
+  if (!days.some((day) => day < today)) {
+    return null;
+  }
+  return { count: days.length, first: days[0], last: days.at(-1), more: nextChargeDay(plans[0]) <= today };
+}
+
 // The history entries that have fallen due, and the plans moved on past them
 export function dueCharges(plans, history, today = localDay(new Date())) {
   return collectDue(plans, history, today, (plan, day, id) => {

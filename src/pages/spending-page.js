@@ -2,6 +2,7 @@ import { HISTORY_KEY, BUDGETS_KEY } from "../data/keys.js";
 import { formatPrice, dayToDate } from "../data/format.js";
 import { filterHistory, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../data/spending.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { loadList, saveList } from "../data/storage.js";
 import { readLimit, budgetStatus } from "../data/budgets.js";
@@ -123,21 +124,45 @@ function showBudgetForm(show) {
   editBudgets.hidden = show;
 }
 
-editBudgets.addEventListener("click", () => {
-  const limits = new Map(loadList(BUDGETS_KEY).map((budget) => [budget.id, budget.amount]));
+// The boxes are made when first asked for, and kept, so that the steps keep to the same ones
+let budgetSteps = null;
+function setUpBudgetForm() {
   budgetFields.replaceChildren(
     ...CATEGORIES.map((category) => {
       const label = document.createElement("label");
       const input = document.createElement("input");
-      Object.assign(input, { type: "number", min: "0", step: "0.01", inputMode: "decimal", value: limits.get(category) ?? "" });
+      Object.assign(input, { type: "number", min: "0", step: "0.01", inputMode: "decimal" });
       input.dataset.category = category;
       label.append(`${category} ($)`, input);
       return label;
     })
   );
+  budgetSteps = createSteps(
+    budgetForm,
+    [...budgetFields.querySelectorAll("input")].map((input) => ({
+      ...fieldStep(input, {
+        label: input.dataset.category,
+        empty: "No budget",
+        value: () => (input.value === "" ? "" : `$${input.value} a month`),
+        ask: "Enter an amount such as 250, or leave it empty."
+      }),
+      id: input.dataset.category
+    })),
+    { submit: budgetForm.querySelector("button[type='submit']"), cancel: document.querySelector("#cancel-budgets"), message: budgetMessage }
+  );
+}
+
+editBudgets.addEventListener("click", () => {
+  const limits = new Map(loadList(BUDGETS_KEY).map((budget) => [budget.id, budget.amount]));
+  if (!budgetSteps) {
+    setUpBudgetForm();
+  }
+  for (const input of budgetFields.querySelectorAll("input")) {
+    input.value = limits.get(input.dataset.category) ?? "";
+  }
   budgetMessage.textContent = "";
   showBudgetForm(true);
-  budgetFields.querySelector("input").focus();
+  budgetSteps.start({ editing: true });
 });
 
 document.querySelector("#cancel-budgets").addEventListener("click", () => showBudgetForm(false));

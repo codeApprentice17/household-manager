@@ -73,11 +73,17 @@ test("items can be deleted one after another until the list is empty", async () 
   assert.equal(document.querySelector("#empty-message").hidden, false);
 });
 
-test("individual delete does not ask for confirmation", async () => {
-  const { document, confirmCalls } = await loadApp({ storage: seedItems(THREE_ITEMS) });
+test("deleting asks first, and can be undone", async () => {
+  const declined = await loadApp({ storage: seedItems(THREE_ITEMS), confirmResult: false });
+  click(findButton(declined.document, "Delete Milk"));
+  assert.match(declined.confirmCalls[0], /Delete Milk/);
+  assert.ok(itemNames(declined.document).includes("Milk"));
+  assert.equal(declined.document.querySelector(".toast"), null);
 
+  const { document } = await loadApp({ storage: seedItems(THREE_ITEMS) });
   click(findButton(document, "Delete Milk"));
-
-  assert.equal(confirmCalls.length, 0);
   assert.ok(!itemNames(document).includes("Milk"));
+  click(document.querySelector(".toast button"));
+  assert.deepEqual(JSON.parse(document.defaultView.localStorage.getItem(STORAGE_KEY)), THREE_ITEMS);
+  assert.ok(itemNames(document).includes("Milk"));
 });

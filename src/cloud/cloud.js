@@ -9,6 +9,7 @@ import { createProfilePanel } from "./account.js";
 import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
 import { announceAddedFoods } from "../ui/added-foods.js";
 import { showToast } from "../ui/toast.js";
+import { isPractising } from "../data/practice.js";
 import { migratePantryFoods } from "../data/food-migration.js";
 
 // The signed-in person's display name, kept for the pages to mark what they add
@@ -37,6 +38,15 @@ const WRONG_DETAILS = ["auth/invalid-credential", "auth/wrong-password", "auth/u
 // Anything unexpected is named by its code, so that it can be looked into rather than put down to a typing mistake
 const unexpected = (what, error) => `${what} Try again shortly.${error?.code ? ` (${error.code})` : ""}`;
 
+// Our emails often land in spam, so wherever one is waited for this stays on show rather than going with the next message
+const spamNote = (id, hidden = false) =>
+  element(
+    "p",
+    { id, className: "email-note", hidden },
+    element("strong", {}, "Check your spam or junk folder."),
+    " Our emails often end up there, and can take a few minutes to arrive."
+  );
+
 // One form for both signing in and creating an account
 function createLoginForm(backend, afterSignUp) {
   const email = element("input", { id: "login-email", type: "email", autocomplete: "username", required: true });
@@ -46,6 +56,7 @@ function createLoginForm(backend, afterSignUp) {
   const heading = element("h1");
   const message = element("p", { id: "login-message" });
   message.setAttribute("role", "alert");
+  const resetNote = spamNote("login-spam-note", true);
   const button = element("button", { type: "submit" });
   const toggle = element("button", { id: "login-toggle", type: "button", className: "link-button" });
   const forgot = element("button", { id: "login-forgot", type: "button", className: "link-button" }, "Forgot password?");
@@ -58,6 +69,7 @@ function createLoginForm(backend, afterSignUp) {
     repeatLabel,
     button,
     message,
+    resetNote,
     forgot,
     toggle
   );
@@ -74,6 +86,7 @@ function createLoginForm(backend, afterSignUp) {
     repeat.required = create;
     repeat.value = "";
     message.textContent = "";
+    resetNote.hidden = true;
   }
   setMode(false);
   toggle.addEventListener("click", () => setMode(!creating));
@@ -116,12 +129,20 @@ function createLoginForm(backend, afterSignUp) {
     forgot.disabled = true;
     message.textContent = "";
     // Worded the same whether or not there is an account, so that the form does not reveal who has one
-    const sent = `If there is an account for ${address}, we have emailed it a link to set a new password. Check your spam folder too.`;
+    const sent = `If there is an account for ${address}, we have emailed it a link to set a new password.`;
+    const saySent = () => {
+      message.textContent = sent;
+      resetNote.hidden = false;
+    };
     try {
       await backend.resetPassword(address);
-      message.textContent = sent;
+      saySent();
     } catch (error) {
-      message.textContent = error?.code === "auth/user-not-found" ? sent : AUTH_ERRORS[error?.code] ?? unexpected("Could not send the email.", error);
+      if (error?.code === "auth/user-not-found") {
+        saySent();
+      } else {
+        message.textContent = AUTH_ERRORS[error?.code] ?? unexpected("Could not send the email.", error);
+      }
     }
     forgot.disabled = false;
   });
@@ -141,6 +162,7 @@ function createVerifyPanel(backend, onChecked) {
     { id: "verify-panel", className: "container", hidden: true },
     element("h1", {}, "Verify your email"),
     about,
+    spamNote("verify-spam-note"),
     check,
     send,
     message,
@@ -161,7 +183,7 @@ function createVerifyPanel(backend, onChecked) {
 
   async function sendEmail() {
     await backend.sendVerification();
-    message.textContent = "Email sent. Check your inbox and spam folder.";
+    message.textContent = "Email sent. Check your inbox, and your spam or junk folder.";
   }
 
   run(send, sendEmail, "Could not send the email. Try again shortly.");
@@ -171,7 +193,7 @@ function createVerifyPanel(backend, onChecked) {
       const user = await backend.refresh();
       onChecked(user);
       if (user && !user.emailVerified) {
-        message.textContent = "Not verified yet. Open the link in the email first.";
+        message.textContent = "Not verified yet. Open the link in the email first. If you cannot find it, look in your spam or junk folder.";
       }
     },
     "Could not check. Try again shortly."
@@ -285,6 +307,10 @@ export function startCloud(backend) {
       arrived.add(key);
       if (arrived.size === total) {
         setSynced(true);
+        // During a tutorial the lists are practice ones. This is done the next time a page is opened.
+        if (isPractising()) {
+          return;
+        }
         // Only once everything has been read, so that foods made on another device are not made twice
         migratePantryFoods(({ foods, itemIds, filled }) => {
           announceAddedFoods(foods, itemIds);
@@ -302,7 +328,7 @@ export function startCloud(backend) {
           applyRemote(key, entries);
           arrive(key);
           waiting.delete(key);
-          if (waiting.size === 0) {
+          if (waiting.size === 0 && !isPractising()) {
             addDueChargesAndSay();
             addDueIncomeAndSay();
           }

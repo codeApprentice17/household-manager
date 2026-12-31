@@ -11,8 +11,10 @@ import { localDay } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
 import { announceAddedFoods, announceUpdatedFood } from "../ui/added-foods.js";
 import { createScannerControls, identifyProduct, wireScanner } from "../ui/barcode.js";
-import { createButton, element } from "../ui/dom.js";
+import { element } from "../ui/dom.js";
 import { nutrientFields } from "../ui/nutrient-fields.js";
+import { deleteButton, removeWithUndo } from "../ui/row-actions.js";
+import { createSteps, fieldStep } from "../ui/steps.js";
 
 const summary = document.querySelector("#today-totals");
 const form = document.querySelector("#food-form");
@@ -49,6 +51,7 @@ function showValues() {
   chosenLine.hidden = true;
   values.hidden = false;
   offerSearch();
+  steps.refresh();
 }
 
 function clearForm() {
@@ -59,6 +62,7 @@ function clearForm() {
   suggestions.replaceChildren();
   barcodeStatus.textContent = "";
   showValues();
+  steps.start({ focus: false });
 }
 
 // A food fills the form, ready for how much of it this time. One eaten before shows its values on one line.
@@ -80,15 +84,15 @@ function choose(food, saved) {
   const missing = missingAmounts(per);
   if (!("calories" in per) || (!saved && missing.length > 0)) {
     showValues();
+    steps.show(`food-${missing[0]?.key ?? "calories"}`);
     message.textContent = `No ${missing.map(({ label }) => label.toLowerCase()).join(" or ")} listed. Fill in from the label.`;
   } else {
     chosenLine.querySelector("span").textContent = `Per ${servingName(facts.label)}: ${amountsLine(per)}`;
     chosenLine.hidden = false;
     values.hidden = true;
     offerSearch();
+    steps.show("food-servings");
   }
-  servings.focus();
-  servings.select();
 }
 
 // A barcode scanned before uses the food saved then. Otherwise the database is asked.
@@ -114,6 +118,34 @@ function useBarcode(code, isCurrent) {
 }
 
 const scanner = wireScanner(scannerControls.elements, useBarcode);
+
+// A food that is known already only needs how much of it there was
+const unknown = () => !values.hidden;
+const [calories, ...others] = fields.steps(({ key }) => ({
+  when: unknown,
+  ...(key === "calories" && {
+    required: true,
+    label: "Calories per serving",
+    parts: [fields.inputs.calories.closest("label"), search],
+    problem: () => foodProblem(name.value.trim() || "food", readAmounts({ calories: fields.inputs.calories.value }))
+  })
+}));
+const steps = createSteps(
+  form,
+  [
+    fieldStep(name, {
+      label: "Food",
+      required: true,
+      ask: "Type what you ate.",
+      parts: [scannerControls.elements.button, scannerControls.elements.panel, name.closest("label"), suggestions]
+    }),
+    calories,
+    fieldStep(servings, { required: true, problem: () => servingsProblem(readNumber(servings.value)) }),
+    fieldStep(size, { label: "Serving size", when: unknown }),
+    ...others
+  ],
+  { submit: document.querySelector("#food-add"), cancel: document.querySelector("#food-cancel"), message, onLeave: (step) => step.id === "food-name" && scanner.close() }
+);
 
 // Saves what the form says about the food, if anything has changed, and gives the food's id
 function rememberFood(typedName, label, typed) {
@@ -168,12 +200,16 @@ function draw() {
       element("span", {}, element("strong", { textContent: entry.name }),
         element("small", { textContent: `${entry.servings} × ${servingName(entry.serving)}: ${amountsLine(entry)}` }),
         ...(entry.coverage ? [element("small", { textContent: coverageNote(entry.coverage) })] : [])),
-      createButton("Delete", `Delete ${entry.name}`, () => {
-        if (confirm(`Delete ${entry.name}?`)) {
-          saveList(FOODLOG_KEY, loadList(FOODLOG_KEY).filter((other) => other.id !== entry.id));
-          draw();
-        }
-      })))
+      deleteButton(`Delete ${entry.name}`, () =>
+        removeWithUndo({
+          question: `Delete ${entry.name}?`,
+          said: `Deleted ${entry.name}.`,
+          keys: [FOODLOG_KEY],
+          remove: () => {
+            saveList(FOODLOG_KEY, loadList(FOODLOG_KEY).filter((other) => other.id !== entry.id));
+            draw();
+          }
+        }))))
     : [element("li", { textContent: "Nothing added yet today." })]));
 }
 
@@ -200,7 +236,7 @@ name.addEventListener("input", () => {
 
 document.querySelector("#food-edit-values").addEventListener("click", () => {
   showValues();
-  size.focus();
+  steps.show("food-calories");
 });
 
 form.addEventListener("submit", (event) => {
@@ -237,6 +273,13 @@ form.addEventListener("submit", (event) => {
   }
 });
 
+document.querySelector("#food-cancel").addEventListener("click", () => {
+  scanner.close();
+  clearForm();
+  message.textContent = "";
+});
+
+steps.start({ focus: false });
 draw();
 // Changes arrive from other pages and from the cloud. An app left open overnight starts the new day when looked at.
 window.addEventListener("storage", draw);

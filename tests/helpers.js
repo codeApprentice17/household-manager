@@ -37,7 +37,7 @@ let loadCount = 0;
  * `storage` is a plain object of localStorage contents to carry over, which
  * lets a test simulate a page reload or moving to another page.
  */
-export async function loadApp({ page = "list", storage = {}, confirmResult = true, extensions = "all", search = "" } = {}) {
+export async function loadApp({ page = "list", storage = {}, confirmResult = true, extensions = "all", search = "", session = {} } = {}) {
   const { html, script } = PAGES[page];
   // "infer" leaves the choice unsaved, as for an account that has never opened the Features panel
   if (extensions === "all" && !(SETTINGS_KEY in storage)) {
@@ -48,6 +48,11 @@ export async function loadApp({ page = "list", storage = {}, confirmResult = tru
 
   for (const [key, value] of Object.entries(storage)) {
     window.localStorage.setItem(key, value);
+  }
+
+  // What only this tab knows, such as a tutorial asked for before the page was loaded afresh
+  for (const [key, value] of Object.entries(session)) {
+    window.sessionStorage.setItem(key, value);
   }
 
   // A page that is turned off sends the person home; a test window cannot navigate, so it is noted instead

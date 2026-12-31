@@ -3,7 +3,8 @@ import { HISTORY_KEY } from "../data/keys.js";
 import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList } from "../data/storage.js";
 import { findByBarcode, identifyProduct, wireScanner, createScannerControls } from "./barcode.js";
-import { addOptions, createButton, createInput } from "./dom.js";
+import { addOptions, createButton, createInput, element } from "./dom.js";
+import { createSteps, fieldStep } from "./steps.js";
 
 // The same time of day on another date (YYYY-MM-DD), in the user's time zone
 function moveToDay(isoDate, day) {
@@ -30,7 +31,7 @@ function createSelect(choices) {
 // Calls onSave with the validated details; entries with a purchase date can edit it too
 export function createEditForm(entry, { onSave, onCancel }) {
   const editForm = document.createElement("form");
-  editForm.classList.add("edit-form");
+  editForm.classList.add("edit-form", "stepped");
 
   const storeControl = createSelect(STORE_CHOICES);
   const categoryControl = createSelect(CATEGORY_CHOICES);
@@ -43,11 +44,11 @@ export function createEditForm(entry, { onSave, onCancel }) {
 
   editForm.append(
     createField("Name", createInput("text", { required: true }), "name", entry.name),
-    createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
-    createField("Category", categoryControl, "category", entry.category ?? CATEGORIES[0]),
     createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
     createField("Store", storeControl, "store", entry.store ?? ""),
-    createField("Unit price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? "")
+    createField("Unit price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? ""),
+    createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
+    createField("Category", categoryControl, "category", entry.category ?? CATEGORIES[0])
   );
   if (originalDate) {
     editForm.append(createField("Purchased", createInput("date", { required: true }), "purchasedAt", originalDate));
@@ -68,10 +69,12 @@ export function createEditForm(entry, { onSave, onCancel }) {
         // A purchase without a price or store says nothing about them
         field("price").value = previous.price ?? field("price").value;
         field("store").value = previous.store || field("store").value;
+        steps.refresh();
       },
       useProduct: (product) => {
         field("name").value = product.name;
         field("brand").value = product.brand;
+        steps.refresh();
       },
       messages: {
         previous: "Replaced with your last purchase of this barcode. Check, then Save.",
@@ -82,10 +85,28 @@ export function createEditForm(entry, { onSave, onCancel }) {
     });
   });
 
-  editForm.append(wrapper, save, createButton("Cancel", "Cancel editing", () => {
+  const cancel = createButton("Cancel", "Cancel editing", () => {
     scanner.close();
     onCancel();
-  }));
+  });
+  const message = element("p", { className: "step-message" });
+  message.setAttribute("role", "alert");
+  editForm.prepend(wrapper);
+  editForm.append(message, element("div", { className: "recurring-every" }, save, cancel));
+  const steps = createSteps(
+    editForm,
+    [
+      // Scanning goes with the name, which is what it replaces
+      fieldStep(field("name"), { required: true, parts: [field("name").closest("label"), elements.button, elements.panel] }),
+      fieldStep(field("quantity"), { required: true, ask: "Enter a whole number, 1 or more." }),
+      fieldStep(storeControl, { empty: "No store" }),
+      fieldStep(field("price"), { value: () => (field("price").value === "" ? "" : `$${field("price").value}`), ask: "Enter a price such as 3.50." }),
+      fieldStep(field("brand")),
+      fieldStep(categoryControl),
+      ...(originalDate ? [fieldStep(field("purchasedAt"), { required: true, ask: "Enter the date it was bought." })] : [])
+    ],
+    { submit: save, cancel, message, onLeave: (step) => step.id === "name" && scanner.close() }
+  );
 
   editForm.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -112,10 +133,11 @@ export function createEditForm(entry, { onSave, onCancel }) {
       }
       scanner.close();
       onSave(details);
-    } catch {
-      editForm.querySelector("input").focus();
+    } catch (error) {
+      message.textContent = error.message;
     }
   });
+  steps.start({ editing: true, focus: false });
 
   return editForm;
 }

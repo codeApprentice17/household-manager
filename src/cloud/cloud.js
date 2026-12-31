@@ -10,6 +10,7 @@ import { addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
 import { announceAddedFoods } from "../ui/added-foods.js";
 import { showToast } from "../ui/toast.js";
 import { migratePantryFoods } from "../data/food-migration.js";
+import { isPracticing } from "../data/storage.js";
 
 // The signed-in person's display name, kept for the pages to mark what they add
 function rememberName(name) {
@@ -285,6 +286,10 @@ export function startCloud(backend) {
       arrived.add(key);
       if (arrived.size === total) {
         setSynced(true);
+        // Not during a walkthrough, whose lists are a practice copy: the next page load does it on the real ones
+        if (isPracticing()) {
+          return;
+        }
         // Only once everything has been read, so that foods made on another device are not made twice
         migratePantryFoods(({ foods, itemIds, filled }) => {
           announceAddedFoods(foods, itemIds);
@@ -302,7 +307,7 @@ export function startCloud(backend) {
           applyRemote(key, entries);
           arrive(key);
           waiting.delete(key);
-          if (waiting.size === 0) {
+          if (waiting.size === 0 && !isPracticing()) {
             addDueChargesAndSay();
             addDueIncomeAndSay();
           }

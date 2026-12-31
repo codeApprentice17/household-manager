@@ -1,0 +1,112 @@
+/* Walkthroughs: the offer, the ? button, and the dimmed page with one thing to use */
+
+.page-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.page-title h1 {
+  min-width: 0;
+}
+
+.help-button {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: white;
+  color: var(--accent);
+  font-weight: bold;
+  font-size: 1.2rem;
+}
+
+.tutorial-offer {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.5rem;
+  background: #eef4fb;
+}
+
+.tutorial-offer p {
+  margin: 0 0 0.5rem;
+}
+
+.tutorial-offer-buttons,
+.tutorial-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tutorial-start,
+.tutorial-next {
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 0.25rem;
+  color: white;
+  font-weight: bold;
+}
+
+.tutorial-next:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Above everything on the page, the toolbar included */
+.tutorial-shade,
+.tutorial-cover,
+.tutorial-ring,
+.tutorial-card {
+  position: fixed;
+  z-index: 20;
+}
+
+.tutorial-shade {
+  background: rgb(0 0 0 / 55%);
+}
+
+/* Catches taps on something that is only being shown */
+.tutorial-cover {
+  background: transparent;
+}
+
+.tutorial-ring {
+  box-sizing: border-box;
+  border: 3px solid #ffd43b;
+  border-radius: 0.4rem;
+  pointer-events: none;
+}
+
+.tutorial-card {
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(var(--above-bar, 0px) + 0.75rem);
+  max-width: 30rem;
+  margin: 0 auto;
+  padding: 0.9rem 1rem;
+  background: white;
+  border-radius: 0.5rem;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 35%);
+}
+
+.tutorial-card-top {
+  top: calc(0.75rem + env(safe-area-inset-top));
+  bottom: auto;
+}
+
+.tutorial-progress {
+  margin: 0 0 0.3rem;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.tutorial-say {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+}

@@ -1,6 +1,7 @@
 // The Features panel on the Account page: one switch for each feature, and what carried over when one is turned on
 import { EXTENSIONS, missingSuggestions, titleOf } from "../extensions/registry.js";
-import { withExtension, choiceEntry, explain } from "../extensions/enabled.js";
+import { withExtension, withChoice, explain } from "../extensions/enabled.js";
+import { withOffers } from "../extensions/tutorials.js";
 import { currentExtensions as current } from "../extensions/current.js";
 import { summaryFor } from "../extensions/summaries.js";
 import { removeItems } from "../data/pantry.js";
@@ -49,7 +50,10 @@ list.append(...EXTENSIONS.map(({ id, title, about }) => {
   hints.set(id, hint);
   box.addEventListener("change", () => {
     const result = withExtension(current(), id, box.checked);
-    saveList(SETTINGS_KEY, [choiceEntry(result.enabled)]);
+    const settings = withChoice(loadList(SETTINGS_KEY), result.enabled);
+    // A feature turned on is new to this person, so its walkthrough is offered the first time it is opened
+    const turnedOn = box.checked ? [id, ...result.also.filter((other) => result.enabled.has(other))] : [];
+    saveList(SETTINGS_KEY, turnedOn.length ? withOffers(settings, turnedOn, true) : settings);
     message.textContent = explain(id, box.checked, result.also);
     summary.replaceChildren();
     if (box.checked) {

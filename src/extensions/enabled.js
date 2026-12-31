@@ -54,6 +54,9 @@ export function withExtension(enabled, id, on) {
 // The entry to save for a set of enabled ids
 export const choiceEntry = (enabled) => ({ id: CHOICE_ID, enabled: IDS.filter((id) => enabled.has(id)) });
 
+// The settings with the choice replaced and everything else in them kept
+export const withChoice = (settings, enabled) => [...settings.filter((record) => record.id !== CHOICE_ID), choiceEntry(enabled)];
+
 // "Meal plan needs Recipes, so Recipes is on too."
 export function explain(id, on, also) {
   if (also.length === 0) {

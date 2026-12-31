@@ -2,9 +2,10 @@
 // and everything stays changeable under Features on the Account page.
 import { GOALS, featuresForGoals } from "../extensions/goals.js";
 import { EXTENSIONS, withRequirements } from "../extensions/registry.js";
-import { choiceEntry, STARTING_SET } from "../extensions/enabled.js";
+import { withChoice, STARTING_SET } from "../extensions/enabled.js";
+import { withOffers } from "../extensions/tutorials.js";
 import { isSynced } from "../cloud/sync.js";
-import { saveList } from "../data/storage.js";
+import { loadList, saveList } from "../data/storage.js";
 import { SETTINGS_KEY } from "../data/keys.js";
 import { element } from "./dom.js";
 
@@ -15,7 +16,8 @@ const current = () => document.querySelector("#first-run");
 const behind = () => [document.querySelector("main"), document.querySelector("nav.tab-bar")].filter(Boolean);
 
 function save(enabled) {
-  saveList(SETTINGS_KEY, [choiceEntry(enabled)]);
+  // Each feature starting now offers its walkthrough the first time it is opened
+  saveList(SETTINGS_KEY, withOffers(withChoice(loadList(SETTINGS_KEY), enabled), [...enabled], true));
   // The toolbar and the page redraw on this event, which also closes the question
   window.dispatchEvent(new window.Event("storage"));
 }

@@ -26,7 +26,8 @@ export const SETTINGS_KEY = "shopping-list-settings";
 
 // What a person who has turned every extension on has saved. Pages load this way unless a test says otherwise.
 export const ALL_EXTENSIONS = {
-  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["list", "pantry", "recipes", "mealplan", "nutrition", "budget"] }])
+  // Someone settled in, who has been told about the walkthroughs and has none waiting to be offered
+  [SETTINGS_KEY]: JSON.stringify([{ id: "extensions", enabled: ["list", "pantry", "recipes", "mealplan", "nutrition", "budget"] }, { id: "tutorials", ask: [] }])
 };
 
 let loadCount = 0;
@@ -37,7 +38,7 @@ let loadCount = 0;
  * `storage` is a plain object of localStorage contents to carry over, which
  * lets a test simulate a page reload or moving to another page.
  */
-export async function loadApp({ page = "list", storage = {}, confirmResult = true, extensions = "all", search = "" } = {}) {
+export async function loadApp({ page = "list", storage = {}, session = {}, confirmResult = true, extensions = "all", search = "" } = {}) {
   const { html, script } = PAGES[page];
   // "infer" leaves the choice unsaved, as for an account that has never opened the Features panel
   if (extensions === "all" && !(SETTINGS_KEY in storage)) {
@@ -48,6 +49,10 @@ export async function loadApp({ page = "list", storage = {}, confirmResult = tru
 
   for (const [key, value] of Object.entries(storage)) {
     window.localStorage.setItem(key, value);
+  }
+  // This tab's own storage, where a walkthrough keeps its progress and practice lists
+  for (const [key, value] of Object.entries(session)) {
+    window.sessionStorage.setItem(key, value);
   }
 
   // A page that is turned off sends the person home; a test window cannot navigate, so it is noted instead
@@ -68,6 +73,7 @@ export async function loadApp({ page = "list", storage = {}, confirmResult = tru
     window,
     document: window.document,
     localStorage: window.localStorage,
+    sessionStorage: window.sessionStorage,
     HTMLElement: window.HTMLElement,
     Event: window.Event,
     MouseEvent: window.MouseEvent,

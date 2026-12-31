@@ -33,6 +33,7 @@ const FILES = [
   "styles/scanner.css",
   "styles/shopping-list.css",
   "styles/spending.css",
+  "styles/tutorial.css",
   "manifest.webmanifest",
   "src/cloud/account.js",
   "src/ui/install.js",
@@ -47,6 +48,7 @@ const FILES = [
   "src/extensions/goals.js",
   "src/extensions/registry.js",
   "src/extensions/summaries.js",
+  "src/extensions/tutorials.js",
   "src/data/budgets.js",
   "src/data/cashflow.js",
   "src/data/export.js",
@@ -105,6 +107,7 @@ const FILES = [
   "src/ui/save-file.js",
   "src/ui/sidebar.js",
   "src/ui/toast.js",
+  "src/ui/tutorial.js",
   // The sign-in and database library, so the installed app still starts offline
   // The barcode scanner, so scanning works with a poor signal in a store
   "https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/iife/ponyfill.js",

@@ -28,3 +28,6 @@ export const PERSONAL_OWNER_KEY = "shopping-list-personal-owner";
 export const ACCOUNT_KEY = "shopping-list-account";
 // The display name of whoever is signed in
 export const NAME_KEY = "shopping-list-name";
+
+// Kept in this browser tab only: the walkthrough in progress, while it runs on a practice copy of the lists
+export const PRACTICE_KEY = "shopping-list-practice";

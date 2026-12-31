@@ -254,7 +254,11 @@ test("the Features panel lists each feature and saves a change to the toolbar", 
   assert.equal(document.querySelector("#feature-list-hint").textContent, "");
 
   change(app, box("budget"), true);
-  assert.deepEqual(JSON.parse(app.snapshotStorage()[SETTINGS_KEY]), [{ id: "extensions", enabled: ["list", "recipes", "budget"] }]);
+  // Turning a feature on also offers its walkthrough the first time it is opened
+  assert.deepEqual(JSON.parse(app.snapshotStorage()[SETTINGS_KEY]), [
+    { id: "extensions", enabled: ["list", "recipes", "budget"] },
+    { id: "tutorials", ask: ["budget"] }
+  ]);
   assert.deepEqual(hrefs(document, "nav.tab-bar a"), ["index.html", "recipes.html", "cashflow.html", "account.html"]);
 
   change(app, box("mealplan"), true);
@@ -381,9 +385,10 @@ test("answering the question sets the starting features, and it can be adjusted 
 
     assert.equal(document.querySelector("#first-run"), null);
     assert.equal(document.querySelector("main").hasAttribute("inert"), false);
-    assert.deepEqual(JSON.parse(app.snapshotStorage()[SETTINGS_KEY]), [
-      { id: "extensions", enabled: ["list", "recipes", "mealplan", "budget"] }
-    ]);
+    const settings = JSON.parse(app.snapshotStorage()[SETTINGS_KEY]);
+    assert.deepEqual(settings[0], { id: "extensions", enabled: ["list", "recipes", "mealplan", "budget"] });
+    // Each starting feature offers its walkthrough
+    assert.deepEqual(settings[1].ask.sort(), ["budget", "list", "mealplan", "recipes"]);
     assert.deepEqual(hrefs(document, "nav.tab-bar a"), ["index.html", "recipes.html", "cashflow.html", "account.html"]);
   });
 });
@@ -392,13 +397,13 @@ test("skipping the question, or answering nothing, gives the shopping list", asy
   await whenSynced(async () => {
     const skipped = await loadApp({ extensions: "infer" });
     click(skipped.document.querySelector("#first-run-skip"));
-    assert.deepEqual(JSON.parse(skipped.snapshotStorage()[SETTINGS_KEY]), [{ id: "extensions", enabled: ["list"] }]);
+    assert.deepEqual(JSON.parse(skipped.snapshotStorage()[SETTINGS_KEY]), [{ id: "extensions", enabled: ["list"] }, { id: "tutorials", ask: ["list"] }]);
     assert.equal(skipped.document.querySelector("#first-run"), null);
 
     const none = await loadApp({ extensions: "infer" });
     none.document.querySelector("#first-run-goals").dispatchEvent(new none.window.Event("submit", { cancelable: true }));
     none.document.querySelector("#first-run-features").dispatchEvent(new none.window.Event("submit", { cancelable: true }));
-    assert.deepEqual(JSON.parse(none.snapshotStorage()[SETTINGS_KEY]), [{ id: "extensions", enabled: ["list"] }]);
+    assert.deepEqual(JSON.parse(none.snapshotStorage()[SETTINGS_KEY]), [{ id: "extensions", enabled: ["list"] }, { id: "tutorials", ask: ["list"] }]);
   });
 });
 

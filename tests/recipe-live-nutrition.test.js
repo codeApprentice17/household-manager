@@ -356,8 +356,9 @@ test("clearing a name leaves nothing hidden to be saved", async () => {
   typeName(app, row, "");
   assert.equal(amountBox(row).value, "");
   assert.equal(unitOf(row), "");
+  // The emptied one is used for the next ingredient, rather than leaving two empty
   click($(app, "#add-ingredient"));
-  fill(app, 1, { name: "egg" });
+  fill(app, 0, { name: "egg" });
   click($(app, "#add-ingredient"));
   event(app, $(app, "#recipe-form"), "submit");
   assert.deepEqual(list(app, RECIPES)[0].ingredients.map(({ name }) => name), ["Egg"]);

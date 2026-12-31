@@ -55,14 +55,14 @@
         <p id="budgets-note" class="hint"></p>
         <ul id="budget-list" aria-label="Budgets this month"></ul>
         <button id="edit-budgets" type="button" aria-controls="budget-form">Set budgets</button>
-        <form id="budget-form" aria-label="Monthly budgets" novalidate hidden>
+        <form id="budget-form" class="stepped" aria-label="Monthly budgets" novalidate hidden>
           <div id="budget-fields"></div>
-          <p class="hint">Leave a category empty for no budget.</p>
+          <p class="hint">Tap a category to set what you want to spend in a month.</p>
+          <p id="budget-message" class="step-message" role="alert"></p>
           <div class="recurring-every">
             <button type="submit">Save</button>
             <button id="cancel-budgets" type="button">Cancel</button>
           </div>
-          <p id="budget-message" role="alert"></p>
         </form>
       </section>
       <p id="spending-caption"></p>

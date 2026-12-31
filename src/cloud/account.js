@@ -42,8 +42,7 @@ export function createProfilePanel(backend, onRename) {
     element("h2", {}, "Profile"),
     email,
     nameForm,
-    element("h2", {}, "Password"),
-    passwordForm
+    element("details", { className: "more-options" }, element("summary", {}, "Change password"), passwordForm)
   );
 
   nameForm.addEventListener("submit", async (event) => {

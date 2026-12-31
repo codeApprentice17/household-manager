@@ -18,6 +18,8 @@ export const SETTINGS_KEY = "shopping-list-settings";
 // What a person ate, and their daily targets
 export const FOODLOG_KEY = "shopping-list-foodlog";
 export const TARGETS_KEY = "shopping-list-targets";
+// Which pages' tutorials a person has done or turned down. Apart from the settings, which older copies of the app save whole.
+export const TUTORIALS_KEY = "shopping-list-tutorials";
 
 // Kept on this device only, for syncing
 export const OUTBOX_KEY = "shopping-list-outbox";

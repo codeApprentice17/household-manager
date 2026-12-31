@@ -1,7 +1,7 @@
 // Keeps the saved lists in step with the cloud. localStorage stays the working copy the pages read,
 // and every change also waits in an outbox until the server has confirmed it.
 import {
-  STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, MEALPLAN_KEY, FOODS_KEY, FOODLINKS_KEY, SETTINGS_KEY, FOODLOG_KEY, TARGETS_KEY,
+  STORAGE_KEY, HISTORY_KEY, RECURRING_KEY, PANTRY_KEY, RECIPES_KEY, BUDGETS_KEY, INCOME_KEY, MEALPLAN_KEY, FOODS_KEY, FOODLINKS_KEY, SETTINGS_KEY, FOODLOG_KEY, TARGETS_KEY, TUTORIALS_KEY,
   OUTBOX_KEY, OWNER_KEY, PERSONAL_OWNER_KEY
 } from "../data/keys.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -25,7 +25,8 @@ export const LISTS = {
 export const PERSONAL_LISTS = {
   [SETTINGS_KEY]: "settings",
   [FOODLOG_KEY]: "foodlog",
-  [TARGETS_KEY]: "targets"
+  [TARGETS_KEY]: "targets",
+  [TUTORIALS_KEY]: "tutorials"
 };
 
 const NAMES = { ...LISTS, ...PERSONAL_LISTS };

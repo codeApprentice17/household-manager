@@ -23,43 +23,43 @@
       <h1>Recurring</h1>
       <h2>Purchases</h2>
       <button id="show-recurring-form" type="button" aria-controls="recurring-form">+ Add recurring purchase</button>
-      <form id="recurring-form" class="money-form" aria-label="Recurring purchase" novalidate hidden>
+      <form id="recurring-form" class="money-form stepped" aria-label="Recurring purchase" novalidate hidden>
         <label>Name <input id="recurring-name" autocomplete="off"></label>
         <label>Amount ($) <input id="recurring-price" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <div class="recurring-every">
+        <div id="recurring-every-step" class="recurring-every">
           <label>Every <input id="recurring-every" type="number" min="1" step="1"></label>
           <label>Period <select id="recurring-unit"></select></label>
         </div>
         <label>Next charge date <input id="recurring-start" type="date"></label>
-        <label>Store <select id="recurring-store"></select></label>
-        <label>Category <select id="recurring-category"></select></label>
-        <p class="hint">A date today or earlier adds each charge since then to the history.</p>
+        <p id="recurring-start-hint" class="hint">A date today or earlier adds each charge since then to the history.</p>
+        <label>Store (optional) <select id="recurring-store"></select></label>
+        <label>Category (optional) <select id="recurring-category"></select></label>
+        <p id="recurring-message" class="step-message" role="alert"></p>
         <div class="recurring-every">
           <button type="submit">Add</button>
           <button id="cancel-recurring" type="button">Cancel</button>
         </div>
-        <p id="recurring-message" role="alert"></p>
       </form>
       <p id="recurring-status" role="status"></p>
       <ul id="recurring-list" class="money-list" aria-label="Recurring purchases"></ul>
       <p id="recurring-empty-message">No recurring purchases yet.</p>
       <h2>Income</h2>
       <button id="show-paid-form" type="button" aria-controls="paid-form">+ Add repeating income</button>
-      <form id="paid-form" class="money-form" aria-label="Repeating income" novalidate hidden>
+      <form id="paid-form" class="money-form stepped" aria-label="Repeating income" novalidate hidden>
         <label>Source <input id="paid-source" autocomplete="off"></label>
         <label>Amount ($) <input id="paid-amount" type="number" min="0" step="0.01" inputmode="decimal"></label>
-        <label>Type <select id="paid-type"></select></label>
-        <div class="recurring-every">
+        <label>Type (optional) <select id="paid-type"></select></label>
+        <div id="paid-every-step" class="recurring-every">
           <label>Every <input id="paid-every" type="number" min="1" step="1"></label>
           <label>Period <select id="paid-unit"></select></label>
         </div>
         <label>Next pay date <input id="paid-start" type="date"></label>
-        <p class="hint">A date today or earlier adds each payment since then to your income.</p>
+        <p id="paid-start-hint" class="hint">A date today or earlier adds each payment since then to your income.</p>
+        <p id="paid-message" class="step-message" role="alert"></p>
         <div class="recurring-every">
           <button type="submit">Add</button>
           <button id="cancel-paid" type="button">Cancel</button>
         </div>
-        <p id="paid-message" role="alert"></p>
       </form>
       <p id="paid-status" role="status"></p>
       <ul id="paid-list" class="money-list" aria-label="Repeating income"></ul>

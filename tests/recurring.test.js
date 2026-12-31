@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadApp, click, findButton } from "./helpers.js";
-import { chargeDay, nextChargeDay, dueCharges } from "../src/data/recurring.js";
+import { localDay } from "../src/data/shopping-list.js";
+import { backlog, chargeDay, nextChargeDay, dueCharges } from "../src/data/recurring.js";
 
 const plan = { id: "p", name: "Netflix", price: 15.49, store: "", every: 1, unit: "month", start: "2026-01-31", paidThrough: "" };
 
@@ -59,4 +60,53 @@ test("a future charge waits, and editing its amount leaves the date alone", asyn
   const [saved] = stored(app, "shopping-list-recurring");
   assert.deepEqual([saved.price, saved.every, saved.start], [35, 2, "2099-01-31"]);
   assert.equal(stored(app, "shopping-list-history").length, 0);
+});
+
+test("a backlog is what saving would add for past days, and today or later is none", () => {
+  assert.deepEqual(backlog(plan, [], "2026-03-31"), { count: 3, first: "2026-01-31", last: "2026-03-31", more: false });
+  assert.equal(backlog(plan, [], "2026-01-31"), null);
+  assert.equal(backlog(plan, [], "2026-01-30"), null);
+  // What is already recorded is not counted again
+  assert.equal(backlog(plan, [{ id: "recurring-p-2026-01-31" }], "2026-03-01").count, 1);
+  assert.equal(backlog({ ...plan, unit: "week", start: "1990-01-01" }, [], "2026-03-31").more, true);
+});
+
+// Three weekly dates: two weeks ago, last week and today
+function twoWeeksAgo() {
+  const now = new Date();
+  return localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 14, 12));
+}
+
+for (const { kind, open, prefix, values, key, listed, says } of [
+  { kind: "purchase", open: "#show-recurring-form", prefix: "recurring", values: { name: "Gym", price: "10.10" }, key: "shopping-list-recurring", listed: "shopping-list-history", says: /adds 3 charges to your purchases, from .* to .*, \$30\.30 in total/ },
+  { kind: "income", open: "#show-paid-form", prefix: "paid", values: { source: "Acme", amount: "10.10" }, key: "shopping-list-income", listed: "shopping-list-income", says: /adds 3 payments to your income, from .* to .*, \$30\.30 in total/ }
+]) {
+  test(`a repeating ${kind} with a past date says what it will add, and saves nothing if declined`, async () => {
+    for (const confirmResult of [false, true]) {
+      const app = await loadApp({ page: "recurring", confirmResult });
+      click(app.document.querySelector(open));
+      for (const [name, value] of Object.entries({ ...values, every: "1", unit: "week", start: twoWeeksAgo() })) {
+        app.document.querySelector(`#${prefix}-${name}`).value = value;
+      }
+      const form = app.document.querySelector(`#${prefix}-form`);
+      form.dispatchEvent(new app.window.Event("submit", { cancelable: true }));
+
+      assert.equal(app.confirmCalls.length, 1);
+      assert.match(app.confirmCalls[0], says);
+      assert.equal(form.hidden, confirmResult);
+      assert.equal(stored(app, listed).filter(({ id }) => id.startsWith("recurring-")).length, confirmResult ? 3 : 0);
+      if (!confirmResult) {
+        assert.deepEqual(stored(app, key), []);
+        assert.match(app.document.querySelector(`#${prefix}-message`).textContent, /Nothing was saved/);
+      }
+    }
+  });
+}
+
+test("a charge dated today is saved without asking", async () => {
+  const app = await loadApp({ page: "recurring" });
+  click(app.document.querySelector("#show-recurring-form"));
+  save(app, { name: "Gym", price: "30" });
+  assert.equal(app.confirmCalls.length, 0);
+  assert.equal(stored(app, "shopping-list-history").length, 1);
 });

@@ -21,7 +21,7 @@
     <main class="container">
       <h1>Shopping List</h1>
       <button id="show-item-form" type="button" aria-controls="item-form" aria-expanded="false">+ Add item</button>
-      <form id="item-form" hidden>
+      <form id="item-form" class="stepped" aria-label="New item" hidden>
         <button id="scan-barcode" class="scan-button" type="button">Scan barcode</button>
         <div id="scanner" class="scanner" hidden>
           <video id="scanner-video" class="scanner-video" playsinline muted autoplay></video>
@@ -33,26 +33,20 @@
           </div>
         </div>
         <p id="barcode-status" class="barcode-status" role="status"></p>
-        <label for="item-input">New item</label>
-        <div class="form-row">
+        <div id="item-name-step" class="step">
+          <label for="item-input">What do you need?</label>
           <div class="suggest-field">
             <input id="item-input" name="item" type="text" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-controls="item-suggestions" aria-expanded="false">
             <ul id="item-suggestions" role="listbox" aria-label="Previous purchases" hidden></ul>
           </div>
-          <span class="brand-field">
-            <label for="item-brand">Brand (optional)</label>
-            <input id="item-brand" name="brand" type="text" autocomplete="off">
-          </span>
-          <label for="item-category">Category</label>
-          <select id="item-category" name="category"></select>
-          <label for="item-quantity">Quantity</label>
-          <input id="item-quantity" name="quantity" type="number" min="1" value="1" required>
-          <label for="item-store">Store</label>
-          <select id="item-store" name="store"></select>
-          <span class="price-field">
-            <label for="item-price">Unit price ($, optional)</label>
-            <input id="item-price" name="price" type="number" min="0" step="0.01">
-          </span>
+        </div>
+        <label>Quantity <input id="item-quantity" name="quantity" type="number" min="1" value="1" inputmode="numeric" required></label>
+        <label>Store (optional) <select id="item-store" name="store"></select></label>
+        <label>Unit price ($, optional) <input id="item-price" name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
+        <label>Brand (optional) <input id="item-brand" name="brand" type="text" autocomplete="off"></label>
+        <label>Category (optional) <select id="item-category" name="category"></select></label>
+        <p id="item-message" class="step-message" role="alert"></p>
+        <div class="recurring-every">
           <button type="submit">Add item</button>
           <button id="cancel-item" type="button">Cancel</button>
         </div>

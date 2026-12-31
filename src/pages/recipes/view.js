@@ -8,6 +8,7 @@ import { shareCode } from "../../data/share.js";
 import { loadList, saveList, signed } from "../../data/storage.js";
 import { createButton, createInput, element, textElement } from "../../ui/dom.js";
 import { factsPanel } from "../../ui/facts-panel.js";
+import { deleteButton, editButton, removeWithUndo } from "../../ui/row-actions.js";
 import { logServingParts } from "../../ui/log-serving.js";
 import { foodForItem } from "../../data/food-store.js";
 import { servingFacts } from "../../data/nutrition.js";
@@ -273,18 +274,22 @@ export function createRecipeView({ redraw, back, onEdit }) {
       parts.push(source);
     }
     parts.push(...shareParts(recipe));
-    const edit = createButton("Edit", `Edit ${recipe.name}`, () => onEdit(recipe));
-    const remove = createButton("Delete", `Delete ${recipe.name}`, () => {
-      if (window.confirm(`Delete the recipe "${recipe.name}"?`)) {
-        saveList(RECIPES_KEY, loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id));
-        const links = loadList(FOODLINKS_KEY);
-        if (links.some((link) => link.recipeId === recipe.id)) {
-          saveList(FOODLINKS_KEY, withIngredientLinks(links, recipe.id, []));
+    const edit = editButton(`Edit ${recipe.name}`, () => onEdit(recipe));
+    const remove = deleteButton(`Delete ${recipe.name}`, () =>
+      removeWithUndo({
+        question: `Delete the recipe "${recipe.name}"?`,
+        said: `Deleted ${recipe.name}.`,
+        keys: [RECIPES_KEY, FOODLINKS_KEY],
+        remove: () => {
+          saveList(RECIPES_KEY, loadList(RECIPES_KEY).filter((other) => other.id !== recipe.id));
+          const links = loadList(FOODLINKS_KEY);
+          if (links.some((link) => link.recipeId === recipe.id)) {
+            saveList(FOODLINKS_KEY, withIngredientLinks(links, recipe.id, []));
+          }
+          back();
         }
-        back();
-      }
-    });
-    remove.classList.add("delete-button");
+      })
+    );
     const actions = textElement("div", "", "recipe-actions");
     actions.append(edit, remove);
     parts.push(actions);

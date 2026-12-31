@@ -24,9 +24,9 @@
       <div id="pantry-overview">
         <p class="hint">Groceries you buy are added here. Adjust the counts as you use them.</p>
         <button id="show-pantry-form" type="button" aria-controls="pantry-form">+ Add item</button>
-        <form id="pantry-form" aria-label="Pantry item" novalidate hidden>
-          <div class="suggest-name">
-            <label>Name <input id="pantry-name" autocomplete="off"></label>
+        <form id="pantry-form" class="stepped" aria-label="Pantry item" novalidate hidden>
+          <div id="pantry-name-step" class="suggest-name">
+            <label>What do you have? <input id="pantry-name" autocomplete="off"></label>
             <ul id="pantry-suggestions" class="suggestions" role="listbox" aria-label="Previous purchases and foods" hidden></ul>
           </div>
           <label>Brand (optional) <input id="pantry-brand" autocomplete="off"></label>
@@ -36,16 +36,13 @@
             <label>Package size (optional) <input id="pantry-package" type="number" min="0" step="any" inputmode="decimal"></label>
             <label>Unit <select id="pantry-package-unit"><option value="g">g</option><option value="ml">ml</option></select></label>
           </div>
-          <details id="pantry-nutrition" class="nutrition-entry">
-            <summary>Nutrition per serving (optional)</summary>
-            <label>Serving size <input id="pantry-serving" autocomplete="off" placeholder="1 cup"></label>
-            <div id="pantry-nutrition-fields" class="nutrition-fields"></div>
-          </details>
+          <label>Serving size <input id="pantry-serving" autocomplete="off" placeholder="1 cup"></label>
+          <div id="pantry-nutrition-fields"></div>
+          <p id="pantry-message" class="step-message" role="alert"></p>
           <div class="recurring-every">
             <button type="submit">Add</button>
             <button id="cancel-pantry" type="button">Cancel</button>
           </div>
-          <p id="pantry-message" role="alert"></p>
         </form>
         <p id="pantry-status" role="status"></p>
         <p id="pantry-soon" hidden></p>
@@ -57,7 +54,10 @@
           <ul id="pantry-used-up-list" class="pantry-list" aria-label="Used up"></ul>
         </section>
         <p id="pantry-empty-message">Nothing here yet. Add an item, or buy some groceries.</p>
-        <button id="pantry-remove-all" class="delete-button" type="button" hidden>Remove all</button>
+        <details id="pantry-more" class="more-options" hidden>
+          <summary>More options</summary>
+          <button id="pantry-remove-all" class="delete-button" type="button" hidden>Remove all</button>
+        </details>
       </div>
     </main>
     <nav class="tab-bar" aria-label="Main" data-current="pantry.html"></nav>

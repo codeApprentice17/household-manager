@@ -32,7 +32,7 @@ Then open http://localhost:8000 in your browser and sign in. This uses the live 
 | `*.html` | One file for each page |
 | `src/pages/` | The script behind each page |
 | `src/data/` | Rules for the lists, foods, recipes, budgets and so on, plus storage keys and formatting. Most of it needs no page to test |
-| `src/extensions/` | The features: what each one is and needs, which are on, and the first-run question |
+| `src/extensions/` | The features: what each one is and needs, which are on, the first-run question, and each one's walkthrough |
 | `src/cloud/` | Sign-in, households and sync |
 | `src/ui/` | Parts shared between pages, such as the toolbar, autocomplete and barcode scanner |
 | `styles/` | The stylesheet by part of the app, loaded through `styles.css` |

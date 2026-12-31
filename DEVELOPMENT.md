@@ -70,6 +70,8 @@ A new feature:
   with it, and `suggests` is only offered. New features are off for existing accounts, which keep what they use.
 - Its pages, as above. The registry is the only way to add a page to the toolbar.
 - If people should be able to start with it, a choice in `GOALS` in `extensions/goals.js`.
+- A walkthrough in `extensions/tutorials.js` of its most common task (a test checks every feature has one). It runs
+  on practice data, and steps that need another feature are left out when that feature is off.
 - Parts of other pages that belong to it check `currentExtensions()`, or carry `data-extension`. Turning a feature
   off hides it and never deletes anything. What a person does is saved whether or not the feature showing it is
   on, so that turning it on later shows everything already there.
@@ -127,6 +129,10 @@ If a branch holds many small step commits, such as a refactor, squash it when me
 
 - The app is called Household Manager, but its storage keys, service worker cache and Firebase-side names still start
   with `shopping-list`. They are invisible to people, and renaming a storage key loses saved data, so they stay.
+
+- Lists are read and saved only through `loadList` and `saveList` in `data/storage.js`. During a walkthrough they use a
+  practice copy in the tab's sessionStorage, so code that touches `localStorage` for a list directly would show or
+  change real data in the middle of one.
 
 - The test link and `localhost` use the **live** accounts and database.
 - Database rules deploy only from `main`. Until then, household members cannot use a new list on the

@@ -27,12 +27,14 @@ This uploads the security rules and the app. The app is then at `https://YOUR_PR
 
 ## Automatic deployment (GitHub Actions)
 
-Once the tests pass, `.github/workflows/ci.yml` publishes what was merged:
+`.github/workflows/ci.yml` merges a pull request into `develop`, or from `develop` into `main`, once its tests pass, and then publishes what was merged:
 
 | Branch    | What is deployed     | Where |
 |-----------|----------------------|-------|
 | `develop` | The site only        | A test link that expires 7 days after the last deploy, shown in the run's summary |
 | `main`    | Site and rules       | The live app |
+
+A pull request that changes the workflows is merged by hand, followed by **Actions > CI > Run workflow** on that branch.
 
 The test link uses the same accounts and database as the live app, so changes made there are real.
 Changed security rules take effect only once they reach `main`.

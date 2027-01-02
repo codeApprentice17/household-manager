@@ -11,6 +11,11 @@ async function firebaseBackend(config) {
   const firebase = app.initializeApp(config);
   const session = auth.getAuth(firebase);
   const database = store.getFirestore(firebase);
+  // Set only by the end-to-end test, which runs against the local emulators
+  if (config.emulators) {
+    auth.connectAuthEmulator(session, "http://127.0.0.1:9099", { disableWarnings: true });
+    store.connectFirestoreEmulator(database, "127.0.0.1", 8080);
+  }
   const collection = (userId, name) => store.collection(database, "users", userId, name);
   const householdDoc = (ownerId) => store.doc(database, "households", ownerId);
   // Which household, if any, this account has chosen to join

@@ -13,7 +13,7 @@ export default [
   },
   {
     // Tests run in Node, with a page from jsdom put in its global scope
-    files: ["tests/**/*.js", "eslint.config.js"],
+    files: ["tests/**/*.js", "e2e/**/*.js", "scripts/**/*.js", "eslint.config.js"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } }
   },
   {

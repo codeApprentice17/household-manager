@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design review</title>
+<!--
+  DESIGN REVIEW: a page for getting focused design feedback on an app or a mockup.
+
+  The reviewer sees a list of short tasks beside the working app, tries each one, types what they think under it, and
+  copies all the notes in one go to paste back to whoever (or whatever) is building it.
+
+  HOW TO USE IT
+  1. Change the REVIEW block below: it is the only part that is about your project.
+  2. Put this file in the same folder as your app's pages, or give full addresses such as "http://localhost:3000/cart".
+  3. Open it through the same local server as the app.
+
+  FOR AN AI ASSISTANT
+  "Fill in the REVIEW block for the change you just made. Write 4 to 7 tasks. Each one is something a real user would do,
+  with exact things to type. Ask one or two questions per task, only about how it looks, reads and feels. Test whether it
+  works yourself. Use made-up data, and never live accounts."
+
+  GOOD TO KNOW
+  - An app that forbids being shown inside another page (X-Frame-Options or CSP frame-ancestors) will appear blank.
+  - setup() can reach the app's saved data only when both are served from the same address.
+  - Notes are kept in this browser until "Clear notes" is pressed.
+-->
+<script>
+/* REVIEW:START */
+window.REVIEW = {
+  title: "Try the new version",
+  intro: "Press Start on a task, then use the app on this page. Say what you think under each one.",
+  // What the reviewer should do with the notes, and how to finish
+  outro: "Paste your notes back into our chat.",
+  // The size of the app's window. 375 x 760 is a phone; try 768 for a tablet or 1100 for a laptop.
+  width: 375,
+  height: 760,
+  // Runs before each task, to put sample data in place. Can be left out.
+  setup(task) {},
+  tasks: [
+    // page: an address to open. Or html: a mockup, written right here.
+    {
+      title: "1. Name of the task",
+      steps: "What to do, with the exact things to type.",
+      ask: "One or two questions about how it looks and feels.",
+      html: "<body style='font:1rem system-ui;padding:1rem'><h1>Your app goes here</h1><p>Set <b>page</b> to its address.</p><button>A button</button></body>"
+    },
+    {
+      title: "2. Another task",
+      steps: "Something a real user would want to get done.",
+      ask: "Was anything in the way?",
+      html: "<body style='font:1rem system-ui;padding:1rem'><h1>A second screen</h1></body>"
+    }
+  ]
+};
+/* REVIEW:END */
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 1rem/1.5 system-ui, sans-serif; color: #222; background: #f6f6f6; }
+  .page { display: flex; flex-wrap: wrap; justify-content: center; gap: 2rem; margin: 0 auto; padding: 1.5rem; }
+  .tasks { flex: 1 1 22rem; min-width: 0; max-width: 40rem; }
+  .app { position: sticky; top: 1.5rem; flex: none; align-self: flex-start; max-width: 100%; }
+  iframe { display: block; max-width: 100%; border: 1px solid #999; border-radius: 1rem; background: #fff; }
+  h1 { margin: 0; }
+  ol { padding: 0; list-style: none; }
+  li { margin: 0 0 1rem; padding: 1rem; background: #fff; border: 1px solid #ddd; border-radius: 0.5rem; }
+  li.on { border-color: #1c5cab; box-shadow: 0 0 0 1px #1c5cab; }
+  h2 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+  p { margin: 0.35rem 0; }
+  .ask { color: #555; }
+  button { min-height: 2.75rem; padding: 0.4rem 0.9rem; font: inherit; cursor: pointer; border: 1px solid #1c5cab; border-radius: 0.25rem; background: #fff; color: #1c5cab; }
+  li.on .start, #copy { background: #1c5cab; color: #fff; }
+  textarea { width: 100%; margin-top: 0.5rem; padding: 0.5rem; font: inherit; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="tasks">
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+    <ol id="tasks"></ol>
+    <button id="copy" type="button">Copy my notes</button>
+    <button id="clear" type="button">Clear notes</button>
+    <p id="copied" role="status"></p>
+    <textarea id="by-hand" rows="8" aria-label="Your notes, to copy by hand" readonly hidden></textarea>
+    <p id="outro" class="ask"></p>
+  </div>
+  <div class="app"><iframe id="app" title="The app being reviewed" allow="camera; clipboard-write"></iframe></div>
+</div>
+<script>
+(() => {
+  const { title, intro = "", outro = "", width = 375, height = 760, setup, tasks } = window.REVIEW;
+  const KEY = `design-review-notes:${title}`;
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, props, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  // Reviewing still works where the browser keeps nothing, such as a private window
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(notes)); } catch { /* kept on the page only */ } };
+  const notes = read();
+
+  document.title = title;
+  $("title").textContent = title;
+  $("intro").textContent = intro;
+  $("outro").textContent = outro;
+  const frame = $("app");
+  // Two more for the border, so that the app gets the width it was promised
+  frame.style.width = `${width + 2}px`;
+  frame.style.height = `min(${height}px, calc(100vh - 3rem))`;
+
+  function start(task) {
+    // The last task's page goes first, so that it cannot save over the sample data
+    frame.removeAttribute("srcdoc");
+    frame.src = "about:blank";
+    setTimeout(() => {
+      setup?.(task);
+      // setup may have cleared everything saved
+      keep();
+      if (task.html) {
+        frame.srcdoc = task.html;
+      } else {
+        frame.src = task.page;
+      }
+    }, 50);
+  }
+
+  const items = tasks.map((task, index) => {
+    const button = make("button", { type: "button", className: "start" }, "Start");
+    button.setAttribute("aria-label", `Start ${task.title}`);
+    const box = make("textarea", { rows: 2, placeholder: "Your notes", value: notes[task.title] || "" });
+    box.setAttribute("aria-label", `Notes on ${task.title}`);
+    box.addEventListener("input", () => { notes[task.title] = box.value; keep(); });
+    const item = make("li", {}, make("h2", {}, task.title), make("p", {}, task.steps), make("p", { className: "ask" }, task.ask), button, box);
+    button.addEventListener("click", () => {
+      items.forEach((other) => other.classList.toggle("on", other === item));
+      start(task);
+    });
+    return item;
+  });
+  $("tasks").append(...items);
+
+  $("copy").addEventListener("click", async () => {
+    // The questions go along, so that the notes make sense on their own
+    const text = tasks.map((task) => `${task.title}\nAsked: ${task.ask}\nNotes: ${(notes[task.title] || "").trim() || "(none)"}`).join("\n\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      $("copied").textContent = "Copied.";
+      $("by-hand").hidden = true;
+    } catch {
+      $("copied").textContent = "This browser would not copy. Select the text below and copy it.";
+      $("by-hand").value = text;
+      $("by-hand").hidden = false;
+      $("by-hand").select();
+    }
+  });
+  $("clear").addEventListener("click", () => {
+    if (confirm("Clear all your notes?")) {
+      Object.keys(notes).forEach((key) => delete notes[key]);
+      keep();
+      document.querySelectorAll("#tasks textarea").forEach((box) => { box.value = ""; });
+      $("copied").textContent = "";
+    }
+  });
+  items[0]?.querySelector("button").click();
+})();
+</script>
+</body>
+</html>

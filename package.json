@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:e2e": "npx -y firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-e2e \"node --test e2e/journey.js\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
-    "jsdom": "^31.3.0"
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1"
   }
 }

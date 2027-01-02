@@ -1,11 +1,18 @@
-# Tests every pull request. After a merge, deploys develop to a test link and main to the live app,
-# each only if the tests pass.
+# Tests every pull request and merges it when the tests pass, then deploys: develop to a test link and main to
+# the live app. The AI opens a pull request into main only after the owner approves the release.
 name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
-    branches: [develop, main]
+    branches: [develop]
+  # Deploys. Merging starts this; the owner can also press "Run workflow" after merging by hand.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request to tell when the release is live
+        required: false
 
 # The tests only need to read the code
 permissions:
@@ -31,23 +38,72 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      # The user journey runs in a real browser, for pull requests
+      - run: npm run test:e2e
+        if: github.event_name == 'pull_request'
+
+  # Merges the pull request itself, since GitHub's auto-merge needs branch protection. It checks out nothing.
+  merge:
+    name: Merge
+    needs: test
+    if: >-
+      github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.base_ref == 'develop' || (github.base_ref == 'main' && github.head_ref == 'develop'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge what was tested, then start the deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+          TESTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(gh pr diff "$PR" --repo "$GITHUB_REPOSITORY" --name-only)
+          if grep -q '^\.github/workflows/' <<<"$changed"; then
+            echo "::warning::This changes the workflows, so the owner merges it by hand, then runs CI on $BASE."
+            exit 0
+          fi
+          method=--squash
+          if [ "$BASE" = main ] || [ "$HEAD" = main ]; then method=--merge; fi
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" "$method" --match-head-commit "$TESTED"
+          gh workflow run CI --repo "$GITHUB_REPOSITORY" --ref "$BASE" -f pr="$PR"
 
   # A temporary test link for what is on develop. Only the site goes up: the security rules are shared
   # with the live app, so they are deployed from main alone.
   preview:
     name: Deploy test link
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      # A deploy hook would run the repository's own commands with the key
+      - name: Refuse deploy hooks
+        run: |
+          if jq -e '[.. | objects | keys[]] | any(. == "predeploy" or . == "postdeploy")' firebase.json > /dev/null; then
+            echo "::error::Remove predeploy and postdeploy from firebase.json."
+            exit 1
+          fi
       - name: Sign in to Firebase
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -70,14 +126,25 @@ jobs:
   production:
     name: Deploy live app
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Refuse deploy hooks
+        run: |
+          if jq -e '[.. | objects | keys[]] | any(. == "predeploy" or . == "postdeploy")' firebase.json > /dev/null; then
+            echo "::error::Remove predeploy and postdeploy from firebase.json."
+            exit 1
+          fi
       - name: Sign in to Firebase
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -92,3 +159,10 @@ jobs:
         run: |
           npx -y "firebase-tools@$FIREBASE_TOOLS" deploy --only firestore:rules,hosting --project "$PROJECT" --non-interactive
           echo "Live app: https://$PROJECT.web.app" >> "$GITHUB_STEP_SUMMARY"
+      # A mention from the workflow reaches the owner by email
+      - name: Tell the owner
+        if: inputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "@${{ github.repository_owner }} this release is live at https://$PROJECT.web.app"

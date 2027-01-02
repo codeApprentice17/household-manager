@@ -91,8 +91,10 @@ A new synced list:
 
 ## 3. Check it
 
-- Add tests with the change: the rules in `src/data/` directly, and the page through `loadApp` in
-  `tests/helpers.js`.
+- Write a focused test first and watch it fail for the right reason, then the code that makes it pass: the rules
+  in `src/data/` directly, and the page through `loadApp` in `tests/helpers.js`.
+- `npm run test:e2e` runs the main journey in Google Chrome against the local Firebase emulators (it needs
+  Java). Keep it to one or two journeys.
 - `npm run lint` and `npm test` must both pass. For date logic, also run
   `TZ=Pacific/Auckland npm test`.
 - Look at the page in a real browser at phone width (375px) and at desktop width. Check for sideways
@@ -104,24 +106,24 @@ A new synced list:
 
 ## 4. Hand it over
 
-- Let the owner try it on their machine (`python3 -m http.server 8000`, then a hard reload) before
-  committing. `localhost` uses the live data, so say so.
+- After it reaches `develop`, the owner tries it at the test link. It uses the live data, so say so.
 - Say what changed, how to try it, what you checked and **what you could not check** (camera scanning,
   real emails, syncing between devices, offline use). Never report something as working that was not run.
-- After approval: commit with a message that says what the change does, push, and give the pull request
-  link and a short description.
+- Commit with messages that say what each change does, push, and give the pull request link and a short
+  description.
 
 ## 5. Release
 
-1. Pull request into `develop`; merge once `Tests` passes. That publishes the test link.
-2. Fast-forward local `develop`, confirm it has everything from the branch, then delete the branch here
-   and on origin.
-3. Check the workflow run succeeded and the test link serves the change.
-4. Only when the owner asks: pull request from `develop` into `main`, merged with a merge commit.
-   Check first what it will carry, especially changes to `firestore.rules`.
+1. Pull request into `develop`. The workflow squash-merges it once `Tests` passes, then publishes the test link.
+2. Fast-forward local `develop`, confirm it has everything from the branch, then delete the branch here and
+   on origin.
+3. Check the workflow run succeeded and the test link serves the change, then ask the owner to try it.
+4. Only after the owner approves: pull request from `develop` into `main`. The workflow merges it once `Tests`
+   passes and deploys it. Check first what it will carry, especially changes to `firestore.rules`.
 5. Check the live run succeeded and that the live files match `main`.
 
-If a branch holds many small step commits, such as a refactor, squash it when merging into `develop`.
+A pull request that changes `.github/workflows/` is not merged by the workflow. The owner merges it by hand and
+runs CI on that branch from the Actions page.
 
 ## Things that catch people out
 

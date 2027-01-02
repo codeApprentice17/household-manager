@@ -41,7 +41,13 @@
           </div>
         </div>
         <label>Quantity <input id="item-quantity" name="quantity" type="number" min="1" value="1" inputmode="numeric" required></label>
-        <label>Store (optional) <select id="item-store" name="store"></select></label>
+        <div id="item-store-step" class="step store-step">
+          <label for="item-store">Store (optional)</label>
+          <div class="suggest-field">
+            <input id="item-store" name="store" type="text" autocomplete="off">
+            <ul id="item-store-suggestions" class="suggestions" role="listbox" aria-label="Stores used before" hidden></ul>
+          </div>
+        </div>
         <label>Unit price ($, optional) <input id="item-price" name="price" type="number" min="0" step="0.01" inputmode="decimal"></label>
         <label>Brand (optional) <input id="item-brand" name="brand" type="text" autocomplete="off"></label>
         <label>Category (optional) <select id="item-category" name="category"></select></label>

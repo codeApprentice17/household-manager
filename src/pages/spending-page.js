@@ -1,7 +1,8 @@
 import { HISTORY_KEY, BUDGETS_KEY } from "../data/keys.js";
 import { formatPrice, dayToDate } from "../data/format.js";
-import { filterHistory, VALID_STORES, CATEGORIES } from "../data/shopping-list.js";
+import { filterHistory, knownStores, CATEGORIES } from "../data/shopping-list.js";
 import { spendingByPeriod, spendingByCategory, spendingByStore, presetRange } from "../data/spending.js";
+import { tickedValues, addCheckboxes, showStoreBoxes } from "../ui/dom.js";
 import { createSteps, fieldStep } from "../ui/steps.js";
 import { setUpSidebar } from "../ui/sidebar.js";
 import { loadList, saveList } from "../data/storage.js";
@@ -65,21 +66,6 @@ function renderBars(chart, rows) {
       return item;
     })
   );
-}
-
-function tickedValues(group) {
-  return [...group.querySelectorAll("input:checked")].map((box) => box.value);
-}
-
-function addCheckboxes(group, choices) {
-  for (const [value, text] of choices) {
-    const label = document.createElement("label");
-    const box = document.createElement("input");
-    box.type = "checkbox";
-    box.value = value;
-    label.append(box, text);
-    group.append(label);
-  }
 }
 
 const budgetList = document.querySelector("#budget-list");
@@ -191,6 +177,7 @@ budgetForm.addEventListener("submit", (event) => {
 
 function render() {
   renderBudgets();
+  showStoreBoxes(storeFilter, knownStores(loadList(HISTORY_KEY)));
   const from = fromInput.value;
   const to = toInput.value;
   const backwards = Boolean(from && to && from > to);
@@ -252,7 +239,6 @@ for (const button of presetButtons) {
 }
 
 addCheckboxes(categoryFilter, CATEGORIES.map((category) => [category, category]));
-addCheckboxes(storeFilter, [...VALID_STORES.map((store) => [store, store]), ["", "No store"]]);
 
 // Unticks the boxes only; the date range and interval stay as they are
 clearButton.addEventListener("click", () => {

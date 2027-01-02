@@ -1,10 +1,11 @@
 // The form that edits an item on the shopping list or in the purchase history
 import { HISTORY_KEY } from "../data/keys.js";
-import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
+import { createItem, localDay, CATEGORIES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList } from "../data/storage.js";
 import { findByBarcode, identifyProduct, wireScanner, createScannerControls } from "./barcode.js";
 import { addOptions, createButton, createInput, element } from "./dom.js";
 import { createSteps, fieldStep } from "./steps.js";
+import { createStoreField, storeToSave } from "./store-field.js";
 
 // The same time of day on another date (YYYY-MM-DD), in the user's time zone
 function moveToDay(isoDate, day) {
@@ -33,7 +34,9 @@ export function createEditForm(entry, { onSave, onCancel }) {
   const editForm = document.createElement("form");
   editForm.classList.add("edit-form", "stepped");
 
-  const storeControl = createSelect(STORE_CHOICES);
+  const store = createStoreField(`edit-store-${entry.id}`);
+  const storeControl = store.input;
+  storeControl.value = entry.store ?? "";
   const categoryControl = createSelect(CATEGORY_CHOICES);
 
   const originalDate = entry.purchasedAt ? localDay(entry.purchasedAt) : null;
@@ -45,7 +48,7 @@ export function createEditForm(entry, { onSave, onCancel }) {
   editForm.append(
     createField("Name", createInput("text", { required: true }), "name", entry.name),
     createField("Quantity", createInput("number", { min: "1", required: true }), "quantity", entry.quantity ?? 1),
-    createField("Store", storeControl, "store", entry.store ?? ""),
+    store.wrapper,
     createField("Unit price", createInput("number", { min: "0", step: "0.01" }), "price", entry.price ?? ""),
     createField("Brand", createInput("text"), "brand", entry.brand ?? ""),
     createField("Category", categoryControl, "category", entry.category ?? CATEGORIES[0])
@@ -99,7 +102,7 @@ export function createEditForm(entry, { onSave, onCancel }) {
       // Scanning goes with the name, which is what it replaces
       fieldStep(field("name"), { required: true, parts: [field("name").closest("label"), elements.button, elements.panel] }),
       fieldStep(field("quantity"), { required: true, ask: "Enter a whole number, 1 or more." }),
-      fieldStep(storeControl, { empty: "No store" }),
+      fieldStep(storeControl, { label: "Store", empty: "No store", parts: [store.wrapper] }),
       fieldStep(field("price"), { value: () => (field("price").value === "" ? "" : `$${field("price").value}`), ask: "Enter a price such as 3.50." }),
       fieldStep(field("brand")),
       fieldStep(categoryControl),
@@ -115,7 +118,7 @@ export function createEditForm(entry, { onSave, onCancel }) {
     );
 
     try {
-      const details = createItem(values.name, values.quantity, values.store, entry.id, values.price, values.brand, values.category);
+      const details = createItem(values.name, values.quantity, storeToSave(values.store, entry.id), entry.id, values.price, values.brand, values.category);
       if (originalDate) {
         delete details.completed;
         // Keep the exact original timestamp unless the date was changed

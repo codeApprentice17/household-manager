@@ -1,7 +1,7 @@
 // Reads purchase history from a CSV file with the headers ID, Date, Name, Price, Category, Brand, Store,
 // and optionally Quantity and Barcode, which the app's own export adds
 import { formatDate, PRICE_PATTERN } from "./format.js";
-import { createItem, VALID_STORES, CATEGORIES } from "./shopping-list.js";
+import { createItem, knownStores, matchStore, CATEGORIES } from "./shopping-list.js";
 
 // Splits CSV text into rows of fields. Quoted fields may hold commas, quotes ("") and line breaks.
 export function parseCsv(text) {
@@ -89,7 +89,7 @@ export function readPurchases(text, history, now = new Date()) {
   }
 
   const known = new Set(history.map((entry) => entry.id));
-  const result = { entries: [], duplicates: 0, badRows: [], badPrices: 0, unknownStores: new Set(), unknownCategories: new Set() };
+  const result = { entries: [], duplicates: 0, badRows: [], badPrices: 0, unknownCategories: new Set() };
 
   rows.forEach((fields, index) => {
     if (fields.every((value) => !value)) {
@@ -120,10 +120,7 @@ export function readPurchases(text, history, now = new Date()) {
       result.badPrices += 1;
       price = "";
     }
-    const store = match(VALID_STORES, cell("store"));
-    if (!store && cell("store")) {
-      result.unknownStores.add(cell("store"));
-    }
+    const store = matchStore(cell("store"), knownStores([...history, ...result.entries]));
     const category = match(CATEGORIES, cell("category"));
     if (!category && cell("category")) {
       result.unknownCategories.add(cell("category"));
@@ -134,7 +131,7 @@ export function readPurchases(text, history, now = new Date()) {
     const { completed, ...details } = createItem(
       cell("name"),
       quantity,
-      store ?? "",
+      store,
       id,
       price,
       cell("brand"),
@@ -151,7 +148,7 @@ export function readPurchases(text, history, now = new Date()) {
 const count = (number, noun) => `${number} ${noun}${number === 1 ? "" : "s"}`;
 
 // What the user is asked to agree to before anything is saved
-export function describeImport({ entries, duplicates, badRows, badPrices, unknownStores, unknownCategories }) {
+export function describeImport({ entries, duplicates, badRows, badPrices, unknownCategories }) {
   const dates = entries.map((entry) => entry.purchasedAt).sort();
   const lines = [];
   if (entries.length > 0) {
@@ -167,9 +164,6 @@ export function describeImport({ entries, duplicates, badRows, badPrices, unknow
   }
   if (badPrices) {
     lines.push(`${count(badPrices, "unreadable price")} will be left blank.`);
-  }
-  if (unknownStores.size) {
-    lines.push(`Unknown stores become "No store": ${[...unknownStores].join(", ")}.`);
   }
   if (unknownCategories.size) {
     lines.push(`Unknown categories become "Other": ${[...unknownCategories].join(", ")}.`);

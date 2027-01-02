@@ -38,3 +38,16 @@ export function addCheckboxes(group, choices) {
     group.append(label);
   }
 }
+
+// Store filter boxes, one for each store in use and one for none. Ticks are kept as the stores change.
+export function showStoreBoxes(group, stores) {
+  const values = [...stores, ""];
+  const boxes = [...group.querySelectorAll("input")];
+  if (boxes.length === values.length && boxes.every((box, i) => box.value === values[i])) {
+    return;
+  }
+  const ticked = new Set(tickedValues(group).map((value) => value.toLowerCase()));
+  group.querySelectorAll("label").forEach((label) => label.remove());
+  addCheckboxes(group, values.map((store) => [store, store || "No store"]));
+  group.querySelectorAll("input").forEach((box) => (box.checked = ticked.has(box.value.toLowerCase())));
+}

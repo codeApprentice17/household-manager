@@ -1,6 +1,22 @@
 import { PRICE_PATTERN } from "./format.js";
 
-export const VALID_STORES = ["Costco", "Aldi", "Walmart", "Trader Joe's"];
+// The stores named on these entries, once each whatever the capitals, in alphabetical order
+export function knownStores(entries) {
+  const stores = new Map();
+  for (const { store } of entries) {
+    const key = store?.toLowerCase();
+    if (key && !stores.has(key)) {
+      stores.set(key, store);
+    }
+  }
+  return [...stores.values()].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+// A store typed again keeps the spelling it already has
+export function matchStore(typed, stores) {
+  const name = typed.trim();
+  return stores.find((store) => store.toLowerCase() === name.toLowerCase()) ?? name;
+}
 
 // The first category is the default
 export const CATEGORIES = ["Grocery", "Auto", "Dining out", "Home", "Medical", "Utilities", "Other"];
@@ -17,12 +33,8 @@ export function createItem(text, quantity = 1, store = "", id = crypto.randomUUI
     throw new Error("Quantity must be a positive integer.");
   }
 
-  // Store is optional, but a given store must be a known one
-  if (store && !VALID_STORES.includes(store)) {
-    throw new Error(`Store must be one of: ${VALID_STORES.join(", ")}.`);
-  }
-
-  const item = { id, name, completed: false, quantity: qty, store };
+  // Store is optional
+  const item = { id, name, completed: false, quantity: qty, store: String(store ?? "").trim() };
   const priceText = String(price).trim();
 
   // Price is optional; items without one have no price property
@@ -100,11 +112,12 @@ export function localDay(isoDate) {
 export function filterHistory(history, { text = "", categories = [], stores = [], from, to, noPrice = false } = {}) {
   const needle = text.trim().toLowerCase();
   const noneTicked = categories.length === 0 && stores.length === 0;
+  const wanted = stores.map((store) => store.toLowerCase());
 
   return history.filter((entry) =>
     (noneTicked ||
       categories.includes(entry.category ?? CATEGORIES[0]) ||
-      stores.includes(entry.store ?? "")) &&
+      wanted.includes((entry.store ?? "").toLowerCase())) &&
     (!needle || `${entry.name}\n${entry.brand ?? ""}`.toLowerCase().includes(needle)) &&
     (!from || localDay(entry.purchasedAt) >= from) &&
     (!to || localDay(entry.purchasedAt) <= to) &&
@@ -155,6 +168,5 @@ export function itemsToBuy(names, list, history) {
   return items;
 }
 
-// What a store or category picker offers, as [value, text] pairs
-export const STORE_CHOICES = [["", "No store"], ...VALID_STORES.map((store) => [store, store])];
+// What a category picker offers, as [value, text] pairs
 export const CATEGORY_CHOICES = CATEGORIES.map((category) => [category, category]);

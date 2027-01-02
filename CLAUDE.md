@@ -6,12 +6,16 @@ Before changing anything, read [DEVELOPMENT.md](DEVELOPMENT.md): how to design, 
 
 For all development work:
 
-1. Create a feature branch off `develop` and do the work there until it is done.
-2. Let the user see the changes running on their machine, then wait for their approval.
-3. Only after approval, commit and push the feature branch.
-4. Open a pull request into `develop`, or give the user the link to open it. Merge only once the `Tests` check passes. The merge publishes a temporary test link.
-5. After it is merged, update the local `develop` and delete the feature branch, including its copy on origin.
+1. When a change adds or alters a screen, prototype it first: copy `review/design-review.html` to another name in `review/`, fill in its REVIEW block with mockups and your questions, and have the user paste their notes back. Skip this for small fixes.
+2. Create a feature branch off `develop` and do the work there until it is done.
+3. Start each change with a test you have watched fail. Commit and push the branch as you go.
+4. Open a pull request into `develop`. The workflow squash-merges it once `Tests` passes. Do not merge it yourself.
+5. Ask the user to try the change at the test link.
+6. Wait for their approval. For changes, use a new feature branch; to drop the feature, revert it through a pull request into `develop`. Have only one feature at a time waiting for approval, because a release takes everything on `develop`.
+7. Delete the merged branch, here and on origin.
 
-`main` is the live app. Change it only when the user asks, through a pull request from `develop`. Merging it deploys to production.
+`main` is the live app. Only after the user's explicit approval, open a pull request from `develop` into `main`. The workflow merges it once `Tests` passes and deploys it. Do not merge it yourself.
+
+When a change alters a lasting fact in [PROJECT-CONTEXT.md](PROJECT-CONTEXT.md), update it in the same commit.
 
 GitHub Actions does the deploying (`.github/workflows/ci.yml`), so don't run `firebase deploy` by hand unless the user asks. The test link uses the live accounts and database.

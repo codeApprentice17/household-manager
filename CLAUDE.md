@@ -19,3 +19,11 @@ For all development work:
 When a change alters a lasting fact in [PROJECT-CONTEXT.md](PROJECT-CONTEXT.md), update it in the same commit.
 
 GitHub Actions does the deploying (`.github/workflows/ci.yml`), so don't run `firebase deploy` by hand unless the user asks. The test link uses the live accounts and database.
+
+## Working efficiently
+
+- One session per feature: after a release, suggest starting the next one in a new session.
+- Keep output short: read only the lines needed, and show the summary and failures of long commands.
+- Stop at the first failure: do not run checks after an edit that failed.
+- Give every long command a time limit.
+- While CI or a deployment runs, wait in the background and say where things stand.

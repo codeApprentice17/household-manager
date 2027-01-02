@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-timeout=60000 --test-force-exit",
     "lint": "eslint .",
-    "test:e2e": "npx -y firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-e2e \"node --test e2e/journey.js\""
+    "test:e2e": "npx -y firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-e2e \"node --test --test-timeout=120000 --test-force-exit e2e/journey.js\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

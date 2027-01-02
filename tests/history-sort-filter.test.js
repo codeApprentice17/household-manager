@@ -118,7 +118,8 @@ test("deleting while filtered removes only that entry", async () => {
 
   tickBox(document, "#filter-stores", "Aldi");
   click(findButton(document, "Delete Bread from history"));
-  tickBox(document, "#filter-stores", "Aldi");
+  // With its only purchase gone, so is the Aldi box
+  assert.equal(document.querySelector('#filter-stores input[value="Aldi"]'), null);
 
   assert.deepEqual(names(document), ["aspirin", "Milk"]);
 });

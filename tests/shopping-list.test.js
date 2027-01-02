@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createItem, toggleItem, VALID_STORES } from "../src/data/shopping-list.js";
+import { createItem, toggleItem } from "../src/data/shopping-list.js";
 
 test("creates an incomplete item with trimmed text", () => {
   assert.deepEqual(createItem("  Milk  ", 1, "Costco", "item-1"), {
@@ -40,18 +40,8 @@ test("accepts an item without a store", () => {
   assert.strictEqual(createItem("Milk", 1, "", "item-1").store, "");
 });
 
-test("rejects invalid store", () => {
-  assert.throws(() => createItem("Milk", 1, "Target", "item-1"), {
-    message: "Store must be one of: Costco, Aldi, Walmart, Trader Joe's."
-  });
-});
-
-test("creates item with valid store options", () => {
-  for (const store of VALID_STORES) {
-    const item = createItem("Milk", 2, store, "item-1");
-    assert.strictEqual(item.store, store);
-    assert.strictEqual(item.quantity, 2);
-  }
+test("takes any store, without the spaces around it", () => {
+  assert.strictEqual(createItem("Milk", 2, " Target ", "item-1").store, "Target");
 });
 
 test("toggles the selected item to complete", () => {

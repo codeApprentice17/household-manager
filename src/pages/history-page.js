@@ -1,7 +1,7 @@
 import { HISTORY_KEY } from "../data/keys.js";
-import { tickedValues, addCheckboxes } from "../ui/dom.js";
+import { tickedValues, addCheckboxes, showStoreBoxes } from "../ui/dom.js";
 import { formatPrice, formatDate } from "../data/format.js";
-import { filterHistory, sortHistory, totalPrice, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
+import { filterHistory, sortHistory, totalPrice, knownStores, CATEGORIES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
 import { createEditForm } from "../ui/edit-form.js";
 import { saveFile } from "../ui/save-file.js";
@@ -58,6 +58,7 @@ function visibleHistory() {
 }
 
 function renderHistory() {
+  showStoreBoxes(filterStores, knownStores(history));
   // Reuse an open editor so that redrawing the list does not discard typing
   const openRow = historyList.querySelector("form")?.closest("tr");
   historyList.replaceChildren();
@@ -160,8 +161,6 @@ sortToggle.addEventListener("click", () => {
 });
 
 addCheckboxes(filterCategories, CATEGORY_CHOICES);
-// "No store" goes last among the boxes
-addCheckboxes(filterStores, [...STORE_CHOICES.slice(1), STORE_CHOICES[0]]);
 
 filterForm.addEventListener("input", renderHistory);
 filterForm.addEventListener("change", renderHistory);

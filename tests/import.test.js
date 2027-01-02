@@ -39,11 +39,11 @@ test("problems are reported and nothing already imported is added twice", () => 
   const result = readPurchases(text, [{ id: "import-43F6B927" }], NOW);
 
   assert.deepEqual(result.entries.map(({ name, price, category, store }) => [name, price, category, store]), [
-    ["Oil", 1234.5, "Auto", ""],
-    ["Tea", undefined, "Other", "Aldi"]
+    ["Oil", 1234.5, "Auto", "Target"],
+    ["Tea", undefined, "Other", "aldi"]
   ]);
   const summary = describeImport(result);
-  for (const part of ["Import 2 purchases", "Skipping 1 already", "date: 3.", "1 unreadable price", "Target", "Snacks"]) {
+  for (const part of ["Import 2 purchases", "Skipping 1 already", "date: 3.", "1 unreadable price", "Snacks"]) {
     assert.ok(summary.includes(part), part);
   }
   assert.throws(() => readPurchases("just,some,data", [], NOW), /column headers/);

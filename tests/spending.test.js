@@ -145,7 +145,7 @@ test("ticked categories and stores limit the charts to purchases matching any of
   assert.equal(document.querySelectorAll("#spending-range input:checked").length, 0);
   assert.equal(document.querySelector("#spending-from").value, "2026-01-01");
 
-  tick(document, "#spending-stores", "Walmart");
+  tick(document, "#spending-stores", "Aldi");
   assert.equal(summary.textContent, "No purchases in this date range match these filters.");
   assert.deepEqual(chart(document, "#spending-by-store"), []);
 });

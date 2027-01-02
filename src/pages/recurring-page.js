@@ -1,13 +1,14 @@
 import { RECURRING_KEY, HISTORY_KEY } from "../data/keys.js";
 import { addOptions } from "../ui/dom.js";
 import { formatPrice, formatDay } from "../data/format.js";
-import { createItem, localDay, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
+import { createItem, localDay, CATEGORIES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList } from "../data/storage.js";
 import { agreeToBacklog, addDueChargesAndSay, addDueIncomeAndSay } from "../ui/notices.js";
 import { nextChargeDay, addDueCharges, restartedPlan, interval, UNIT_CHOICES } from "../data/recurring.js";
 import { setUpRecurringIncome } from "./recurring-income.js";
 import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
 import { createSteps, fieldStep } from "../ui/steps.js";
+import { storeToSave, wireStoreField } from "../ui/store-field.js";
 import { firebaseConfig } from "../cloud/firebase-config.js";
 
 const list = document.querySelector("#recurring-list");
@@ -36,7 +37,7 @@ const steps = createSteps(
       ask: "Enter how often it repeats, as a whole number."
     }),
     fieldStep(fields.start, { required: true, parts: [fields.start.closest("label"), document.querySelector("#recurring-start-hint")], ask: "Enter the charge date." }),
-    fieldStep(fields.store, { empty: "No store" }),
+    fieldStep(fields.store, { label: "Store", empty: "No store", parts: [document.querySelector("#recurring-store-step")] }),
     fieldStep(fields.category, { normal: CATEGORIES[0], empty: CATEGORIES[0] })
   ],
   { submit: submitButton, cancel: document.querySelector("#cancel-recurring"), message }
@@ -111,7 +112,7 @@ form.addEventListener("submit", (event) => {
 
   let checked;
   try {
-    checked = createItem(fields.name.value, 1, fields.store.value, previous?.id, fields.price.value, "", fields.category.value);
+    checked = createItem(fields.name.value, 1, storeToSave(fields.store.value, previous?.id), previous?.id, fields.price.value, "", fields.category.value);
   } catch (error) {
     message.textContent = error.message;
     return;
@@ -138,7 +139,7 @@ form.addEventListener("submit", (event) => {
 });
 
 addOptions(fields.unit, UNIT_CHOICES);
-addOptions(fields.store, STORE_CHOICES);
+wireStoreField(fields.store, document.querySelector("#recurring-store-suggestions"));
 addOptions(fields.category, CATEGORY_CHOICES);
 
 const renderIncome = setUpRecurringIncome();

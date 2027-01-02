@@ -1,7 +1,7 @@
 import { STORAGE_KEY, HISTORY_KEY } from "../data/keys.js";
 import { addOptions } from "../ui/dom.js";
 import { formatPrice } from "../data/format.js";
-import { createItem, toggleItem, purchaseCompleted, latestPurchases, VALID_STORES, CATEGORIES, STORE_CHOICES, CATEGORY_CHOICES } from "../data/shopping-list.js";
+import { createItem, toggleItem, purchaseCompleted, latestPurchases, knownStores, CATEGORIES, CATEGORY_CHOICES } from "../data/shopping-list.js";
 import { loadList, saveList, signed } from "../data/storage.js";
 import { createEditForm } from "../ui/edit-form.js";
 import { findByBarcode, identifyProduct, wireScanner } from "../ui/barcode.js";
@@ -14,11 +14,12 @@ import { showToast } from "../ui/toast.js";
 import { attachAutocomplete } from "../ui/autocomplete.js";
 import { deleteButton, editButton, removeWithUndo } from "../ui/row-actions.js";
 import { createSteps, fieldStep } from "../ui/steps.js";
+import { storeToSave, wireStoreField } from "../ui/store-field.js";
 
 const form = document.querySelector("#item-form");
 const input = document.querySelector("#item-input");
 const quantityInput = document.querySelector("#item-quantity");
-const storeSelect = document.querySelector("#item-store");
+const storeInput = document.querySelector("#item-store");
 const priceInput = document.querySelector("#item-price");
 const brandInput = document.querySelector("#item-brand");
 const categorySelect = document.querySelector("#item-category");
@@ -28,7 +29,7 @@ const suggestions = document.querySelector("#item-suggestions");
 const showFormButton = document.querySelector("#show-item-form");
 const cancelButton = document.querySelector("#cancel-item");
 
-addOptions(storeSelect, STORE_CHOICES);
+wireStoreField(storeInput, document.querySelector("#item-store-suggestions"));
 addOptions(categorySelect, CATEGORY_CHOICES);
 
 let items = loadList(STORAGE_KEY);
@@ -95,7 +96,7 @@ function closeItemEditor(id) {
 
 function fillFrom(previous) {
   quantityInput.value = previous.quantity ?? 1;
-  storeSelect.value = previous.store ?? "";
+  storeInput.value = previous.store ?? "";
   priceInput.value = previous.price ?? "";
   brandInput.value = previous.brand ?? "";
   categorySelect.value = previous.category ?? CATEGORIES[0];
@@ -218,10 +219,10 @@ function render() {
   list.replaceChildren();
   emptyMessage.hidden = items.length > 0;
 
-  // Store sections in store order, then "No store"
-  for (const store of [...VALID_STORES, ""]) {
+  // Store sections in alphabetical order, then "No store"
+  for (const store of [...knownStores(items), ""]) {
     const storeItems = items
-      .filter((item) => (item.store || "") === store)
+      .filter((item) => (item.store || "").toLowerCase() === store.toLowerCase())
       .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
     if (storeItems.length === 0) {
       continue;
@@ -320,7 +321,7 @@ const steps = createSteps(
       }
     }),
     fieldStep(quantityInput, { required: true, ask: "Enter a whole number, 1 or more." }),
-    fieldStep(storeSelect, { empty: "No store" }),
+    fieldStep(storeInput, { label: "Store", empty: "No store", parts: [document.querySelector("#item-store-step")] }),
     fieldStep(priceInput, { label: "Unit price", value: () => (priceInput.value === "" ? "" : `$${priceInput.value}`), ask: "Enter a price such as 3.50." }),
     fieldStep(brandInput),
     fieldStep(categorySelect, { normal: CATEGORIES[0], empty: CATEGORIES[0] })
@@ -367,7 +368,7 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
 
   try {
-    const item = signed(createItem(input.value, quantityInput.value, storeSelect.value, undefined, priceInput.value, brandInput.value, categorySelect.value));
+    const item = signed(createItem(input.value, quantityInput.value, storeToSave(storeInput.value), undefined, priceInput.value, brandInput.value, categorySelect.value));
     items = [...items, barcode ? { ...item, barcode } : item];
     saveItems();
     rememberScannedFood(item.name);

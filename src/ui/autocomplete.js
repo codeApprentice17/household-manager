@@ -6,8 +6,9 @@ const MOST = 6;
 // "list" is an empty, hidden element with an id, placed where the suggestions should show.
 // suggest(typed) gets the trimmed, lower-case text and returns [label, value] pairs, best first;
 // choose(value) is called for the one picked. reopen() says whether coming back to the box should offer them again.
+// With whenEmpty, an empty box offers them too.
 // Returns a function that closes the suggestions.
-export function attachAutocomplete(input, list, { suggest, choose, reopen = () => false }) {
+export function attachAutocomplete(input, list, { suggest, choose, reopen = () => false, whenEmpty = false }) {
   let active = -1;
   for (const [name, value] of [["role", "combobox"], ["aria-autocomplete", "list"], ["aria-controls", list.id], ["aria-expanded", "false"]]) {
     input.setAttribute(name, value);
@@ -31,7 +32,7 @@ export function attachAutocomplete(input, list, { suggest, choose, reopen = () =
   function open() {
     hide();
     const typed = input.value.trim().toLowerCase();
-    if (!typed) {
+    if (!typed && !whenEmpty) {
       return;
     }
     const matches = suggest(typed).slice(0, MOST);

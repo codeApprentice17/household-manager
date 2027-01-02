@@ -128,3 +128,8 @@
   color: var(--muted);
   font-size: 0.85em;
 }
+
+/* The store suggestions push the buttons down, so that they are never covered */
+.store-step .suggestions {
+  position: static;
+}

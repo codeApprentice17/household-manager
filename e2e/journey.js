@@ -69,16 +69,28 @@ async function open(context) {
   return page;
 }
 
+// A failure in CI cannot be watched, so it says what was on the page
+async function shows(page, name) {
+  await page.locator("#shopping-list", { hasText: name }).waitFor().catch(async (error) => {
+    console.log("On the page:", (await page.locator("body").innerText()).slice(0, 1000));
+    throw error;
+  });
+}
+
 test("an item added to the shopping list is there on another device", async () => {
   const page = await open(await browser.newContext({ serviceWorkers: "block" }));
   // A new account is first asked what the app is for
   await page.click("#first-run-skip");
   await page.click("#show-item-form");
   await page.fill("#item-input", "Order labels");
-  // The form asks one thing at a time; Enter moves on, and adds the item after the last question
-  for (let step = 0; step < 10 && await page.locator("#item-form").isVisible(); step += 1) await page.keyboard.press("Enter");
-  await page.locator("#shopping-list", { hasText: "Order labels" }).waitFor();
+  // The form asks one thing at a time: click through the questions, then add the item
+  const next = page.locator("#item-form").getByRole("button", { name: "Next", exact: true });
+  const add = page.locator("#item-form").getByRole("button", { name: "Add item", exact: true });
+  await next.or(add).first().waitFor();
+  while (await next.isVisible()) await next.click();
+  await add.click();
+  await shows(page, "Order labels");
 
   const later = await open(await browser.newContext({ serviceWorkers: "block" }));
-  await later.locator("#shopping-list", { hasText: "Order labels" }).waitFor();
+  await shows(later, "Order labels");
 });

@@ -32,7 +32,13 @@
         </div>
         <label>Next charge date <input id="recurring-start" type="date"></label>
         <p id="recurring-start-hint" class="hint">A date today or earlier adds each charge since then to the history.</p>
-        <label>Store (optional) <select id="recurring-store"></select></label>
+        <div id="recurring-store-step" class="step store-step">
+          <label for="recurring-store">Store (optional)</label>
+          <div class="suggest-field">
+            <input id="recurring-store" type="text" autocomplete="off">
+            <ul id="recurring-store-suggestions" class="suggestions" role="listbox" aria-label="Stores used before" hidden></ul>
+          </div>
+        </div>
         <label>Category (optional) <select id="recurring-category"></select></label>
         <p id="recurring-message" class="step-message" role="alert"></p>
         <div class="recurring-every">

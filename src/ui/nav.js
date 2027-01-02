@@ -4,6 +4,10 @@
 import { layout, extensionOfPage, homeFor, titleOf } from "../extensions/registry.js";
 import { currentState } from "../extensions/current.js";
 import { updateFirstRun } from "./first-run.js";
+import { createNews } from "./news.js";
+import { CHANGELOG } from "../data/changelog.js";
+import { isSynced } from "../cloud/sync.js";
+import { isPractising } from "../data/practice.js";
 import { beginIfAsked, updateTutorial } from "./tutorial.js";
 
 const ICONS = {
@@ -33,6 +37,33 @@ notice.hidden = true;
 main?.after(notice);
 
 let drawn = "";
+
+// The page's card of what is new stands above it. The Account page also shows the version, at the bottom.
+const named = (page ?? ownTab).replace(".html", "");
+let card = null;
+let about = null;
+
+function updateNews({ newAccount }, off) {
+  const news = createNews(CHANGELOG);
+  if (newAccount && isSynced()) {
+    news.catchUp();
+  }
+  // Not over the sign-in screen or a tutorial, and not until it is known whether the account is new
+  const quiet = off || !isSynced() || isPractising() || document.body.classList.contains("signed-out");
+  if (quiet) {
+    card?.remove();
+    card = null;
+  } else if (!card?.isConnected) {
+    card = news.card(named);
+    if (card) {
+      main.before(card);
+    }
+  }
+  if (named === "account" && !about) {
+    about = news.about();
+    main.append(about);
+  }
+}
 
 // A page that is off and was the front door goes to the first feature that is on. Tests listen for this event
 // and cancel it, because a test window cannot navigate.
@@ -103,6 +134,7 @@ function draw() {
     part.hidden = !enabled.has(part.dataset.extension);
   }
 
+  updateNews(state, off);
   updateFirstRun(state);
   updateTutorial({ page, on: !off, newAccount: state.newAccount });
 }

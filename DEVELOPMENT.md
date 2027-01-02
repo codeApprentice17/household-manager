@@ -75,8 +75,21 @@ A new feature:
   on, so that turning it on later shows everything already there.
 
 Any new file:
-- Add it to `FILES` in `sw.js` (a test fails otherwise). Bump `CACHE` when saved files change.
+- Add it to `FILES` in `sw.js` (a test fails otherwise). `CACHE` follows the version; `npm run changelog` sets it.
 - A new stylesheet in `styles/` is imported in `styles.css`, before `navigation.css` and `responsive.css`.
+
+A change a person will notice:
+- Record it in the change's branch. The script picks the version from what `main` has (a feature raises the middle
+  number, `--kind fix` the last) and keeps `package.json` and `CACHE` in step:
+
+  ```bash
+  npm run changelog -- --kind feature --page pantry "You can now sort the pantry."
+  ```
+
+- `--page` is the page's file name without `.html`. Each page shows only its own notes, once, so leave it out only
+  for news about the whole app.
+- Write one short, plain sentence about what the person can now do. Internal changes get no note. The owner
+  approves the notes with the release.
 
 A new synced list:
 - A key in `data/keys.js`, and decide whose it is. Shared with a household: an entry in `LISTS` in `cloud/sync.js`

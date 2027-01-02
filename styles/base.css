@@ -148,3 +148,36 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* The version, and the card of what is new on a page */
+.news {
+  max-width: 50rem;
+  margin: 0 auto 0.75rem;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+}
+
+.news h2,
+.news h3,
+.about h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.news ul,
+.about ul {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+
+.about {
+  margin-top: 1.5rem;
+  color: var(--muted);
+}
+
+body.signed-out .news,
+body.signed-out .about {
+  display: none;
+}

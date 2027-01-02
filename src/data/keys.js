@@ -26,6 +26,8 @@ export const OUTBOX_KEY = "shopping-list-outbox";
 export const OWNER_KEY = "shopping-list-owner";
 // Whose personal lists this device holds. Apart from OWNER_KEY, which is whose household lists it holds.
 export const PERSONAL_OWNER_KEY = "shopping-list-personal-owner";
+// What has been read of "What's new"
+export const NEWS_KEY = "shopping-list-news";
 // Which account last used this device
 export const ACCOUNT_KEY = "shopping-list-account";
 // The display name of whoever is signed in

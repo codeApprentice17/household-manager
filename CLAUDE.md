@@ -6,7 +6,7 @@ Before changing anything, read [DEVELOPMENT.md](DEVELOPMENT.md): how to design, 
 
 For all development work:
 
-1. When a change adds or alters a screen, prototype it first: copy `review/design-review.html` to another name in `review/`, fill in its REVIEW block with mockups and your questions, and have the user paste their notes back. Skip this for small fixes.
+1. When a change adds or alters a screen, prototype it first: copy `review/design-review.html` to another name in `review/`, fill in its REVIEW block with mockups and your questions, and have the user paste their notes back. Skip this for small fixes. Prototypes are throwaway: never commit one, and delete it once its feedback is in the app.
 2. Create a feature branch off `develop` and do the work there until it is done.
 3. Start each change with a test you have watched fail. Commit and push the branch as you go.
 4. Open a pull request into `develop`. The workflow squash-merges it once `Tests` passes. Do not merge it yourself.
